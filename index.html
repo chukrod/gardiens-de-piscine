@@ -1450,7 +1450,8 @@ function releaseCard(){
     done?h('p',{class:'ok',style:'font-size:13px'},'Libération effectuée'+(S.cfg.keeperReleasedAt?' le '+new Date(S.cfg.keeperReleasedAt).toLocaleString(loc()):'')+'.'):h('p',{class:'mute',style:'font-size:13px'},past?'La date est passée : libération en attente.':'Libération prévue le '+keeperDeadlineLabel()+'.'),
     h('button',{class:'btn sec sm',disabled:busy||relBusy,onclick:function(){
       var n=0;S.teams.forEach(function(_,id){if(!S.rx.has(id))return;var r=rxd(id),k=keepersOf(id).filter(function(i){return r.ids.indexOf(i)>=0;});n+=r.ids.length-k.length;});
-      if(!window.confirm('Libérer maintenant '+n+' joueur'+(n>1?'s':'')+' non gardé'+(n>1?'s':'')+' (toutes équipes)'+(gaps.length?', même pour les équipes aux keepers incomplets':'')+' ? Cette action ne se défait pas.'))return;
+      if(!window.confirm('Confirmation 1 sur 2\n\nLibérer maintenant '+n+' joueur'+(n>1?'s':'')+' non gardé'+(n>1?'s':'')+' (toutes équipes)'+(gaps.length?', même pour les équipes aux keepers incomplets ('+gaps.map(function(g){return tname(g.id);}).join(', ')+')':'')+' ?'))return;
+      if(!window.confirm('Confirmation 2 sur 2 — DERNIÈRE ÉTAPE\n\nTous les joueurs non gardés ('+n+') seront retirés des équipes et redeviendront libres. Cette action ne se défait pas.\n\nLibérer vraiment ?'))return;
       relBusy=true;act(function(){return releaseNonKeepers();},'Joueurs non gardés libérés.');setTimeout(function(){relBusy=false;},30000);
     }},'Libérer les non-gardés maintenant'));
 }
