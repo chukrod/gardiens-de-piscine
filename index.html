@@ -108,7 +108,7 @@ input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);
 <script src="firebase-shim.js"></script>
 <script>
 'use strict';
-var DEF={name:'Gardiens de piscine',cap:104,maxPlayers:30,maxTeams:13,maxClaims:2,maxDrops:2,deadline:'2027-03-01T15:00:00-05:00',tradesOpen:true,rosterOpen:true,requireApproval:false};
+var DEF={name:'Gardiens de piscine',cap:104,maxPlayers:30,maxTeams:13,maxClaims:2,maxDrops:2,deadline:'2027-03-01T15:00:00-05:00',keepers:8,keeperDeadline:'2027-08-15T23:59:00-04:00',tradesOpen:true,rosterOpen:true,requireApproval:false};
 var LIM={F:10,D:4,G:1};
 var WEEKS=["2026-09-29","2026-10-05","2026-10-12","2026-10-19","2026-10-26","2026-11-02","2026-11-09","2026-11-16","2026-11-23","2026-11-30","2026-12-07","2026-12-14","2026-12-21","2026-12-28","2027-01-04","2027-01-11","2027-01-18","2027-01-25","2027-02-01","2027-02-08","2027-02-15","2027-02-22","2027-03-01","2027-03-08","2027-03-15","2027-03-22","2027-03-29","2027-04-05"];
 var STL={DTD:'J-à-J',OUT:'Absent',IR:'RB',LT:'RBLD',MIN:'Mineures'},STT={DTD:'Day-to-day',OUT:'Absent au prochain match',IR:'Réserve des blessés',LT:'Blessé longue durée',MIN:'Dans les mineures'};
@@ -122,7 +122,7 @@ var TABS=[['classement','Classement'],['equipes','Alignement'],['joueurs','Joueu
 
 /* ---------- langue ---------- */
 var LANG='fr';try{LANG=localStorage.getItem('poolLang')==='en'?'en':'fr';}catch(e){}
-var D_EN={'Alignement verrouillé depuis le début des matchs de la semaine':'Lineup locked since the start of this week\'s games','Tu peux préparer les semaines suivantes.':'You can plan upcoming weeks.','Verrouillage : ':'Locks: ',' (premier match de la semaine). ':' (first game of the week). ','Historique par semaine':'Weekly history','Semaine en cours':'Current week','Moyenne des semaines terminées':'Average of completed weeks','Moy.':'Avg',
+var D_EN={'Keepers':'Keepers','Keeper':'Keeper','Joueur gardé pour la saison prochaine':'Player kept for next season','Keeper : joueur gardé pour la saison prochaine':'Keeper: player kept for next season','La date limite des keepers est passée.':'The keeper deadline has passed.','Maximum de keepers atteint : ':'Keeper limit reached: ','. Décoche un joueur d\'abord.':'. Uncheck a player first.','Keeper ajouté.':'Keeper added.','Keeper retiré.':'Keeper removed.','Keepers : coche jusqu\'à ':'Keepers: check up to ',' joueurs à garder (actifs ou au banc). Date limite : ':' players to keep (active or bench). Deadline: ','Les autres joueurs seront libérés avant le prochain repêchage.':'All other players will be released before the next draft.','Chaque gérant garde ':'Each manager keeps ',' joueurs. Date limite : ':' players. Deadline: ','Les autres joueurs sont libérés pour le repêchage.':'All other players are released for the draft.','Joueurs gardés':'Players kept','Alignement verrouillé depuis le début des matchs de la semaine':'Lineup locked since the start of this week\'s games','Tu peux préparer les semaines suivantes.':'You can plan upcoming weeks.','Verrouillage : ':'Locks: ',' (premier match de la semaine). ':' (first game of the week). ','Historique par semaine':'Weekly history','Semaine en cours':'Current week','Moyenne des semaines terminées':'Average of completed weeks','Moy.':'Avg',
 'Points de chaque équipe par semaine (lundi au dimanche). Le meilleur pointage de chaque semaine est en jaune. * = semaine en cours (se met à jour automatiquement). Semaines 1 à 9 : données Fantrax.':'Each team\'s points per week (Monday to Sunday). The best score of each week is in yellow. * = current week (updates automatically). Weeks 1 to 9: Fantrax data.',
 'Alignements':'Lineups','Actifs':'Active','Banc':'Bench',
 'Saison':'Season','Classement final':'Final standings','Palmarès':'Hall of fame','Titres':'Titles','Saisons':'Seasons','Pts A+D':'Skater PTS','Buts A+D':'Skater G','Retour à la saison actuelle':'Back to current season','← Retour à la saison actuelle':'← Back to current season','🏆 Champion':'🏆 Champion','2e':'2nd','3e':'3rd','Meilleur pointage':'Highest score','Plus bas pointage':'Lowest score','Saison introuvable.':'Season not found.',
@@ -813,6 +813,7 @@ function vTeam(){
     var p=S.catalog.get(id);
     return h('tr',null,h('td',null,posBadge(p&&p.pos)),h('td',null,nameCell(p,id)),h('td',{class:'mute'},p?p.t:''),h('td',{class:'n ptsc',title:wdTitle(p)},p?inf.format(ptsOf(p)):'—'),
       h('td',{class:'n'},p?p.gp:''),h('td',{class:'n'},p?fmt(p.g):''),h('td',{class:'n'},p?fmt(p.a):''),h('td',{class:'n'},ppg(p)),h('td',{class:'n'},salCell(p)),
+      h('td',{class:'ctr'},h('input',{type:'checkbox',class:'kp',checked:keepersOf(tid).indexOf(id)>=0,disabled:busy||!(canEditRoster(tid)&&!keeperLocked()),title:tr('Keeper : joueur gardé pour la saison prochaine'),onchange:function(e){toggleKeeper(tid,id,e.target.checked);}})),
       h('td',{class:'n'},canE0?[canE?h('button',{class:'btn sm '+(isAct?'yel':'grn'),disabled:busy||(!isAct&&!!listCheck(A,id,tid)),title:isAct?'':listCheck(A,id,tid),onclick:function(){setAct(id,!isAct);}},isAct?'Au banc':'Activer'):null,' ',
         (!planMode&&(!lk||!isAct))?h('button',{class:'btn red sm',disabled:busy||(tid===me.tid&&dropsLeft(tid)<=0),title:(tid===me.tid&&dropsLeft(tid)<=0)?'Plus de libérations ('+S.cfg.maxDrops+' max par saison).':'',onclick:function(){
           act(function(){var cnt=(tid===me.tid);if(cnt&&dropsLeft(tid)<=0)throw new Error('Plus de libérations ('+S.cfg.maxDrops+' max par saison).');
@@ -822,11 +823,11 @@ function vTeam(){
   function byPts(a,b){var pa=S.catalog.get(a),pb=S.catalog.get(b);return (pb?ptsOf(pb):0)-(pa?ptsOf(pa):0);}
   function grp(label,arr,isAct){
     if(!arr.length)return [];
-    return [h('tr',{class:'grp'},h('td',{colspan:3},label),h('td',{class:'n ptsc'},inf.format(sumPts(arr))),h('td',{colspan:3}),h('td'),h('td',{class:'n'},money(sumSal(arr))),h('td'))].concat(arr.slice().sort(byPts).map(function(i){return rowFor(i,isAct);}));
+    return [h('tr',{class:'grp'},h('td',{colspan:3},label),h('td',{class:'n ptsc'},inf.format(sumPts(arr))),h('td',{colspan:3}),h('td'),h('td',{class:'n'},money(sumSal(arr))),h('td'),h('td'))].concat(arr.slice().sort(byPts).map(function(i){return rowFor(i,isAct);}));
   }
   function ofG(arr,g){return arr.filter(function(i){return grpOf(S.catalog.get(i))===g;});}
   var bench=st.ids.filter(function(i){return A.indexOf(i)<0;});
-  function head(){return h('thead',null,h('tr',null,h('th',null,'Pos'),h('th',null,'Joueur'),h('th',null,'LNH'),h('th',{class:'n ptsc'},ptsHead()),h('th',{class:'n'},'MJ'),h('th',{class:'n'},'B'),h('th',{class:'n'},'A'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Salaire'),h('th')));}
+  function head(){return h('thead',null,h('tr',null,h('th',null,'Pos'),h('th',null,'Joueur'),h('th',null,'LNH'),h('th',{class:'n ptsc'},ptsHead()),h('th',{class:'n'},'MJ'),h('th',{class:'n'},'B'),h('th',{class:'n'},'A'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Salaire'),h('th',{class:'ctr',title:tr('Joueur gardé pour la saison prochaine')},'Keeper'),h('th')));}
   var picks=pkOwned(tid);
   function pkCard(){
     var rows=[2027,2028].map(function(y){
@@ -846,6 +847,7 @@ function vTeam(){
           h('div',null,h('b',{class:capOf(tid)-st.sal<0?'bad':''},money(capOf(tid)-st.sal)),h('span',null,'Marge')),h('div',null,h('b',null,money(capOf(tid))+((S.ov.cap&&S.ov.cap[tid]!=null)?' ✎':'')),h('span',null,'Plafond')),
           h('div',null,h('b',null,st.na+'/15'),h('span',null,'Actifs')),
           h('div',null,h('b',null,st.n-st.na),h('span',null,'Banc')),
+          h('div',null,h('b',{class:keepersOf(tid).length>keepN()?'bad':''},keepersOf(tid).length+'/'+keepN()),h('span',null,'Keepers')),
           h('div',null,h('b',null,Math.max(0,claimsLeft(tid))+'/'+S.cfg.maxClaims),h('span',null,'Réclamations (sem.)')),h('div',null,h('b',null,Math.max(0,dropsLeft(tid))+'/'+S.cfg.maxDrops),h('span',null,'Libérations (saison)'))),
         h('label',{style:'font-size:12px;color:var(--mute)'},'Voir une équipe ',sel)),
       bar(st.sal,capOf(tid)),
@@ -855,6 +857,7 @@ function vTeam(){
         planMode?h('span',{class:'mute'},'Cet alignement s\'appliquera au début de la semaine (et aux suivantes sans plan). Actifs : '+A.length+'/15 · '+money(salA)+' / '+money(capOf(tid))):(lk&&canEditRoster(tid))?h('span',{class:'bad'},'🔒 '+tr('Alignement verrouillé depuis le début des matchs de la semaine')+' ('+lockLabel()+'). '+tr('Tu peux préparer les semaines suivantes.')):h('span',{class:'mute'},(!planMode&&canEditRoster(tid)?tr('Verrouillage : ')+lockLabel()+tr(' (premier match de la semaine). '):'')+tr('Modifications immédiates. Choisis une semaine à venir pour préparer ton alignement d\'avance.'))),
       A.length?h('div',{class:'scroll'},h('table',null,head(),
         h('tbody',null,grp('Attaquants ('+cnt.F+'/'+LIM.F+')',ofG(A,'F'),true),grp('Défenseurs ('+cnt.D+'/'+LIM.D+')',ofG(A,'D'),true),grp('Gardien ('+cnt.G+'/'+LIM.G+')',ofG(A,'G'),true)))):h('div',{class:'empty'},'Aucun joueur actif.'),
+      h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'⭐ '+tr('Keepers : coche jusqu\'à ')+keepN()+tr(' joueurs à garder (actifs ou au banc). Date limite : ')+keeperDeadlineLabel()+'. '+tr('Les autres joueurs seront libérés avant le prochain repêchage.')),
       h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Seuls les points des joueurs actifs comptent. Le salaire du banc ne compte pas dans le plafond de '+money(capOf(tid))+'.')),
     h('div',{class:'card'},h('h2',null,'Banc'),
       bench.length?h('div',{class:'scroll'},h('table',null,head(),h('tbody',null,bench.sort(byPts).map(function(i){return rowFor(i,false);})))):h('div',{class:'empty'},'Banc vide.')),
@@ -1049,6 +1052,19 @@ function vTrades(){
     h('div',{class:'card'},h('h2',null,'Journal des transactions'),S.log.length?S.log.map(function(e){return h('div',{class:'logrow'},h('time',null,new Date(e.at).toLocaleString(loc(),{dateStyle:'short',timeStyle:'short'})),h('span',null,e.text));}):h('div',{class:'empty'},'Aucune transaction.')),
     h('div',{class:'card'},h('h2',null,'Propositions refusées ou annulées'),hist.length?hist.map(card):h('div',{class:'empty'},'Aucune.')));
 }
+function keepersCard(){
+  var ids=[];S.teams.forEach(function(_,id){ids.push(id);});
+  ids.sort(function(a,b){return tname(a).localeCompare(tname(b));});
+  var rows=ids.map(function(id){
+    var k=keepersOf(id),n=k.length;
+    return h('tr',id===me.tid?{class:'me'}:null,h('td',null,dot(id),h('strong',null,tname(id))),
+      h('td',{class:'n'+(n<keepN()?' bad':'')},n+'/'+keepN()),
+      h('td',null,k.length?k.map(function(i){var p=S.catalog.get(i);return p?p.n:pname(i);}).join(' · '):h('span',{class:'mute'},'—')));
+  });
+  return h('div',{class:'card'},h('h2',null,'Keepers'),
+    h('p',{class:'mute',style:'margin:0 0 8px;font-size:13px'},tr('Chaque gérant garde ')+keepN()+tr(' joueurs. Date limite : ')+keeperDeadlineLabel()+'. '+tr('Les autres joueurs sont libérés pour le repêchage.')),
+    ids.length?h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,h('th',null,'Équipe'),h('th',{class:'n'},'Keepers'),h('th',null,'Joueurs gardés'))),h('tbody',null,rows))):h('div',{class:'empty'},'Aucune équipe.'));
+}
 function statusCard(){
   var ids=[];S.teams.forEach(function(_,id){ids.push(id);});
   ids.sort(function(a,b){return tname(a).localeCompare(tname(b));});
@@ -1066,7 +1082,7 @@ function statusCard(){
     h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Chaque équipe peut libérer '+S.cfg.maxDrops+' joueurs par saison et réclamer '+S.cfg.maxClaims+' joueurs par semaine.'));
 }
 function vAdmin(){
-  if(!me.admin)return h('div',null,logoCard(),statusCard());
+  if(!me.admin)return h('div',null,logoCard(),keepersCard(),statusCard());
   var f={};
   function num(k,label,v,step){return h('label',null,label,f[k]=h('input',{type:'number',value:v,step:step||1,min:0,style:'width:120px'}));}
   function chk(k,label,v){return h('label',{class:'chk'},f[k]=h('input',{type:'checkbox',checked:v}),label);}
@@ -1193,7 +1209,7 @@ function vAdmin(){
         });
       },'Équipes importées.');
     }},armed==='imp'?'Confirmer l\'écrasement':'Importer les équipes'));
-  return h('div',null,logoCard(),statusCard(),cfgCard,ovCard,imp,src,assign,teamsCard);
+  return h('div',null,logoCard(),keepersCard(),statusCard(),cfgCard,ovCard,imp,src,assign,teamsCard);
 }
 
 /* ---------- affichage ---------- */
@@ -1236,6 +1252,20 @@ document.getElementById('lang').addEventListener('click',function(){LANG=LANG===
 window.addEventListener('hashchange',function(){var t=location.hash.slice(1);if(TABS.some(function(x){return x[0]===t;})&&t!==ui.tab){ui.tab=t;render();}});
 
 /* ---------- démarrage ---------- */
+/* keepers : chaque gérant garde KEEPN joueurs; date limite fixée par la ligue; stockés dans teams/<id>.keepers */
+function keepN(){return S.cfg.keepers||8;}
+function keepersOf(tid){var t=S.teams.get(tid),r=S.rosters.get(tid)||[];return ((t&&t.keepers)||[]).filter(function(i){return r.indexOf(i)>=0;});}
+function keeperLocked(){return !me.admin&&S.cfg.keeperDeadline&&Date.now()>Date.parse(S.cfg.keeperDeadline);}
+function keeperDeadlineLabel(){return new Date(S.cfg.keeperDeadline).toLocaleDateString(loc(),{dateStyle:'long'});}
+function toggleKeeper(tid,id,on){
+  act(function(){
+    if(keeperLocked())throw new Error(tr('La date limite des keepers est passée.'));
+    var cur=keepersOf(tid);
+    if(on&&cur.indexOf(id)<0&&cur.length>=keepN())throw new Error(tr('Maximum de keepers atteint : ')+keepN()+tr('. Décoche un joueur d\'abord.'));
+    var nl=on?cur.filter(function(i){return i!==id;}).concat([id]):cur.filter(function(i){return i!==id;});
+    return db.doc('teams/'+tid).update({keepers:nl}).then(function(){return logTx('keeper',tid,tname(tid)+(on?' garde ':' ne garde plus ')+pname(id)+' ('+nl.length+'/'+keepN()+')');});
+  },on?'Keeper ajouté.':'Keeper retiré.');
+}
 /* verrouillage : l'alignement de la semaine est verrouillé dès le premier match de la semaine (heure donnée par le calendrier LNH, mise à jour par le robot) */
 function lockAt(w){
   if(S.locks&&S.locks[w]){var t=Date.parse(S.locks[w]);if(!isNaN(t))return t;}
