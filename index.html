@@ -894,7 +894,7 @@ function vTeam(){
   function rowFor(id,isAct){
     var p=S.catalog.get(id);
     return h('tr',null,h('td',null,posBadge(p&&p.pos)),h('td',null,nameCell(p,id)),h('td',{class:'ctr'},canE0&&canE?h('button',{class:'btn xs '+(isAct?'yel':'grn'),disabled:busy,title:isAct?'':listCheck(A,id,tid),onclick:function(){setAct(id,!isAct);}},isAct?'Au banc':'Activer'):null),h('td',{class:'mute'},p?p.t:''),h('td',{class:'n ptsc',title:wdTitle(p)},p?inf.format(ptsOf(p)):'—'),
-      h('td',{class:'n'},p?p.gp:''),h('td',{class:'n'},p?fmt(p.g):''),h('td',{class:'n'},p?fmt(p.a):''),h('td',{class:'n'},ppg(p)),pa?projCells(p):null,h('td',{class:'n'},salCell(p)),
+      h('td',{class:'n'},p?p.gp:''),h('td',{class:'n'},p?fmt(p.g):''),h('td',{class:'n'},p?fmt(p.a):''),h('td',{class:'n'},ppg(p)),h('td',{class:'n'},salCell(p)),
       h('td',{class:'ctr'},h('input',{type:'checkbox',class:'kp',checked:keepersOf(tid).indexOf(id)>=0,disabled:busy||!(canEditRoster(tid)&&!keeperLocked()),title:tr('Keeper : joueur gardé pour la saison prochaine'),onchange:function(e){toggleKeeper(tid,id,e.target.checked);}})),
       h('td',{class:'n'},canE0?[
         (!planMode&&(!lk||!isAct))?h('button',{class:'btn red sm',disabled:busy||deadlinePassed()||dropBlocked(tid),title:deadlinePassed()?tr('La date limite des transactions est passée.'):dropBlocked(tid)?'Plus de libérations ('+S.cfg.maxDrops+' max par saison).':'',onclick:function(){
@@ -1004,7 +1004,7 @@ function playersBody(host){
     var own=OWN.get(p.id),why=mine&&!own?addCheck(me.tid,p.id,true):'';
     var btn='';
     if(!own&&mine)btn=h('button',{class:'btn sm grn',disabled:busy||!!why||!rosterOpen(),title:!rosterOpen()?'Les ajouts sont fermés.':why,onclick:function(){addDialog(p);}},'Ajouter');
-    return h('tr',null,h('td',null,posBadge(p.pos)),h('td',null,nameCell(p,p.id)),h('td',{class:'mute'},p.t),h('td',{class:'n ptsc',title:wdTitle(p)},inf.format(ptsOf(p))),h('td',{class:'n'},p.gp),h('td',{class:'n'},fmt(p.g)),h('td',{class:'n'},fmt(p.a)),h('td',{class:'n'},ppg(p)),h('td',{class:'n'},salCell(p)),
+    return h('tr',null,h('td',null,posBadge(p.pos)),h('td',null,nameCell(p,p.id)),h('td',{class:'mute'},p.t),h('td',{class:'n ptsc',title:wdTitle(p)},inf.format(ptsOf(p))),h('td',{class:'n'},p.gp),h('td',{class:'n'},fmt(p.g)),h('td',{class:'n'},fmt(p.a)),h('td',{class:'n'},ppg(p)),pa?projCells(p):null,h('td',{class:'n'},salCell(p)),
       h('td',null,own?h('span',{class:own===me.tid?'ok':'mute'},dot(own),tname(own)):h('span',{class:'ok'},'Libre')),h('td',null,btn));
   });
   host.append(h('div',{class:'mute',style:'margin-bottom:6px;font-size:13px'},arr.length+' joueur(s)'),
