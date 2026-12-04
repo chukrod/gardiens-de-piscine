@@ -141,7 +141,7 @@ var TABS=[['classement','Classement'],['equipes','Alignement'],['direct','En dir
 
 /* ---------- langue ---------- */
 var LANG='fr';try{LANG=localStorage.getItem('poolLang')==='en'?'en':'fr';}catch(e){}
-var D_EN={'En direct':'Live','Aucun point pour l\'instant.':'No points yet.','Alignement illégal':'Illegal lineup','Échange conclu — alignement ajusté':'Trade completed — lineup adjusted','Keepers':'Keepers','Keeper':'Keeper','Joueur gardé pour la saison prochaine':'Player kept for next season','Keeper : joueur gardé pour la saison prochaine':'Keeper: player kept for next season','La date limite des keepers est passée.':'The keeper deadline has passed.','Maximum de keepers atteint : ':'Keeper limit reached: ','. Décoche un joueur d\'abord.':'. Uncheck a player first.','Keeper ajouté.':'Keeper added.','Keeper retiré.':'Keeper removed.','Keepers : coche jusqu\'à ':'Keepers: check up to ',' joueurs à garder (actifs ou au banc). Date limite : ':' players to keep (active or bench). Deadline: ','Les autres joueurs seront libérés avant le prochain repêchage.':'All other players will be released before the next draft.','Chaque gérant garde ':'Each manager keeps ',' joueurs. Date limite : ':' players. Deadline: ','Les autres joueurs sont libérés pour le repêchage.':'All other players are released for the draft.','Joueurs gardés':'Players kept','Alignement verrouillé depuis le début des matchs de la semaine':'Lineup locked since the start of this week\'s games','Tu peux préparer les semaines suivantes.':'You can plan upcoming weeks.','Verrouillage : ':'Locks: ',' (premier match de la semaine). ':' (first game of the week). ','Historique par semaine':'Weekly history','Semaine en cours':'Current week','Moyenne des semaines terminées':'Average of completed weeks','Moy.':'Avg',
+var D_EN={'En direct':'Live','Aucun joueur actif ne joue ce soir.':'No active player plays tonight.','Alignement illégal':'Illegal lineup','Échange conclu — alignement ajusté':'Trade completed — lineup adjusted','Keepers':'Keepers','Keeper':'Keeper','Joueur gardé pour la saison prochaine':'Player kept for next season','Keeper : joueur gardé pour la saison prochaine':'Keeper: player kept for next season','La date limite des keepers est passée.':'The keeper deadline has passed.','Maximum de keepers atteint : ':'Keeper limit reached: ','. Décoche un joueur d\'abord.':'. Uncheck a player first.','Keeper ajouté.':'Keeper added.','Keeper retiré.':'Keeper removed.','Keepers : coche jusqu\'à ':'Keepers: check up to ',' joueurs à garder (actifs ou au banc). Date limite : ':' players to keep (active or bench). Deadline: ','Les autres joueurs seront libérés avant le prochain repêchage.':'All other players will be released before the next draft.','Chaque gérant garde ':'Each manager keeps ',' joueurs. Date limite : ':' players. Deadline: ','Les autres joueurs sont libérés pour le repêchage.':'All other players are released for the draft.','Joueurs gardés':'Players kept','Alignement verrouillé depuis le début des matchs de la semaine':'Lineup locked since the start of this week\'s games','Tu peux préparer les semaines suivantes.':'You can plan upcoming weeks.','Verrouillage : ':'Locks: ',' (premier match de la semaine). ':' (first game of the week). ','Historique par semaine':'Weekly history','Semaine en cours':'Current week','Moyenne des semaines terminées':'Average of completed weeks','Moy.':'Avg',
 'Points de chaque équipe par semaine (lundi au dimanche). Le meilleur pointage de chaque semaine est en jaune. * = semaine en cours (se met à jour automatiquement). Semaines 1 à 9 : données Fantrax.':'Each team\'s points per week (Monday to Sunday). The best score of each week is in yellow. * = current week (updates automatically). Weeks 1 to 9: Fantrax data.',
 'Alignements':'Lineups','Actifs':'Active','Banc':'Bench',
 'Saison':'Season','Classement final':'Final standings','Palmarès':'Hall of fame','Titres':'Titles','Saisons':'Seasons','Pts A+D':'Skater PTS','Buts A+D':'Skater G','Retour à la saison actuelle':'Back to current season','← Retour à la saison actuelle':'← Back to current season','🏆 Champion':'🏆 Champion','2e':'2nd','3e':'3rd','Meilleur pointage':'Highest score','Plus bas pointage':'Lowest score','Saison introuvable.':'Season not found.',
@@ -1356,21 +1356,21 @@ function liveTick(){
 }
 function vLive(){
   if(!LV.try0||Date.now()-LV.try0>60000||activeNames().size!==LV.nn)loadLive();
+  function evById(id){return LV.ev.filter(function(e){return e.id===id;})[0];}
+  function preOf(ab){return LV.ev.filter(function(e){return e.state==='pre'&&e.comp.some(function(c){return c.ab===ab;});})[0];}
   var teams=[];
   S.teams.forEach(function(t,id){
-    var st=teamStat(id),rows=[],zero=[],soon=0,tot=0;
+    var st=teamStat(id),rows=[],tot=0,n=0;
     st.act.forEach(function(i){
       var p=S.catalog.get(i);if(!p)return;
-      var r=LV.st.get(i);
-      if(r){tot+=r.pts;if(r.pts>0)rows.push({p:p,r:r});else zero.push(p);}
-      else if(LV.ev.some(function(e){return e.state==='pre'&&e.comp.some(function(c){return c.ab===p.t;});}))soon++;
+      var r=LV.st.get(i),pe=null;
+      if(r){tot+=r.pts;n++;rows.push({p:p,r:r,ev:evById(r.ev),k:r.live?1:0});}
+      else if((pe=preOf(p.t))){n++;rows.push({p:p,r:null,ev:pe,k:2});}
     });
-    rows.sort(function(a,b){return b.r.pts-a.r.pts;});
-    teams.push({id:id,t:t,rows:rows,zero:zero,soon:soon,tot:tot});
+    rows.sort(function(a,b){var pa=a.r?a.r.pts:-1,pb=b.r?b.r.pts:-1;return pb-pa||a.k-b.k||a.p.n.localeCompare(b.p.n);});
+    teams.push({id:id,t:t,rows:rows,n:n,tot:tot});
   });
   teams.sort(function(a,b){return b.tot-a.tot||tname(a.id).localeCompare(tname(b.id));});
-  function evOf(id){return LV.ev.filter(function(e){return e.id===id;})[0];}
-  function gline(e){if(!e)return '';var a=e.comp.filter(function(c){return !c.home;})[0],hm=e.comp.filter(function(c){return c.home;})[0];return a&&hm?a.ab+' '+a.score+' – '+hm.ab+' '+hm.score:'';}
   var nLive=LV.ev.filter(function(e){return e.state==='in';}).length;
   var strip=LV.ev.length?LV.ev.map(function(e){
     var a=e.comp.filter(function(c){return !c.home;})[0],hm=e.comp.filter(function(c){return c.home;})[0];if(!a||!hm)return null;
@@ -1379,21 +1379,19 @@ function vLive(){
   }):h('div',{class:'empty'},LV.ts?'Aucun match pour cette soirée.':'Chargement…');
   var cards=teams.map(function(x,i){
     var lines=x.rows.map(function(o){
-      var det=o.p.pos==='G'?(o.r.note?o.r.note:'—'):(o.r.g+' B · '+o.r.a+' A');
-      return h('div',{class:'lvr'},h('span',{class:'nm'},h('b',null,o.p.n),' ',h('span',{class:'gm2'},o.p.t+(o.r.live?' · en cours':''))),h('span',{class:'gm2'},det),h('span',{class:'pp'},r1(o.r.pts)));
+      var e=o.ev,stt='';
+      if(e){stt=e.state==='in'?'en cours · '+e.detail:e.state==='post'?'terminé':'à venir · '+new Date(e.date).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit',timeZone:'America/Toronto'});}
+      var det=!o.r?'':o.p.pos==='G'?(o.r.note?o.r.note:'—'):(o.r.g+' B · '+o.r.a+' A');
+      return h('div',{class:'lvr',style:o.r&&o.r.pts>0?'':'opacity:.78'},h('span',{class:'nm'},h('b',null,o.p.n),' ',h('span',{class:'gm2'},o.p.t+(stt?' · '+stt:''))),h('span',{class:'gm2'},det),h('span',{class:'pp'},o.r?r1(o.r.pts):'—'));
     });
-    var tail=[];
-    if(x.zero.length)tail.push('Sans point : '+x.zero.map(function(p){return p.n;}).join(', ')+'.');
-    if(x.soon)tail.push(x.soon+' joueur'+(x.soon>1?'s':'')+' à venir ce soir.');
     return h('div',{class:'card',style:'border-left:5px solid '+tcol(x.id)},
-      h('div',{class:'lvh'},h('span',{class:'mute'},String(i+1)),dot(x.id),h('strong',{style:'font-size:16px'},x.t.name),h('span',{class:'lvt'},'+'+r1(x.tot))),
-      lines.length?lines:h('div',{class:'lvz'},'Aucun point pour l\'instant.'),
-      tail.length?h('div',{class:'lvz'},tail.join(' ')):null);
+      h('div',{class:'lvh'},h('span',{class:'mute'},String(i+1)),dot(x.id),h('strong',{style:'font-size:16px'},x.t.name),h('span',{class:'gm2'},x.n+' joueur'+(x.n>1?'s':'')+' ce soir'),h('span',{class:'lvt'},'+'+r1(x.tot))),
+      lines.length?lines:h('div',{class:'lvz'},'Aucun joueur actif ne joue ce soir.'));
   });
   return h('div',null,
     h('div',{class:'card'},h('h2',null,nLive?h('span',null,h('span',{class:'livedot'}),'En direct — ',nLive+(nLive>1?' matchs en cours':' match en cours')):'Soirée du '+(LV.date?LV.date.slice(0,4)+'-'+LV.date.slice(4,6)+'-'+LV.date.slice(6):'')),
       h('div',{class:'lvg'},strip),
-      h('p',{class:'mute',style:'font-size:12px;margin:0;padding:0 14px 12px'},'Points de la soirée des joueurs actifs de chaque équipe (buts + passes ; gardiens : 1,5 par victoire et 3 par jeu blanc, comptés à la fin du match). Source : ESPN, actualisé automatiquement'+(LV.ts?' · dernière mise à jour '+new Date(LV.ts).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'')+'. Ces points s\'ajoutent au classement quand la LNH publie ses statistiques officielles.')),
+      h('p',{class:'mute',style:'font-size:12px;margin:0;padding:0 14px 12px'},'Tous les joueurs actifs de chaque équipe qui jouent ce soir, avec leurs points (buts + passes ; gardiens : 1,5 par victoire et 3 par jeu blanc, comptés à la fin du match). Source : ESPN, actualisé automatiquement'+(LV.ts?' · dernière mise à jour '+new Date(LV.ts).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'')+'. Ces points s\'ajoutent au classement quand la LNH publie ses statistiques officielles.')),
     LV.err?h('div',{class:'banner'},LV.err):null,
     cards);
 }
