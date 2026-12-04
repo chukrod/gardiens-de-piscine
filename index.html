@@ -690,9 +690,10 @@ function deadlineBanner(){
   var t=Date.parse(S.cfg.deadline);if(isNaN(t))return null;
   var lab=deadlineLabel();
   if(Date.now()>t)return h('div',{class:'banner'},'🔒 '+L('Date limite des transactions passée ('+lab+') : échanges, ajouts et libérations sont fermés. Tu peux toujours déplacer tes joueurs entre l\'alignement actif et le banc.','Transaction deadline passed ('+lab+'): trades, adds and drops are closed. You can still move your players between the active lineup and the bench.'));
-  var days=Math.ceil((t-Date.now())/86400000),soon=days<=14;
-  var left=days<=1?L('dernier jour','last day'):L('dans '+days+' jours','in '+days+' days');
-  return h('div',{class:soon?'banner':'mute',style:soon?'':'margin:0 0 10px;font-size:13px'},'⏰ '+L('Date limite des transactions (échanges, ajouts, libérations) : '+lab+' · '+left+'. Après cette date, tu pourras toujours déplacer tes joueurs entre l\'alignement actif et le banc.','Transaction deadline (trades, adds, drops): '+lab+' · '+left+'. After that, you can still move your players between the active lineup and the bench.'));
+  var days=Math.ceil((t-Date.now())/86400000);
+  if(days>14)return null;
+  var cnt=h('b',{style:'text-decoration:underline'},days<=1?L('dernier jour','last day'):days+L(' jours',' days'));
+  return h('div',{class:'banner'},'⏰ ',L('Date limite des transactions (échanges, ajouts, libérations) : '+lab+' · '+(days<=1?'':'dans '),'Transaction deadline (trades, adds, drops): '+lab+' · '+(days<=1?'':'in ')),cnt,L('. Après cette date, tu pourras toujours déplacer tes joueurs entre l\'alignement actif et le banc.','. After that, you can still move your players between the active lineup and the bench.'));
 }
 function deadlinePassed(){return !me.admin&&S.cfg.deadline&&Date.now()>Date.parse(S.cfg.deadline);}
 function checkTrade(a,b,give,get,gpk,tpk){
