@@ -1296,7 +1296,7 @@ window.addEventListener('hashchange',function(){var t=location.hash.slice(1);if(
 
 
 /* ---------- En direct : points de la soirée (ESPN, gratuit) ---------- */
-var LV={date:'',ev:[],st:new Map(),ts:0,try0:0,err:'',busy:false,cache:{}};
+var LV={nn:-1,date:'',ev:[],st:new Map(),ts:0,try0:0,err:'',busy:false,cache:{}};
 var ESPN='https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/';
 var EAB={NJ:'NJD',SJ:'SJS',LA:'LAK',TB:'TBL',UTAH:'UTA'};
 function nab(x){return EAB[x]||x;}
@@ -1337,7 +1337,7 @@ function parseGame(sum,ev,names,out){
 }
 function loadLive(){
   if(LV.busy)return Promise.resolve();
-  LV.busy=true;LV.try0=Date.now();var date=eveDate(),names=activeNames();
+  LV.busy=true;LV.try0=Date.now();var date=eveDate(),names=activeNames();LV.nn=names.size;
   return fetch(ESPN+'scoreboard?dates='+date,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('ESPN '+r.status);return r.json();}).then(function(sb){
     var evs=(sb.events||[]).map(function(e){var c=(e.competitions&&e.competitions[0])||{};
       return {id:e.id,state:e.status.type.state,detail:e.status.type.shortDetail,date:e.date,comp:(c.competitors||[]).map(function(x){return {ab:nab(x.team.abbreviation),score:x.score,home:x.homeAway==='home'};})};});
@@ -1355,7 +1355,7 @@ function liveTick(){
   if(!LV.try0||(live&&age>40000)||(!live&&age>240000))loadLive();
 }
 function vLive(){
-  if(!LV.try0||Date.now()-LV.try0>60000)loadLive();
+  if(!LV.try0||Date.now()-LV.try0>60000||activeNames().size!==LV.nn)loadLive();
   var teams=[];
   S.teams.forEach(function(t,id){
     var st=teamStat(id),rows=[],zero=[],soon=0,tot=0;
