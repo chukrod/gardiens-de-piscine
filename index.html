@@ -96,6 +96,7 @@ textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,monospace;fo
 
 .lvg{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
 .lvg .gm{border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:12px;min-width:150px}
+.lvg a.gm{text-decoration:none;color:inherit;cursor:pointer}.lvg a.gm:hover{border-color:var(--ink)}
 .lvg .gm b{font-size:14px}
 .lvg .gm.on{border-color:#e5484d}
 .lvg .gm .st{color:var(--mute);font-size:11px}
@@ -141,7 +142,7 @@ var DEF={name:'Gardiens de piscine',cap:104,maxPlayers:30,maxTeams:13,maxDrops:2
 var LIM={F:10,D:4,G:1};
 var WEEKS=["2026-09-29","2026-10-05","2026-10-12","2026-10-19","2026-10-26","2026-11-02","2026-11-09","2026-11-16","2026-11-23","2026-11-30","2026-12-07","2026-12-14","2026-12-21","2026-12-28","2027-01-04","2027-01-11","2027-01-18","2027-01-25","2027-02-01","2027-02-08","2027-02-15","2027-02-22","2027-03-01","2027-03-08","2027-03-15","2027-03-22","2027-03-29","2027-04-05"];
 var STL={DTD:'J-à-J',OUT:'Absent',IR:'RB',LT:'RBLD',MIN:'Mineures'},STT={DTD:'Day-to-day',OUT:'Absent au prochain match',IR:'Réserve des blessés',LT:'Blessé longue durée',MIN:'Dans les mineures'};
-var S={locks:{},hist:{},upd:'',cfg:Object.assign({},DEF),catalog:new Map(),meta:{updated:'',season:''},ov:{cap:{},sal:{},col:{}},teams:new Map(),rosters:new Map(),rx:new Map(),draft:{},picks:{o:{},n:{}},trades:[],log:[]};
+var S={games:[],locks:{},hist:{},upd:'',cfg:Object.assign({},DEF),catalog:new Map(),meta:{updated:'',season:''},ov:{cap:{},sal:{},col:{}},teams:new Map(),rosters:new Map(),rx:new Map(),draft:{},picks:{o:{},n:{}},trades:[],log:[]};
 var me={id:null,tid:null,admin:false,canWrite:true};
 var db=null,busy=false,armed=null,deferred=false,pointerDown=false,toastT=null,OWN=new Map(),DUPS=[],loadErr='';
 var HIST=null;
@@ -1323,6 +1324,13 @@ var LV={nn:-1,date:'',ev:[],st:new Map(),ts:0,try0:0,err:'',busy:false,cache:{}}
 var ESPN='https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/';
 var EAB={NJ:'NJD',SJ:'SJS',LA:'LAK',TB:'TBL',UTAH:'UTA'};
 function nab(x){return EAB[x]||x;}
+function nhlUrl(a,hm,dt){
+  var g=null,A=nab(a),H=nab(hm);dt=String(dt||'').replace(/-/g,'');dt=dt.slice(0,4)+'-'+dt.slice(4,6)+'-'+dt.slice(6);
+  (S.games||[]).forEach(function(x){if(x.a===A&&x.h===H&&(!g||x.d===dt))g=x;});
+  if(!g)return 'https://www.nhl.com/scores/'+dt;
+  var d=g.d.split('-');
+  return 'https://www.nhl.com/gamecenter/'+g.a.toLowerCase()+'-vs-'+g.h.toLowerCase()+'/'+d[0]+'/'+d[1]+'/'+d[2]+'/'+g.id+'#game='+g.id+',game_state=final,lock_state=final,game_tab=box';
+}
 function nrm(x){return String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\./g,'').replace(/[^a-z ]/g,' ').replace(/\b(jr|sr|ii|iii)\b/g,'').replace(/\s+/g,' ').trim();}
 function eveDate(){
   var d=new Date(Date.now()-6*3600*1000),p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
@@ -1398,7 +1406,7 @@ function vLive(){
   var strip=LV.ev.length?LV.ev.map(function(e){
     var a=e.comp.filter(function(c){return !c.home;})[0],hm=e.comp.filter(function(c){return c.home;})[0];if(!a||!hm)return null;
     var stt=e.state==='in'?e.detail:e.state==='post'?'Final':new Date(e.date).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit',timeZone:'America/Toronto'});
-    return h('div',{class:'gm'+(e.state==='in'?' on':'')},h('b',null,a.ab+' '+(e.state==='pre'?'':a.score)+'  @  '+hm.ab+' '+(e.state==='pre'?'':hm.score)),h('div',{class:'st'},(e.state==='in'?'● ':'')+stt));
+    return h('a',{class:'gm'+(e.state==='in'?' on':''),href:nhlUrl(a.ab,hm.ab,LV.date),target:'_blank',rel:'noopener',title:L('Voir le boxscore sur NHL.com','Open the box score on NHL.com')},h('b',null,a.ab+' '+(e.state==='pre'?'':a.score)+'  @  '+hm.ab+' '+(e.state==='pre'?'':hm.score)),h('div',{class:'st'},(e.state==='in'?'● ':'')+stt));
   }):h('div',{class:'empty'},LV.ts?tr('Aucun match pour cette soirée.'):tr('Chargement…'));
   var cards=teams.map(function(x,i){
     var lines=x.rows.map(function(o){
@@ -1508,7 +1516,7 @@ function loadCatalog(){
         if(!u2||(Date.parse(ws)-Date.parse(u2))/86400000>1)return;
         var a2=S.hist[u2],v2=a2?a2[i]:null;if(v2!=null)p.pw=Math.max(0,Math.round((p.pts-v2)*10)/10);})();
     });
-    S.locks=d.locks||{};S.catalog=m;S.meta={updated:d.updated||'',season:d.season||''};applyOv();sched();
+    S.locks=d.locks||{};S.games=d.games||[];S.catalog=m;S.meta={updated:d.updated||'',season:d.season||''};applyOv();sched();
   }).catch(function(){loadErr='Impossible de charger la liste des joueurs.';sched();});
 }
 var WKS=null;

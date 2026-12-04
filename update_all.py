@@ -175,6 +175,26 @@ def update_locks(data, today, fetch=None):
     print("Verrous :", {k: locks[k] for k in sorted(locks)[-3:]})
 
 
+def update_games(data, today, fetch=None):
+    """Matchs LNH (id, équipes, date) pour les liens vers nhl.com de l'onglet « En direct »."""
+    fetch = fetch or maj_lnh.get
+    start = (today - datetime.timedelta(days=1)).isoformat()
+    try:
+        j = fetch(SCHED + start)
+    except Exception as e:
+        print("Matchs : calendrier LNH inaccessible, valeur précédente conservée :", e)
+        return
+    out = []
+    for day in j.get("gameWeek", []):
+        for g in day.get("games", []):
+            if g.get("gameType") not in (2, 3) or not g.get("id"):
+                continue
+            out.append({"id": g["id"], "d": day.get("date", ""), "a": g["awayTeam"]["abbrev"], "h": g["homeTeam"]["abbrev"]})
+    if out:
+        data["games"] = out
+    print("Matchs publiés :", len(out))
+
+
 def main():
     today = today_toronto()
     orig = open(PATH, encoding="utf-8").read()
@@ -193,6 +213,7 @@ def main():
         print("Blessures : ESPN inaccessible, statuts laissés tels quels :", e)
     update_hist(data, today)
     update_locks(data, today)
+    update_games(data, today)
     # n'écrit que si quelque chose a vraiment changé (évite ~100 commits inutiles par jour)
     prev = json.loads(orig)
     prev_cmp = {k: v for k, v in prev.items() if k != "updated"}
