@@ -18,8 +18,8 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{position:relative;background:var(--accent);color:var(--accent-ink);padding:12px 16px 0;border-bottom:3px solid var(--hi)}
-#hRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:60px;padding-top:34px}
-@media(min-width:700px){#hRow{padding-top:0;padding-right:230px}}
+#hRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:40px}
+@media(min-width:700px){#hRow{padding-top:0;padding-right:300px}}
 #hLogo{width:64px;height:64px;object-fit:contain;margin:2px 4px 2px 0;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
 @media(max-width:699px){#hLogo{width:52px;height:52px}}
 #season{background:rgba(255,255,255,.14);color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:3px 6px;font-weight:700;font-size:13px;cursor:pointer;max-width:100%}
@@ -27,9 +27,10 @@ header{position:relative;background:var(--accent);color:var(--accent-ink);paddin
 .champ{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.champ>div{flex:1 1 180px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.champ small{display:block;opacity:.7;font-size:12px}
 header h1{margin:0;font-size:19px;letter-spacing:.3px;text-transform:uppercase}
 header .sub{font-size:12px;opacity:.75;margin:2px 0 10px}
+header .sub:empty{display:none}header nav{margin-top:10px}
 nav{display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
 nav button{background:transparent;color:inherit;border:0;border-bottom:3px solid transparent;padding:9px 14px;margin-bottom:-3px;font:inherit;font-weight:700;font-size:13px;letter-spacing:.3px;text-transform:uppercase;cursor:pointer;opacity:.7;white-space:nowrap}
-nav button[aria-current=true]{opacity:1;border-bottom-color:var(--hi)}
+nav button[aria-current]{opacity:1;border-bottom-color:var(--hi);background:rgba(255,255,255,.14);border-radius:6px 6px 0 0}
 .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;text-align:center}
 main{max-width:1100px;margin:0 auto;padding:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:0;margin-bottom:14px;overflow:hidden}
@@ -116,8 +117,9 @@ textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,monospace;fo
 .dnext td{background:rgba(255,214,10,.22)}
 .ctr{text-align:center}
 .cdot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(128,128,128,.55)}
-#auth{position:absolute;right:74px;top:12px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:3px 10px;font-weight:700;cursor:pointer;font-size:13px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#lang{position:absolute;right:14px;top:12px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:3px 10px;font-weight:700;cursor:pointer}
+#topR{position:absolute;right:14px;top:12px;display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;max-width:calc(100% - 28px);z-index:2}
+#auth{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:3px 10px;font-weight:700;cursor:pointer;font-size:13px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lang{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:3px 10px;font-weight:700;cursor:pointer}
 input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--card)}
 .pkgrp{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}.pkgrp:first-of-type{border-top:0;margin-top:0;padding-top:0}.pkyr{font-weight:700;text-decoration:underline;margin-bottom:4px}
 .popup{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}.popbox{background:var(--card);color:var(--ink);border:2px solid var(--red);border-radius:10px;max-width:460px;width:100%;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.5)}.popbox h3{margin:0 0 8px;color:var(--red)}.popbox p{margin:0 0 14px;line-height:1.45}
@@ -125,8 +127,8 @@ input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);
 </head>
 <body>
 <header>
-  <button id="auth" type="button">Connexion Google</button><button id="lang" type="button">EN</button>
-  <div id="hRow"><img id="hLogo" src="logo-header.png" alt="" width="64" height="64"><h1 id="hTitle">Pool de hockey</h1><select id="season" aria-label="Saison"></select></div>
+  <div id="topR"><select id="season" aria-label="Saison"></select><button id="auth" type="button">Connexion Google</button><button id="lang" type="button">EN</button></div>
+  <div id="hRow"><img id="hLogo" src="logo-header.png" alt="" width="64" height="64"><h1 id="hTitle">Pool de hockey</h1></div>
   <div class="sub" id="hSub"></div>
   <nav id="nav"></nav>
 </header>
@@ -1298,7 +1300,7 @@ function render(){
   });
   var my=S.teams.get(me.tid);
   var lb=document.getElementById('lang');lb.textContent=LANG==='en'?'FR':'EN';lb.title=LANG==='en'?'Passer en français':'Switch to English';document.documentElement.lang=loc();
-  document.getElementById('hSub').textContent=(my?my.name+' · ':'')+(LANG==='en'?S.teams.size+'/'+S.cfg.maxTeams+' teams · default cap '+money(S.cfg.cap)+(S.meta.updated?' · points as of '+new Date(S.meta.updated).toLocaleDateString(loc()):''):S.teams.size+'/'+S.cfg.maxTeams+' équipes · plafond '+money(S.cfg.cap)+(S.meta.updated?' · points du '+new Date(S.meta.updated).toLocaleDateString(loc()):''));
+  document.getElementById('hSub').textContent='';
   var v=document.getElementById('view');v.textContent='';
   if(loadErr){v.append(h('div',{class:'banner'},loadErr));}
   if(!me.canWrite)v.append(h('div',{class:'banner'},window.POOL_AUTH&&window.POOL_AUTH.signedIn?'Tu as un accès en lecture seule.':'Mode lecture : connecte-toi avec Google (bouton en haut) pour participer.'));
