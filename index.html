@@ -92,6 +92,7 @@ textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,monospace;fo
 #lang{position:absolute;right:14px;top:12px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:3px 10px;font-weight:700;cursor:pointer}
 input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--card)}
 .pkgrp{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}.pkgrp:first-of-type{border-top:0;margin-top:0;padding-top:0}.pkyr{font-weight:700;text-decoration:underline;margin-bottom:4px}
+.popup{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}.popbox{background:var(--card);color:var(--ink);border:2px solid var(--red);border-radius:10px;max-width:460px;width:100%;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.5)}.popbox h3{margin:0 0 8px;color:var(--red)}.popbox p{margin:0 0 14px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -123,7 +124,7 @@ var TABS=[['classement','Classement'],['equipes','Alignement'],['joueurs','Joueu
 
 /* ---------- langue ---------- */
 var LANG='fr';try{LANG=localStorage.getItem('poolLang')==='en'?'en':'fr';}catch(e){}
-var D_EN={'Keepers':'Keepers','Keeper':'Keeper','Joueur gardé pour la saison prochaine':'Player kept for next season','Keeper : joueur gardé pour la saison prochaine':'Keeper: player kept for next season','La date limite des keepers est passée.':'The keeper deadline has passed.','Maximum de keepers atteint : ':'Keeper limit reached: ','. Décoche un joueur d\'abord.':'. Uncheck a player first.','Keeper ajouté.':'Keeper added.','Keeper retiré.':'Keeper removed.','Keepers : coche jusqu\'à ':'Keepers: check up to ',' joueurs à garder (actifs ou au banc). Date limite : ':' players to keep (active or bench). Deadline: ','Les autres joueurs seront libérés avant le prochain repêchage.':'All other players will be released before the next draft.','Chaque gérant garde ':'Each manager keeps ',' joueurs. Date limite : ':' players. Deadline: ','Les autres joueurs sont libérés pour le repêchage.':'All other players are released for the draft.','Joueurs gardés':'Players kept','Alignement verrouillé depuis le début des matchs de la semaine':'Lineup locked since the start of this week\'s games','Tu peux préparer les semaines suivantes.':'You can plan upcoming weeks.','Verrouillage : ':'Locks: ',' (premier match de la semaine). ':' (first game of the week). ','Historique par semaine':'Weekly history','Semaine en cours':'Current week','Moyenne des semaines terminées':'Average of completed weeks','Moy.':'Avg',
+var D_EN={'Alignement illégal':'Illegal lineup','Échange conclu — alignement ajusté':'Trade completed — lineup adjusted','Keepers':'Keepers','Keeper':'Keeper','Joueur gardé pour la saison prochaine':'Player kept for next season','Keeper : joueur gardé pour la saison prochaine':'Keeper: player kept for next season','La date limite des keepers est passée.':'The keeper deadline has passed.','Maximum de keepers atteint : ':'Keeper limit reached: ','. Décoche un joueur d\'abord.':'. Uncheck a player first.','Keeper ajouté.':'Keeper added.','Keeper retiré.':'Keeper removed.','Keepers : coche jusqu\'à ':'Keepers: check up to ',' joueurs à garder (actifs ou au banc). Date limite : ':' players to keep (active or bench). Deadline: ','Les autres joueurs seront libérés avant le prochain repêchage.':'All other players will be released before the next draft.','Chaque gérant garde ':'Each manager keeps ',' joueurs. Date limite : ':' players. Deadline: ','Les autres joueurs sont libérés pour le repêchage.':'All other players are released for the draft.','Joueurs gardés':'Players kept','Alignement verrouillé depuis le début des matchs de la semaine':'Lineup locked since the start of this week\'s games','Tu peux préparer les semaines suivantes.':'You can plan upcoming weeks.','Verrouillage : ':'Locks: ',' (premier match de la semaine). ':' (first game of the week). ','Historique par semaine':'Weekly history','Semaine en cours':'Current week','Moyenne des semaines terminées':'Average of completed weeks','Moy.':'Avg',
 'Points de chaque équipe par semaine (lundi au dimanche). Le meilleur pointage de chaque semaine est en jaune. * = semaine en cours (se met à jour automatiquement). Semaines 1 à 9 : données Fantrax.':'Each team\'s points per week (Monday to Sunday). The best score of each week is in yellow. * = current week (updates automatically). Weeks 1 to 9: Fantrax data.',
 'Alignements':'Lineups','Actifs':'Active','Banc':'Bench',
 'Saison':'Season','Classement final':'Final standings','Palmarès':'Hall of fame','Titres':'Titles','Saisons':'Seasons','Pts A+D':'Skater PTS','Buts A+D':'Skater G','Retour à la saison actuelle':'Back to current season','← Retour à la saison actuelle':'← Back to current season','🏆 Champion':'🏆 Champion','2e':'2nd','3e':'3rd','Meilleur pointage':'Highest score','Plus bas pointage':'Lowest score','Saison introuvable.':'Season not found.',
@@ -530,6 +531,20 @@ var GPOFF={"23rdgkmympb6chw3":22,"3zbatxjempb6chw3":21,"7ahxvyudmpb6chw3":12,"fg
 function splitOf(tid,bank){var v=SPLIT0[tid];if(!v||Math.abs(v[0]+v[1]+v[2]-bank)>0.05)return null;return {F:v[0],D:v[1],G:v[2]};}
 function rxd(tid){var r=S.rx.get(tid)||{};return {ids:r.ids||[],act:r.act||[],bank:+r.bank||0,p0:r.p0||{},cw:r.cw||'',cn:+r.cn||0,dr:+r.dr||0,bk:r.bk||splitOf(tid,+r.bank||0),wk:r.wk||'',plan:r.plan||{},fx:!!r.fx};}
 function effPlan(r,w){var best=null;Object.keys(r.plan).sort().forEach(function(k){if(k<=w)best=r.plan[k];});return (best||r.act).filter(function(i){return r.ids.indexOf(i)>=0;});}
+/* fenêtre d'avertissement bloquante (alignement illégal) */
+function popup(title,msg){
+  var old=document.getElementById('popup');if(old)old.remove();
+  var ov=h('div',{id:'popup',class:'popup',role:'alertdialog'},h('div',{class:'popbox'},h('h3',null,'⛔ '+tr(title)),h('p',null,msg),h('div',{style:'text-align:right'},h('button',{class:'btn',onclick:function(){ov.remove();}},'OK'))));
+  ov.addEventListener('click',function(e){if(e.target===ov)ov.remove();});
+  document.body.append(ov);
+}
+/* un alignement est illégal s'il dépasse le plafond salarial ou le nombre de joueurs par poste */
+function lineupIllegal(list,tid){
+  var c={F:0,D:0,G:0};list.forEach(function(i){c[grpOf(S.catalog.get(i))]++;});
+  if(c.F>LIM.F||c.D>LIM.D||c.G>LIM.G)return 'Trop de joueurs actifs à un poste (maximum '+LIM.F+' attaquants, '+LIM.D+' défenseurs, '+LIM.G+' gardien).';
+  var sal=sumSal(list);if(sal>capOf(tid)+1e-6)return 'Le salaire actif ('+money(sal)+') dépasse le plafond ('+money(capOf(tid))+').';
+  return '';
+}
 function listCheck(list,pid,tid){
   var p=S.catalog.get(pid),g=grpOf(p);if(list.indexOf(pid)>=0)return '';
   var c={F:0,D:0,G:0};list.forEach(function(i){c[grpOf(S.catalog.get(i))]++;});
@@ -606,6 +621,7 @@ function rollover(){
     if(!S.rx.has(tid)||rolling[tid])return;
     var r=rxd(tid);if(r.wk===cur)return;
     var na=r.plan[cur]?r.plan[cur].filter(function(i){return r.ids.indexOf(i)>=0;}):r.act;
+    if(na!==r.act&&lineupIllegal(na,tid))na=r.act;
     rolling[tid]=1;
     db.doc('rosters/'+tid).set(pack(tid,r.ids,na,false,cur)).then(function(){return r.wk?logTx('lineup',tid,tname(tid)+' : nouvel alignement pour '+wkLabel(cur)):null;}).catch(function(){}).then(function(){setTimeout(function(){delete rolling[tid];},4000);});
   });
@@ -655,9 +671,10 @@ function applyTrade(t){
   if(t.give.length||t.get.length){
     var na=sa.ids.filter(function(i){return t.give.indexOf(i)<0;}).concat(t.get);
     var nb=sb.ids.filter(function(i){return t.get.indexOf(i)<0;}).concat(t.give);
-    function subs(actOld,out,inc){var used={},res=[];actOld.forEach(function(o){if(out.indexOf(o)<0)return;var g=grpOf(S.catalog.get(o));var m=inc.filter(function(i){return !used[i]&&grpOf(S.catalog.get(i))===g;})[0];if(m){used[m]=1;res.push(m);}});return res;}
+    var benched=[];
+    function subs(actOld,out,inc,tid){var used={},res=[],sal=sumSal(actOld.filter(function(i){return out.indexOf(i)<0;}));actOld.forEach(function(o){if(out.indexOf(o)<0)return;var g=grpOf(S.catalog.get(o));var m=inc.filter(function(i){return !used[i]&&grpOf(S.catalog.get(i))===g;})[0];if(!m)return;used[m]=1;var pm=S.catalog.get(m);if(sal+(pm?pm.s:0)<=capOf(tid)+1e-6){sal+=(pm?pm.s:0);res.push(m);}else benched.push(pname(m)+' ('+tname(tid)+')');});return res;}
     var gA=sa.act.filter(function(i){return t.give.indexOf(i)<0;}),gB=sb.act.filter(function(i){return t.get.indexOf(i)<0;});
-    if(t.swap){gA=gA.concat(subs(sa.act,t.give,t.get));gB=gB.concat(subs(sb.act,t.get,t.give));}
+    if(t.swap){gA=gA.concat(subs(sa.act,t.give,t.get,t.from));gB=gB.concat(subs(sb.act,t.get,t.give,t.to));}
     var da=pack(t.from,na,gA),dbb=pack(t.to,nb,gB);
     chain=chain.then(function(){return db.doc('rosters/'+t.from).set(da);}).then(function(){return db.doc('rosters/'+t.to).set(dbb);});
   }
@@ -666,7 +683,7 @@ function applyTrade(t){
     var n=Object.assign({},S.picks.n||{});[t.from,t.to].forEach(function(id){n[id]=tname(id);});
     chain=chain.then(function(){return db.doc('picks/main').set({o:o,n:n});});
   }
-  return chain.then(function(){return logTx('trade',t.from,'Échange : '+tname(t.from)+' donne '+tradeLine(t.give,gpk)+' ⇄ '+tname(t.to)+' donne '+tradeLine(t.get,tpk));});
+  return chain.then(function(){return logTx('trade',t.from,'Échange : '+tname(t.from)+' donne '+tradeLine(t.give,gpk)+' ⇄ '+tname(t.to)+' donne '+tradeLine(t.get,tpk));}).then(function(){if(benched.length)popup('Échange conclu — alignement ajusté','Pour respecter le plafond salarial, ces joueurs arrivent au banc : '+benched.join(', ')+'.');});
 }
 function setTrade(t,status){return db.doc('trades/'+t.id).update({status:status,resolved:new Date().toISOString()});}
 
@@ -814,6 +831,7 @@ function vTeam(){
   var wsl=h('select',{onchange:function(e){ui.week=e.target.value;render();}},
     WEEKS.filter(function(w){return w>=cur;}).map(function(w){return h('option',{value:w,selected:w===wsel},wkLabel(w)+(w===cur?(LANG==='en'?' (current)':' (en cours)'):''));}));
   function setAct(id,on){
+    if(on){var e0=listCheck(A,id,tid);if(e0){var pp=S.catalog.get(id);popup('Alignement illégal',e0+(/plafond/.test(e0)&&pp?' '+pp.n+' ('+money(pp.s)+') porterait ton salaire actif de '+money(sumSal(A))+' à '+money(sumSal(A)+pp.s)+'. Retire d\'abord un joueur actif ou choisis un joueur moins cher.':''));return;}}
     act(function(){
       var e=on?listCheck(A,id,tid):'';if(e)throw new Error(e);
       var nl=on?A.concat([id]):A.filter(function(i){return i!==id;});
@@ -826,7 +844,7 @@ function vTeam(){
     return h('tr',null,h('td',null,posBadge(p&&p.pos)),h('td',null,nameCell(p,id)),h('td',{class:'mute'},p?p.t:''),h('td',{class:'n ptsc',title:wdTitle(p)},p?inf.format(ptsOf(p)):'—'),
       h('td',{class:'n'},p?p.gp:''),h('td',{class:'n'},p?fmt(p.g):''),h('td',{class:'n'},p?fmt(p.a):''),h('td',{class:'n'},ppg(p)),h('td',{class:'n'},salCell(p)),
       h('td',{class:'ctr'},h('input',{type:'checkbox',class:'kp',checked:keepersOf(tid).indexOf(id)>=0,disabled:busy||!(canEditRoster(tid)&&!keeperLocked()),title:tr('Keeper : joueur gardé pour la saison prochaine'),onchange:function(e){toggleKeeper(tid,id,e.target.checked);}})),
-      h('td',{class:'n'},canE0?[canE?h('button',{class:'btn sm '+(isAct?'yel':'grn'),disabled:busy||(!isAct&&!!listCheck(A,id,tid)),title:isAct?'':listCheck(A,id,tid),onclick:function(){setAct(id,!isAct);}},isAct?'Au banc':'Activer'):null,' ',
+      h('td',{class:'n'},canE0?[canE?h('button',{class:'btn sm '+(isAct?'yel':'grn'),disabled:busy,title:isAct?'':listCheck(A,id,tid),onclick:function(){setAct(id,!isAct);}},isAct?'Au banc':'Activer'):null,' ',
         (!planMode&&(!lk||!isAct))?h('button',{class:'btn red sm',disabled:busy||(tid===me.tid&&dropsLeft(tid)<=0),title:(tid===me.tid&&dropsLeft(tid)<=0)?'Plus de libérations ('+S.cfg.maxDrops+' max par saison).':'',onclick:function(){
           act(function(){var cnt=(tid===me.tid);if(cnt&&dropsLeft(tid)<=0)throw new Error('Plus de libérations ('+S.cfg.maxDrops+' max par saison).');
             return db.doc('rosters/'+tid).set(pack(tid,st.ids.filter(function(i){return i!==id;}),st.act,false,undefined,cnt)).then(function(){return logTx('drop',tid,tname(tid)+' libère '+pname(id));});},'Joueur libéré.');
