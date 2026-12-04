@@ -149,7 +149,7 @@ var me={id:null,tid:null,admin:false,canWrite:true};
 var db=null,busy=false,armed=null,deferred=false,pointerDown=false,toastT=null,OWN=new Map(),DUPS=[],loadErr='';
 var HIST=null;
 var ui={season:'cur',sTeam:'',week:null,givePk:new Set(),getPk:new Set(),inj:'',tab:'classement',team:null,q:'',pos:'',nhl:'',status:'libres',sort:'pts',limit:100,give:new Set(),get:new Set(),ca:'',cb:'',cg:new Set(),cr:new Set(),cgp:new Set(),crp:new Set(),to:'',note:'',importMsg:'',assignQ:'',assignTeam:'',ovQ:'',per:'all',sd:'desc',dy:2027,dr:'',dq:'',dslot:null};
-var TABS=[['classement','Classement'],['equipes','Alignement'],['direct','En direct'],['joueurs','Joueurs'],['echanges','Transactions'],['repechage','Repêchage'],['commissaire','Ligue']];
+var TABS=[['classement','Classement'],['equipes','Alignement'],['direct','En direct'],['joueurs','Joueurs'],['echanges','Transactions'],['repechage','Repêchage'],['commissaire','Ligue'],['bettman','Bettman']];
 
 
 /* ---------- langue ---------- */
@@ -179,7 +179,7 @@ var D_EN={'En direct':'Live','Aucun match pour cette soirée.':'No games for thi
 'Les choix reçus en échange sont surlignés. Ils s\'échangent dans l\'onglet Transactions.':'Picks received in trades are highlighted. They can be traded in the Transactions tab.',
 'Tu n\'as pas encore d\'équipe dans le pool. ':'You don\'t have a team in the pool yet. ','Réclame ton équipe :':'Claim your team:','Nom de ton équipe':'Your team name','Ton prénom':'Your first name','Ton prénom ?':'Your first name?',
 'Créer une nouvelle équipe':'Create a new team','Équipe réclamée !':'Team claimed!','Équipe créée !':'Team created!','Entre le nom de l\'équipe et ton prénom.':'Enter the team name and your first name.',
-'Aucune équipe pour l\'instant.':'No teams yet.','Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Ligue.':'No teams. The commissioner can import the teams from the League tab.',
+'Aucune équipe pour l\'instant.':'No teams yet.','Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Bettman.':'No teams. The commissioner can import the teams from the Bettman tab.',
 'Aucune équipe.':'No teams.','Aucun joueur.':'No players.','Aucune.':'None.','Aucune transaction.':'No transactions.',
 'La liste des joueurs n\'est pas chargée.':'The player list is not loaded.','Impossible de charger la liste des joueurs.':'Unable to load the player list.',
 'Les ajouts et libérations sont fermés par le commissaire.':'Adds and drops are closed by the commissioner.','Les ajouts sont fermés.':'Adds are closed.',
@@ -451,11 +451,8 @@ function undoDraft(y,slot){
   },'Choix annulé.');
 }
 function saveDraftCfg(y,patch){return act(function(){return db.doc('draft/y'+y).set(Object.assign({},dDoc(y),patch));},'Ordre enregistré.');}
-function vDraft(){
-  var y=dYear(),slots=dSlots(y),nxt=dNext(y),ord=dOrder(y),d=dDoc(y);
-  var done=0,total=0;slots.forEach(function(row){row.forEach(function(x){total++;if(x.sel)done++;});});
-  var yearSel=h('select',{onchange:function(e){ui.dy=+e.target.value;ui.dslot=null;render();}},[2027,2028].map(function(v){return h('option',{value:v,selected:v===y},String(v));}));
-  var rsel=h('select',{onchange:function(e){ui.dr=e.target.value;render();}},[h('option',{value:'',selected:!ui.dr},'Toutes les rondes')].concat(slots.map(function(row,i){return h('option',{value:i+1,selected:String(ui.dr)===String(i+1)},'Ronde '+(i+1));})));
+function draftAdminCards(y){
+  var slots=dSlots(y),nxt=dNext(y),ord=dOrder(y),d=dDoc(y);
   var cards=[];
   /* carte commissaire */
   if(me.admin){
@@ -501,6 +498,14 @@ function vDraft(){
       h('div',{style:'margin-top:8px'},ordRows),
       h('button',{class:'btn sec sm',disabled:busy||!(d.order&&d.order.length),onclick:function(){saveDraftCfg(y,{order:[]});}},'Réinitialiser (classement inversé)')));
   }
+  return cards;
+}
+function vDraft(){
+  var y=dYear(),slots=dSlots(y),nxt=dNext(y),ord=dOrder(y),d=dDoc(y);
+  var done=0,total=0;slots.forEach(function(row){row.forEach(function(x){total++;if(x.sel)done++;});});
+  var yearSel=h('select',{onchange:function(e){ui.dy=+e.target.value;ui.dslot=null;render();}},[2027,2028].map(function(v){return h('option',{value:v,selected:v===y},String(v));}));
+  var rsel=h('select',{onchange:function(e){ui.dr=e.target.value;render();}},[h('option',{value:'',selected:!ui.dr},'Toutes les rondes')].concat(slots.map(function(row,i){return h('option',{value:i+1,selected:String(ui.dr)===String(i+1)},'Ronde '+(i+1));})));
+  var cards=[];
   /* tableau par ronde */
   var show=slots.filter(function(row,i){return !ui.dr||String(i+1)===String(ui.dr);});
   var board=show.map(function(row){
@@ -515,7 +520,7 @@ function vDraft(){
             h('td',null,dot(x.owner),h('strong',null,tname(x.owner)),x.owner!==x.orig?h('span',{class:'mute',style:'margin-left:6px;font-size:12px'},'(via '+onm(x.orig)+')'):null),
             h('td',null,x.sel?(p?nameCell(p,x.sel.pid):pname(x.sel.pid)):(isNext?h('span',{class:'ok'},'⏱ Au tour de cette équipe'):h('span',{class:'mute'},'—'))),
             h('td',null,p?posBadge(p.pos):''),h('td',{class:'mute'},p?p.t:''),
-            me.admin?h('td',{class:'n'},x.sel?h('button',{class:'btn sec sm',disabled:busy,onclick:function(){undoDraft(y,x);}},'Annuler'):h('button',{class:'btn sec sm',disabled:busy,onclick:function(){ui.dslot=x.key;ui.dq='';render();window.scrollTo(0,0);}},'Choisir')):null);
+            me.admin?h('td',{class:'n'},x.sel?h('button',{class:'btn sec sm',disabled:busy,onclick:function(){undoDraft(y,x);}},'Annuler'):h('button',{class:'btn sec sm',disabled:busy,onclick:function(){ui.dslot=x.key;ui.dq='';go('bettman');window.scrollTo(0,0);}},'Choisir')):null);
         })))));
   });
   return h('div',null,noTeamBanner(),
@@ -827,7 +832,7 @@ function vStand(){
     h('div',{class:'card'},h('h2',null,'Classement'),
       rows.length?h('div',{class:'scroll'},h('table',null,
         h('thead',null,h('tr',null,h('th',{class:'n'},'#'),h('th',null,'Équipe'),h('th',{class:'n'},'Pts sem.'),h('th',{class:'ctr'},'Pts total'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Pts A'),h('th',{class:'n'},'Pts D'),h('th',{class:'n'},'Pts G'),h('th',{class:'n'},'MJ'),h('th',{class:'n'},'Salaire actif'),h('th',{class:'n'},'Marge'))),
-        h('tbody',null,body))):h('div',{class:'empty'},'Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Ligue.')),wkCard);
+        h('tbody',null,body))):h('div',{class:'empty'},'Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Bettman.')),wkCard);
 }
 function vRos(L){
   function blk(st,tt){
@@ -1051,6 +1056,40 @@ function vPlayers(){
 }
 function tradeLine(ids,pk){var a=ids.map(function(id){var p=S.catalog.get(id);return pname(id)+(p?' ('+money(p.s)+', '+p.pts+' pts)':'');}).concat((pk||[]).map(function(k){return (LANG==='en'?'pick ':'choix ')+pkLabel(k,true);}));return a.join(' · ')||'—';}
 var STATUS={pending:'En attente de réponse',review:'En attente du commissaire',done:'Conclu',declined:'Refusé',cancelled:'Annulé',rejected:'Rejeté par le commissaire'};
+function tradeAdminCard(){
+  var adminForm=null;
+  if(me.admin&&me.canWrite){
+    var tids=[];S.teams.forEach(function(_,id){tids.push(id);});tids.sort(function(a,b){return tname(a).localeCompare(tname(b));});
+    if(tids.length>1){
+      if(!S.teams.has(ui.ca))ui.ca=tids[0];
+      if(!S.teams.has(ui.cb)||ui.cb===ui.ca)ui.cb=tids.filter(function(x){return x!==ui.ca;})[0];
+      var rA=S.rosters.get(ui.ca)||[],rB=S.rosters.get(ui.cb)||[];
+      var cg=Array.from(ui.cg).filter(function(i){return rA.indexOf(i)>=0;}),cr=Array.from(ui.cr).filter(function(i){return rB.indexOf(i)>=0;});
+      var cgpk=Array.from(ui.cgp).filter(function(k){return S.picks.o[k]===ui.ca;}),crpk=Array.from(ui.crp).filter(function(k){return S.picks.o[k]===ui.cb;});
+      var cc=((cg.length+cgpk.length)&&(cr.length+crpk.length))?checkTrade(ui.ca,ui.cb,cg,cr,cgpk,crpk):null;
+      var plist=function(ids,set){
+        return ids.slice().sort(function(a,b){return (S.catalog.get(b)?S.catalog.get(b).pts:0)-(S.catalog.get(a)?S.catalog.get(a).pts:0);}).map(function(id){
+          var p=S.catalog.get(id);
+          return h('label',{class:'pick'},h('input',{type:'checkbox',checked:set.has(id),onchange:function(e){if(e.target.checked)set.add(id);else set.delete(id);render();}}),
+            h('span',{class:'g'},p?p.n:pname(id),h('span',{class:'mute'},p?' · '+p.pos+' · '+p.t:'')),h('span',{class:'mute'},p?money(p.s)+' · '+p.pts+' pts':''));
+        });
+      };
+      var tsel=function(key,other,reset,rp){return h('select',{onchange:function(e){ui[key]=e.target.value;ui[reset]=new Set();ui[rp]=new Set();render();}},tids.map(function(id){return h('option',{value:id,selected:id===ui[key]},tname(id));}));};
+      adminForm=h('div',{class:'card'},h('h2',null,'Échange du commissaire (conclu directement)'),
+        h('div',{class:'mute',style:'margin-bottom:8px;font-size:13px'},'Pour inscrire un échange déjà convenu entre deux équipes (joueurs et choix de repêchage). Aucune acceptation requise. Les joueurs reçus prennent la place des joueurs actifs sortants au même poste ; les points déjà marqués restent à l\'ancienne équipe.'),
+        h('div',{class:'grid2'},
+          h('div',null,h('h3',null,h('label',null,'Équipe 1 donne ',tsel('ca','cb','cg','cgp'))),plist(rA,ui.cg),pkPickList(ui.ca,ui.cgp)),
+          h('div',null,h('h3',null,h('label',null,'Équipe 2 donne ',tsel('cb','ca','cr','crp'))),plist(rB,ui.cr),pkPickList(ui.cb,ui.crp))),
+        cc?h('div',{style:'margin-top:10px'},cc.errs.map(function(e){return h('div',{class:'bad'},'• '+e);})):h('p',{class:'mute'},'Choisis au moins un joueur ou un choix de chaque côté.'),
+        h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn',disabled:busy||!cc||cc.errs.length>0,onclick:function(){
+          var t={from:ui.ca,to:ui.cb,give:cg,get:cr,gpk:cgpk,tpk:crpk,swap:true};
+          if(!confirm(tname(ui.ca)+' donne '+tradeLine(cg,cgpk)+'\n'+tname(ui.cb)+' donne '+tradeLine(cr,crpk)+'\n\nConclure cet échange ?'))return;
+          act(function(){return applyTrade(t).then(function(){ui.cg=new Set();ui.cr=new Set();ui.cgp=new Set();ui.crp=new Set();});},'Échange conclu !');
+        }},'Conclure l\'échange')));
+    }
+  }
+  return adminForm;
+}
 function vTrades(){
   var mineOk=S.teams.has(me.tid)&&me.canWrite;
   var others=[];S.teams.forEach(function(t,id){if(id!==me.tid)others.push(id);});
@@ -1097,37 +1136,6 @@ function vTrades(){
           },'Proposition envoyée.');
         }},'Envoyer la proposition')));
   }
-  var adminForm=null;
-  if(me.admin&&me.canWrite){
-    var tids=[];S.teams.forEach(function(_,id){tids.push(id);});tids.sort(function(a,b){return tname(a).localeCompare(tname(b));});
-    if(tids.length>1){
-      if(!S.teams.has(ui.ca))ui.ca=tids[0];
-      if(!S.teams.has(ui.cb)||ui.cb===ui.ca)ui.cb=tids.filter(function(x){return x!==ui.ca;})[0];
-      var rA=S.rosters.get(ui.ca)||[],rB=S.rosters.get(ui.cb)||[];
-      var cg=Array.from(ui.cg).filter(function(i){return rA.indexOf(i)>=0;}),cr=Array.from(ui.cr).filter(function(i){return rB.indexOf(i)>=0;});
-      var cgpk=Array.from(ui.cgp).filter(function(k){return S.picks.o[k]===ui.ca;}),crpk=Array.from(ui.crp).filter(function(k){return S.picks.o[k]===ui.cb;});
-      var cc=((cg.length+cgpk.length)&&(cr.length+crpk.length))?checkTrade(ui.ca,ui.cb,cg,cr,cgpk,crpk):null;
-      var plist=function(ids,set){
-        return ids.slice().sort(function(a,b){return (S.catalog.get(b)?S.catalog.get(b).pts:0)-(S.catalog.get(a)?S.catalog.get(a).pts:0);}).map(function(id){
-          var p=S.catalog.get(id);
-          return h('label',{class:'pick'},h('input',{type:'checkbox',checked:set.has(id),onchange:function(e){if(e.target.checked)set.add(id);else set.delete(id);render();}}),
-            h('span',{class:'g'},p?p.n:pname(id),h('span',{class:'mute'},p?' · '+p.pos+' · '+p.t:'')),h('span',{class:'mute'},p?money(p.s)+' · '+p.pts+' pts':''));
-        });
-      };
-      var tsel=function(key,other,reset,rp){return h('select',{onchange:function(e){ui[key]=e.target.value;ui[reset]=new Set();ui[rp]=new Set();render();}},tids.map(function(id){return h('option',{value:id,selected:id===ui[key]},tname(id));}));};
-      adminForm=h('div',{class:'card'},h('h2',null,'Échange du commissaire (conclu directement)'),
-        h('div',{class:'mute',style:'margin-bottom:8px;font-size:13px'},'Pour inscrire un échange déjà convenu entre deux équipes (joueurs et choix de repêchage). Aucune acceptation requise. Les joueurs reçus prennent la place des joueurs actifs sortants au même poste ; les points déjà marqués restent à l\'ancienne équipe.'),
-        h('div',{class:'grid2'},
-          h('div',null,h('h3',null,h('label',null,'Équipe 1 donne ',tsel('ca','cb','cg','cgp'))),plist(rA,ui.cg),pkPickList(ui.ca,ui.cgp)),
-          h('div',null,h('h3',null,h('label',null,'Équipe 2 donne ',tsel('cb','ca','cr','crp'))),plist(rB,ui.cr),pkPickList(ui.cb,ui.crp))),
-        cc?h('div',{style:'margin-top:10px'},cc.errs.map(function(e){return h('div',{class:'bad'},'• '+e);})):h('p',{class:'mute'},'Choisis au moins un joueur ou un choix de chaque côté.'),
-        h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn',disabled:busy||!cc||cc.errs.length>0,onclick:function(){
-          var t={from:ui.ca,to:ui.cb,give:cg,get:cr,gpk:cgpk,tpk:crpk,swap:true};
-          if(!confirm(tname(ui.ca)+' donne '+tradeLine(cg,cgpk)+'\n'+tname(ui.cb)+' donne '+tradeLine(cr,crpk)+'\n\nConclure cet échange ?'))return;
-          act(function(){return applyTrade(t).then(function(){ui.cg=new Set();ui.cr=new Set();ui.cgp=new Set();ui.crp=new Set();});},'Échange conclu !');
-        }},'Conclure l\'échange')));
-    }
-  }
   var trs=S.trades.slice();
   function card(t){
     var c=(t.status==='pending'||t.status==='review')?checkTrade(t.from,t.to,t.give,t.get,t.gpk,t.tpk):{errs:[]};
@@ -1159,7 +1167,7 @@ function vTrades(){
   }
   var active=trs.filter(function(t){return t.status==='pending'||t.status==='review';});
   var hist=trs.filter(function(t){return !(t.status==='pending'||t.status==='review');}).slice(0,30);
-  return h('div',null,noTeamBanner(),adminForm,form,
+  return h('div',null,noTeamBanner(),form,
     h('div',{class:'card'},h('h2',null,'Échanges en cours'),active.length?active.map(card):h('div',{class:'empty'},'Aucun échange en cours.')),
     h('div',{class:'card'},h('h2',null,'Journal des transactions'),S.log.filter(function(e){return e.kind!=='keeper';}).length?S.log.filter(function(e){return e.kind!=='keeper';}).map(function(e){return h('div',{class:'logrow'},h('time',null,new Date(e.at).toLocaleString(loc(),{dateStyle:'short',timeStyle:'short'})),h('span',null,e.text));}):h('div',{class:'empty'},'Aucune transaction.')),
     h('div',{class:'card'},h('h2',null,'Propositions refusées ou annulées'),hist.length?hist.map(card):h('div',{class:'empty'},'Aucune.')));
@@ -1192,8 +1200,9 @@ function statusCard(){
     ids.length?h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,h('th',null,'Équipe'),h('th',{class:'n'},'Libérations (saison)'),me.admin?h('th',null,'Libérations utilisées'):null)),h('tbody',null,rows))):h('div',{class:'empty'},'Aucune équipe.'),
     h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Chaque équipe peut libérer '+S.cfg.maxDrops+' joueurs par saison.'));
 }
-function vAdmin(){
-  if(!me.admin)return h('div',null,logoCard(),keepersCard(),adjSalCard(),statusCard());
+function vAdmin(){return h('div',null,logoCard(),keepersCard(),adjSalCard(),statusCard());}
+function vBettman(){
+  if(!me.admin)return h('div',{class:'empty'},'Réservé au commissaire.');
   var f={};
   function num(k,label,v,step){return h('label',null,label,f[k]=h('input',{type:'number',value:v,step:step||1,min:0,style:'width:120px'}));}
   function chk(k,label,v){return h('label',{class:'chk'},f[k]=h('input',{type:'checkbox',checked:v}),label);}
@@ -1321,7 +1330,11 @@ function vAdmin(){
         });
       },'Équipes importées.');
     }},armed==='imp'?'Confirmer l\'écrasement':'Importer les équipes'));
-  return h('div',null,logoCard(),keepersCard(),releaseCard(),seasonImportCard(),newSeasonCard(),adjSalCard(),statusCard(),cfgCard,ovCard,imp,src,assign,teamsCard);
+  var dy=dYear();
+  var dysel=h('select',{onchange:function(e){ui.dy=+e.target.value;ui.dslot=null;render();}},[2027,2028].map(function(v){return h('option',{value:v,selected:v===dy},String(v));}));
+  return h('div',null,cfgCard,releaseCard(),newSeasonCard(),seasonImportCard(),tradeAdminCard(),
+    h('div',{class:'card'},h('h2',null,L('Repêchage : année','Draft: year')),h('label',null,L('Année du repêchage','Draft year'),dysel),h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Pour choisir un autre choix que le prochain, clique sur « Choisir » dans l\'onglet Repêchage.','To pick a slot other than the next one, use the select button in the Draft tab.'))),
+    draftAdminCards(dy),ovCard,imp,src,assign,teamsCard);
 }
 
 /* ---------- affichage ---------- */
@@ -1341,7 +1354,7 @@ function render(){
   if(HIST)HIST.seasons.forEach(function(x){ss.append(h('option',{value:String(x.y)},slabel(x.y)));});
   ss.value=ui.season;ss.style.display=(HIST||(S.archive.seasons||[]).length)?'':'none';
   var nav=document.getElementById('nav');nav.textContent='';nav.style.display=ui.season==='cur'?'':'none';
-  TABS.forEach(function(t){
+  TABS.filter(function(t){return t[0]!=='bettman'||me.admin;}).forEach(function(t){
     nav.append(h('button',{'aria-current':ui.tab===t[0],onclick:function(){go(t[0]);}},t[1],t[0]==='echanges'&&incoming?h('span',{class:'badge'},incoming):null));
   });
   var my=S.teams.get(me.tid);
@@ -1353,7 +1366,7 @@ function render(){
   if(me.admin&&DUPS.length)v.append(h('div',{class:'banner'},'⚠ Joueur(s) présent(s) dans deux équipes : '+DUPS.map(pname).join(', ')+'. Libère-les dans une des deux équipes (onglet Alignement).'));
   if(/^a\d+$/.test(ui.season)){v.append(vArchive(+ui.season.slice(1)));return;}
   if(ui.season!=='cur'&&HIST){v.append(vSeason(+ui.season));return;}
-  var fn={classement:vStand,direct:vLive,equipes:vTeam,joueurs:vPlayers,echanges:vTrades,repechage:vDraft,commissaire:vAdmin}[ui.tab]||vStand;
+  var fn={classement:vStand,direct:vLive,equipes:vTeam,joueurs:vPlayers,echanges:vTrades,repechage:vDraft,commissaire:vAdmin,bettman:vBettman}[ui.tab]||vStand;
   v.append(fn());
   rollover();
   captureBase();
