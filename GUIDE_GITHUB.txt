@@ -1,0 +1,64 @@
+MISE A JOUR AUTOMATIQUE (4 FOIS PAR JOUR) - GUIDE GITHUB
+=========================================================
+
+Pourquoi GitHub et pas Netlify ?
+Le plan gratuit de Netlify compte chaque mise en ligne (15 credits sur 300 par mois, donc environ 20 par mois).
+4 mises a jour par jour = 120 par mois : Netlify s'arreterait en 5 jours.
+GitHub Pages est gratuit et sans limite pour ce usage. Le site se deplace donc sur GitHub.
+
+Ce que fait le robot : toutes les 15 minutes, jour et nuit :
+ - va chercher les points sur l'API officielle de la LNH
+ - met a jour les blessures (ESPN)
+ - ajoute le point d'historique du jour (colonnes 7/14/30 jours et "Pts sem.")
+ - ne touche jamais aux salaires
+ - publie le fichier players.json : le site se met a jour tout seul
+Il ne publie que si quelque chose a change.
+
+ETAPE 1 - Creer un compte GitHub (gratuit)
+ - github.com > Sign up. Choisis un nom d'utilisateur simple (il apparait dans l'adresse du site).
+
+ETAPE 2 - Creer le depot
+ - Bouton "+" en haut a droite > New repository.
+ - Nom : gardiens-de-piscine
+ - Choisis PUBLIC (obligatoire pour GitHub Pages gratuit). Rien de secret n'est dans les fichiers :
+   les mots de passe n'existent pas, et la config Firebase est publique par nature.
+ - Clique Create repository.
+
+ETAPE 3 - Mettre les fichiers
+ - Decompresse pool-github.zip sur ton ordinateur.
+ - Dans le depot : "uploading an existing file". Glisse TOUS les fichiers du dossier decompresse
+   (index.html, players.json, update_all.py, maj_lnh.py, etc.), puis clique Commit changes.
+ - Le dossier cache ".github" (avec workflows/update.yml dedans) est souvent oublie par le glisser-deposer.
+   Verifie qu'il apparait dans le depot. S'il manque :
+     Add file > Create new file > dans le nom tape exactement : .github/workflows/update.yml
+     colle-y le contenu du fichier update.yml (dans le zip), puis Commit changes.
+
+ETAPE 4 - Autoriser le robot a ecrire
+ - Depot > Settings > Actions > General > tout en bas "Workflow permissions"
+ - Choisis "Read and write permissions" > Save.
+
+ETAPE 5 - Activer le site (GitHub Pages)
+ - Depot > Settings > Pages
+ - Source : "Deploy from a branch" ; Branch : main ; dossier : / (root) > Save.
+ - Apres 1 a 2 minutes, l'adresse apparait en haut : https://TON-NOM.github.io/gardiens-de-piscine/
+
+ETAPE 6 - Autoriser l'adresse dans Firebase (sinon la connexion Google echoue)
+ - Firebase > Authentication > Settings > Authorized domains > Add domain
+ - Ajoute : TON-NOM.github.io  (le nom de domaine seulement, sans https:// et sans /gardiens-de-piscine)
+
+ETAPE 7 - Tester le robot
+ - Depot > onglet Actions > "Mise a jour des points" > Run workflow > Run workflow.
+ - Apres 1 minute, une coche verte doit apparaitre. Un nouveau commit "Mise a jour des points ..." est cree
+   et le site se met a jour 1 a 2 minutes plus tard.
+ - Si c'est rouge : ouvre l'execution et envoie-moi une capture du message d'erreur.
+
+ETAPE 8 - Partager
+ - Envoie aux gerants l'adresse https://TON-NOM.github.io/gardiens-de-piscine/
+ - Une fois que tout fonctionne, tu peux supprimer le site Netlify.
+
+NOTES
+ - GitHub peut desactiver un robot planifie apres 60 jours sans activite dans le depot. Le robot cree
+   des mises a jour tous les jours, donc ca ne devrait pas arriver. Si les points cessent de bouger,
+   va dans Actions et clique "Enable workflow".
+ - Les horaires de GitHub peuvent avoir quelques minutes de retard : c'est normal.
+ - Pour mettre a jour les salaires, il faudra remplacer players.json dans le depot (je m'en occupe).

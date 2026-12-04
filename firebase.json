@@ -1,0 +1,10 @@
+{
+  "firestore": { "rules": "firestore.rules" },
+  "hosting": {
+    "public": ".",
+    "ignore": ["firebase.json", "firestore.rules", "maj_lnh.py", "LISEZMOI.md", "**/.*", "**/node_modules/**"],
+    "headers": [
+      { "source": "/(players|history|teams_import|seed).json", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    ]
+  }
+}

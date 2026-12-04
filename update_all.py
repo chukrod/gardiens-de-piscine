@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Mise à jour complète de players.json : points LNH + blessures ESPN + historique.
+Usage : python3 update_all.py [players.json] [--skip-nhl] [--injuries-file fichier.json]
+Ne modifie JAMAIS les salaires (s). Chaque étape échoue sans rien casser."""
+import json, sys, re, subprocess, datetime, urllib.request
+from zoneinfo import ZoneInfo
+import maj_lnh
+
+PATH = next((a for a in sys.argv[1:] if not a.startswith("--") and a.endswith(".json") and "injur" not in a), "players.json")
+ESPN = "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/injuries"
+TEAMFIX = {"TB": "TBL", "NJ": "NJD", "SJ": "SJS", "LA": "LAK", "VEG": "VGK", "UTAH": "UTA", "WAS": "WSH", "MON": "MTL"}
+MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+MON = {m: i + 1 for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
+TYPES_FR = {"knee": "Genou", "ankle": "Cheville", "foot": "Pied", "hand": "Main", "wrist": "Poignet", "shoulder": "Épaule",
+            "hip": "Hanche", "groin": "Aine", "back": "Dos", "neck": "Cou", "head": "Tête", "concussion": "Commotion",
+            "illness": "Maladie", "upper body": "Haut du corps", "lower body": "Bas du corps", "undisclosed": "Non divulguée",
+            "leg": "Jambe", "arm": "Bras", "elbow": "Coude", "hamstring": "Ischio", "thumb": "Pouce", "finger": "Doigt",
+            "rest": "Repos", "personal": "Personnel", "jaw": "Mâchoire", "eye": "Oeil", "face": "Visage"}
+
+
+def today_toronto():
+    return datetime.datetime.now(ZoneInfo("America/Toronto")).date()
+
+
+def parse_date(txt, today):
+    if not txt:
+        return None
+    m = re.search(r"(\d{4})-(\d{2})-(\d{2})", txt)
+    if m:
+        return datetime.date(int(m[1]), int(m[2]), int(m[3]))
+    m = re.search(r"([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})", txt)
+    if m and m[1].lower() in MON:
+        d = datetime.date(today.year, MON[m[1].lower()], int(m[2]))
+        if (today - d).days > 180:
+            d = d.replace(year=today.year + 1)
+        return d
+    return None
+
+
+def load_injuries(file=None):
+    if file:
+        return json.load(open(file))
+    out = subprocess.run(["curl", "-sfL", "-m", "30", "-H", "Accept: application/json", "-A", "Mozilla/5.0", ESPN],
+                         capture_output=True, check=True).stdout
+    return json.loads(out)
+
+
+def build_injuries(raw, today):
+    """-> liste de (nom_normalisé, équipe, st, si)"""
+    res = []
+    for team in raw.get("injuries", []):
+        for it in team.get("injuries", []):
+            ath = it.get("athlete", {})
+            name = ath.get("displayName") or ath.get("fullName")
+            if not name:
+                continue
+            ab = (ath.get("team", {}) or {}).get("abbreviation") or (team.get("abbreviation") or "")
+            ab = TEAMFIX.get(ab.upper(), ab.upper())
+            status = (it.get("status") or "").lower()
+            det = it.get("details") or {}
+            tobj = it.get("type")
+            typ = det.get("type") or (tobj.get("description") if isinstance(tobj, dict) else (tobj or "")) or ""
+            comment = (it.get("shortComment") or it.get("longComment") or "").lower()
+            ret = parse_date(det.get("returnDate") or "", today)
+            if "day" in status:
+                st = "DTD"
+            elif "injured reserve" in status or status == "ir" or "long" in status:
+                st = "IR"
+            elif "out" in status:
+                st = "OUT"
+            else:
+                st = "DTD" if status else None
+            if st is None:
+                continue
+            season = "season" in status or "season" in comment or "out for the season" in comment
+            if st in ("IR", "OUT") and (season or (ret and (ret - today).days > 30)):
+                st = "LT"
+            label = TYPES_FR.get(typ.lower().strip(), typ.strip().capitalize())
+            if season:
+                si = (label + " · saison")[:48]
+            elif ret:
+                si = f"{label} · Retour {ret.day} {MOIS[ret.month - 1]}"[:48] if label else f"Retour {ret.day} {MOIS[ret.month - 1]}"
+            else:
+                si = label[:48]
+            res.append((maj_lnh.norm(name), ab, st, si.strip(" ·")))
+    return res
+
+
+def apply_injuries(players, inj):
+    byname = {}
+    for n, t, st, si in inj:
+        byname.setdefault(n, []).append((t, st, si))
+    listed, n_set = set(), 0
+    for i, p in enumerate(players):
+        if p.get("st") == "MIN":
+            continue
+        c = byname.get(maj_lnh.norm(p["n"]), [])
+        if len(c) > 1:
+            c = [x for x in c if x[0] == p.get("t")] or c
+        if len(c) == 1 and (c[0][0] == p.get("t") or True):
+            listed.add(i)
+            if (p.get("st"), p.get("si")) != (c[0][1], c[0][2]):
+                n_set += 1
+            p["st"], p["si"] = c[0][1], c[0][2]
+    removed = 0
+    for i, p in enumerate(players):
+        if i not in listed and p.get("st") and p["st"] != "MIN":
+            p.pop("st", None); p.pop("si", None); removed += 1
+    return n_set, removed
+
+
+def update_hist(data, today):
+    players, hist = data["players"], data.setdefault("hist", {})
+    key = today.isoformat()
+    if key not in hist:
+        hist[key] = [round(p.get("pts") or 0, 1) for p in players]
+    cutoff = (today - datetime.timedelta(days=40)).isoformat()
+    cover = (today - datetime.timedelta(days=30)).isoformat()
+    keys = sorted(hist)
+    keep = [k for k in keys if k >= cutoff]
+    if keys and keys[0] < cutoff and not any(k <= cover for k in keep):
+        keep.append(keys[0])
+    for k in keys:
+        if k not in keep:
+            del hist[k]
+
+
+def main():
+    today = today_toronto()
+    orig = open(PATH, encoding="utf-8").read()
+    if "--skip-nhl" not in sys.argv:
+        maj_lnh.main(PATH)  # quitte avec ERREUR si les données sont incomplètes -> rien n'est écrit
+    data = json.load(open(PATH))
+    inj_file = sys.argv[sys.argv.index("--injuries-file") + 1] if "--injuries-file" in sys.argv else None
+    try:
+        inj = build_injuries(load_injuries(inj_file), today)
+        if len(inj) < 15:
+            print(f"Blessures : seulement {len(inj)} entrées, statuts laissés tels quels")
+        else:
+            a, b = apply_injuries(data["players"], inj)
+            print(f"Blessures : {len(inj)} listées, {a} modifiées, {b} retirées")
+    except Exception as e:
+        print("Blessures : ESPN inaccessible, statuts laissés tels quels :", e)
+    update_hist(data, today)
+    # n'écrit que si quelque chose a vraiment changé (évite ~100 commits inutiles par jour)
+    prev = json.loads(orig)
+    prev_cmp = {k: v for k, v in prev.items() if k != "updated"}
+    new_cmp = {k: v for k, v in data.items() if k != "updated"}
+    if prev_cmp == new_cmp and "--force" not in sys.argv:
+        print("Aucun changement (points, blessures, historique) : fichier laissé tel quel")
+        return
+    data["updated"] = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat()
+    json.dump(data, open(PATH, "w"), ensure_ascii=False, separators=(",", ":"))
+    print("players.json écrit :", data["updated"], "| hist :", sorted(data["hist"])[-3:])
+
+
+if __name__ == "__main__":
+    main()

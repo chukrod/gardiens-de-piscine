@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Met à jour players.json du pool avec les points de l'API officielle de la LNH.
+Usage : python3 maj_lnh.py players.json  (écrit players.json en place, affiche un résumé)
+Les salaires (s), statuts (st/si), l'ordre des joueurs et hist ne sont PAS modifiés ici.
+"""
+import json, sys, unicodedata, re, subprocess
+
+SEASON = "20262027"
+BASE = "https://api.nhle.com/stats/rest/en/"
+EXP = f"cayenneExp=seasonId={SEASON}%20and%20gameTypeId=2"
+
+
+def get(url):
+    # curl (l'API LNH refuse l'agent par défaut de urllib)
+    out = subprocess.run(["curl", "-sfL", "-m", "30", "-H", "Accept: application/json", url],
+                         capture_output=True, check=True).stdout
+    return json.loads(out)
+
+
+def fetch_all(kind):
+    rows, start = [], 0
+    while True:
+        d = get(f"{BASE}{kind}/summary?limit=100&start={start}&sort=%5B%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D&{EXP}")
+        rows += d["data"]
+        start += 100
+        if start >= d["total"]:
+            return rows, d["total"]
+
+
+def norm(s):
+    s = s.translate(str.maketrans({"ø": "o", "Ø": "O", "æ": "ae", "ß": "ss", "đ": "d"}))
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z]", "", s)
+
+
+# noms écrits différemment par Fantrax et la LNH (Fantrax -> LNH)
+ALIAS = {"emilmartinsenlilleberg": "emillilleberg", "antonsilayev": "antonsilaev"}
+
+
+def fwd(pos):
+    return "D" if pos == "D" else ("G" if pos == "G" else "F")
+
+
+def main(path):
+    data = json.load(open(path))
+    players = data["players"]
+    sk, sk_total = fetch_all("skater")
+    gk, gk_total = fetch_all("goalie")
+    for rows in (sk, gk):
+        if len({r["playerId"] for r in rows}) != len(rows):
+            sys.exit("ERREUR : doublons dans la pagination de l'API")
+    if len(sk) < 600 or len(gk) < 40 or len(sk) != sk_total or len(gk) != gk_total:
+        sys.exit(f"ERREUR : données incomplètes ({len(sk)}/{sk_total} patineurs, {len(gk)}/{gk_total} gardiens)")
+
+    api = {}  # nhl id -> fiche
+    for r in sk:
+        api[r["playerId"]] = dict(nhl=r["playerId"], n=r["skaterFullName"], pos="D" if r["positionCode"] == "D" else r["positionCode"],
+                                  teams=(r["teamAbbrevs"] or "").split(","), gp=r["gamesPlayed"], g=r["goals"], a=r["assists"])
+        api[r["playerId"]]["pts"] = r["goals"] + r["assists"]
+    for r in gk:
+        e = dict(nhl=r["playerId"], n=r["goalieFullName"], pos="G", teams=(r["teamAbbrevs"] or "").split(","),
+                 gp=r["gamesPlayed"], g=r["goals"], a=r["assists"])
+        e["pts"] = round(r["goals"] + r["assists"] + 1.5 * r["wins"] + 3 * r["shutouts"], 1)
+        api[("G", r["playerId"])] = e
+
+    by_name = {}
+    for k, e in api.items():
+        by_name.setdefault((norm(e["n"]), e["pos"] == "G"), []).append(e)
+
+    used, matched, unmatched, changed = set(), 0, [], 0
+    for p in players:
+        isg = p["pos"] == "G"
+        e = None
+        if p.get("nhl"):
+            e = api.get(("G", p["nhl"]) if isg else p["nhl"])
+        if e is None:
+            key = ALIAS.get(norm(p["n"]), norm(p["n"]))
+            cands = [c for c in by_name.get((key, isg), []) if (c["nhl"], isg) not in used]
+            if len(cands) > 1:  # homonymes : départager par position (D / F) puis par équipe
+                c2 = [c for c in cands if fwd(c["pos"]) == fwd(p["pos"])] or cands
+                c3 = [c for c in c2 if p.get("t") in c["teams"]] or c2
+                cands = c3
+            if len(cands) == 1:
+                e = cands[0]
+        if e is None:
+            if not p.get("nhl"):
+                unmatched.append(p["n"])
+            continue
+        used.add((e["nhl"], isg))
+        matched += 1
+        before = (p.get("pts"), p.get("gp"), p.get("g"), p.get("a"))
+        p["nhl"] = e["nhl"]
+        p["gp"], p["g"], p["a"], p["pts"] = e["gp"], e["g"], e["a"], e["pts"]
+        if len(e["teams"]) == 1 and e["teams"][0]:
+            p["t"] = e["teams"][0]
+        elif len(e["teams"]) > 1:  # échangé en cours de saison : équipe actuelle via la fiche du joueur
+            try:
+                cur = get(f"https://api-web.nhle.com/v1/player/{e['nhl']}/landing").get("currentTeamAbbrev")
+                if cur:
+                    p["t"] = cur
+            except Exception:
+                pass
+        if before != (p["pts"], p["gp"], p["g"], p["a"]):
+            changed += 1
+
+    # 2e passe : variantes de prénom (Will/William, Josh/Joshua…) -> même nom de famille + même équipe
+    def last(n):
+        return norm(n.split(" ", 1)[1] if " " in n else n)
+    still = []
+    for p in players:
+        if p.get("nhl"):
+            continue
+        isg = p["pos"] == "G"
+        cands = [e for e in api.values() if (e["pos"] == "G") == isg and (e["nhl"], isg) not in used
+                 and last(e["n"]) == last(p["n"]) and p.get("t") in e["teams"]
+                 and norm(e["n"])[:1] == norm(p["n"])[:1]]
+        if len(cands) > 1:
+            cands = [c for c in cands if fwd(c["pos"]) == fwd(p["pos"])]
+        if len(cands) != 1:
+            still.append(p["n"])
+            continue
+        e = cands[0]
+        used.add((e["nhl"], isg))
+        matched += 1
+        if (p.get("pts"), p.get("gp")) != (e["pts"], e["gp"]):
+            changed += 1
+        p.update(nhl=e["nhl"], gp=e["gp"], g=e["g"], a=e["a"], pts=e["pts"])
+    unmatched = still
+
+    # joueurs LNH absents du fichier : ajoutés À LA FIN (salaire estimé), sans toucher l'ordre existant
+    added = []
+    for k, e in api.items():
+        isg = e["pos"] == "G"
+        if (e["nhl"], isg) in used:
+            continue
+        pid = re.sub(r"[^a-z0-9]+", "-", unicodedata.normalize("NFKD", e["n"]).encode("ascii", "ignore").decode().lower()).strip("-") + ("-g" if isg else "")
+        if any(x["id"] == pid for x in players):
+            pid += "-" + str(e["nhl"])
+        t = e["teams"][-1] if e["teams"] and e["teams"][-1] else ""
+        players.append(dict(id=pid, n=e["n"], t=t, pos=e["pos"], s=0.85, est=1, pts=e["pts"], gp=e["gp"], g=e["g"], a=e["a"], nhl=e["nhl"]))
+        added.append(e["n"])
+
+    json.dump(data, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
+    print(f"OK : {len(sk)} patineurs + {len(gk)} gardiens LNH ; {matched} joueurs du pool appariés, {changed} modifiés, "
+          f"{len(added)} ajoutés {added[:10]}, {len(unmatched)} sans match dans l'API (0 match cette saison ?) {unmatched[:15]}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "players.json")

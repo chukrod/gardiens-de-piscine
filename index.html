@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pool de hockey</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#1b2430;--mute:#69768a;--line:#dde3ea;--accent:#0d2b52;--accent-ink:#fff;--hi:#00a19b;--red:#c8102e;--ok:#12805c;--ice:#e9f6f5;--warn:#fff4e0;--head:#f5f7fa}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#131c2e;--ink:#e6ecf5;--mute:#8d9bb2;--line:#243049;--accent:#0a1830;--accent-ink:#fff;--hi:#27c9c0;--red:#ff6177;--ok:#4cc38a;--ice:#14303a;--warn:#3a2f17;--head:#182339}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:relative;background:var(--accent);color:var(--accent-ink);padding:12px 16px 0;border-bottom:3px solid var(--hi)}
+#hRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:60px;padding-top:34px}
+@media(min-width:700px){#hRow{padding-top:0;padding-right:230px}}
+#season{background:rgba(255,255,255,.14);color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:3px 6px;font-weight:700;font-size:13px;cursor:pointer;max-width:100%}
+#season option{color:#000}
+.champ{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.champ>div{flex:1 1 180px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.champ small{display:block;opacity:.7;font-size:12px}
+header h1{margin:0;font-size:19px;letter-spacing:.3px;text-transform:uppercase}
+header .sub{font-size:12px;opacity:.75;margin:2px 0 10px}
+nav{display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
+nav button{background:transparent;color:inherit;border:0;border-bottom:3px solid transparent;padding:9px 14px;margin-bottom:-3px;font:inherit;font-weight:700;font-size:13px;letter-spacing:.3px;text-transform:uppercase;cursor:pointer;opacity:.7;white-space:nowrap}
+nav button[aria-current=true]{opacity:1;border-bottom-color:var(--hi)}
+.badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;text-align:center}
+main{max-width:1100px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:0;margin-bottom:14px;overflow:hidden}
+.card>h2{margin:0;padding:9px 12px;font-size:13px;letter-spacing:.5px;text-transform:uppercase;background:var(--head);border-bottom:1px solid var(--line)}
+.card>*:not(h2){margin-left:12px;margin-right:12px}
+.card>h2+*{margin-top:12px}
+.card>*:last-child{margin-bottom:12px}
+.card>.scroll{margin-left:0;margin-right:0}
+.card h3{margin:14px 0 6px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.4px;background:var(--head);position:sticky;top:0}
+tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--head) 55%,transparent)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.me td{background:var(--ice)!important}
+tr.grp td{background:var(--head)!important;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--mute)}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--ice)!important}
+.pos{display:inline-block;min-width:26px;text-align:center;padding:1px 5px;border-radius:3px;font-size:11px;font-weight:700;background:#dbe7f5;color:#17335c}
+.pos.D{background:#dff3e6;color:#145a32}.pos.G{background:#fde8c8;color:#7a4a00}
+@media (prefers-color-scheme:dark){.pos{background:#233a5e;color:#cfe0f7}.pos.D{background:#1c4631;color:#bfe9d0}}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{background:var(--hi);color:#04201f;border:0;border-radius:4px;padding:6px 12px;font-weight:700;cursor:pointer}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:var(--red);color:#fff}
+.btn.grn{background:#2e9e4f;color:#fff}
+.btn.yel{background:#f5c518;color:#1d1d1d}
+th.srt{cursor:pointer;user-select:none}
+th.srt:hover{text-decoration:underline}
+.btn.sm{padding:2px 9px;font-size:12px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+input[type=text],input[type=number],input[type=search],select,textarea{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 8px;max-width:100%}
+textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.row label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+.row label.chk{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:14px}
+.mute{color:var(--mute)}.ok{color:var(--ok)}.bad{color:var(--red)}
+.banner{background:var(--warn);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:14px}
+.cap{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0}
+.cap i{display:block;height:100%;background:var(--hi)}
+.cap.over i{background:var(--red)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:720px){.grid2{grid-template-columns:1fr}}
+.pick{display:flex;gap:8px;align-items:center;padding:5px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.pick span.g{flex:1}
+.trade{border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:10px}
+.trade .tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--ice)}
+.logrow{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.logrow time{color:var(--mute);min-width:120px;font-variant-numeric:tabular-nums}
+.kpis{display:flex;flex-wrap:wrap;gap:22px}
+.kpis div b{display:block;font-size:20px}
+.kpis div span{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:6px;font-weight:600;max-width:90vw;z-index:9}
+#toast.err{background:var(--red);color:#fff}
+.empty{padding:18px;text-align:center;color:var(--mute)}
+.st{font-size:10px;font-weight:700;padding:1px 6px;border-radius:8px;margin-left:6px;color:#fff;white-space:nowrap}
+.st-DTD{background:#b98900}.st-OUT{background:#d9730d}.st-IR{background:#c0392b}.st-LT{background:#7b1f1f}.st-MIN{background:#5b6b7a}
+.pk{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px 4px 2px 0;font-size:13px}
+.pk.acq{background:var(--ice);font-weight:600}
+.plink{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}.plink:hover{color:var(--hi)}
+.tbadge{display:inline-block;min-width:34px;padding:1px 5px;margin-right:7px;border-radius:5px;font-size:10px;font-weight:800;letter-spacing:.4px;text-align:center;vertical-align:1px;border:1px solid rgba(128,128,128,.45)}
+.tlogo{width:26px;height:26px;object-fit:contain;border-radius:5px;margin-right:7px;vertical-align:-8px;background:#fff;border:1px solid rgba(128,128,128,.45)}
+.ptsc,tr.grp td.ptsc{color:#c99700 !important;font-weight:800}
+.dnext td{background:rgba(255,214,10,.22)}
+.ctr{text-align:center}
+.cdot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(128,128,128,.55)}
+#auth{position:absolute;right:74px;top:12px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:3px 10px;font-weight:700;cursor:pointer;font-size:13px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lang{position:absolute;right:14px;top:12px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:3px 10px;font-weight:700;cursor:pointer}
+input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--card)}
+</style>
+</head>
+<body>
+<header>
+  <button id="auth" type="button">Connexion Google</button><button id="lang" type="button">EN</button>
+  <div id="hRow"><h1 id="hTitle">Pool de hockey</h1><select id="season" aria-label="Saison"></select></div>
+  <div class="sub" id="hSub"></div>
+  <nav id="nav"></nav>
+</header>
+<main id="view"><div class="empty">Chargement…</div></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="firebase-shim.js"></script>
+<script>
+'use strict';
+var DEF={name:'Gardiens de piscine',cap:104,maxPlayers:30,maxTeams:13,maxClaims:2,maxDrops:2,deadline:'2027-03-01T23:59:00-05:00',tradesOpen:true,rosterOpen:true,requireApproval:false};
+var LIM={F:10,D:4,G:1};
+var WEEKS=["2026-09-29","2026-10-05","2026-10-12","2026-10-19","2026-10-26","2026-11-02","2026-11-09","2026-11-16","2026-11-23","2026-11-30","2026-12-07","2026-12-14","2026-12-21","2026-12-28","2027-01-04","2027-01-11","2027-01-18","2027-01-25","2027-02-01","2027-02-08","2027-02-15","2027-02-22","2027-03-01","2027-03-08","2027-03-15","2027-03-22","2027-03-29","2027-04-05"];
+var STL={DTD:'J-à-J',OUT:'Absent',IR:'RB',LT:'RBLD',MIN:'Mineures'},STT={DTD:'Day-to-day',OUT:'Absent au prochain match',IR:'Réserve des blessés',LT:'Blessé longue durée',MIN:'Dans les mineures'};
+var S={hist:{},upd:'',cfg:Object.assign({},DEF),catalog:new Map(),meta:{updated:'',season:''},ov:{cap:{},sal:{},col:{}},teams:new Map(),rosters:new Map(),rx:new Map(),draft:{},picks:{o:{},n:{}},trades:[],log:[]};
+var me={id:null,tid:null,admin:false,canWrite:true};
+var db=null,busy=false,armed=null,deferred=false,pointerDown=false,toastT=null,OWN=new Map(),DUPS=[],loadErr='';
+var HIST=null;
+var ui={season:'cur',sTeam:'',week:null,givePk:new Set(),getPk:new Set(),inj:'',tab:'classement',team:null,q:'',pos:'',nhl:'',status:'libres',sort:'pts',limit:100,give:new Set(),get:new Set(),to:'',note:'',importMsg:'',assignQ:'',assignTeam:'',ovQ:'',per:'all',sd:'desc',dy:2027,dr:'',dq:'',dslot:null};
+var TABS=[['classement','Classement'],['equipes','Alignement'],['joueurs','Joueurs'],['echanges','Transactions'],['repechage','Repêchage'],['commissaire','Ligue']];
+
+
+/* ---------- langue ---------- */
+var LANG='fr';try{LANG=localStorage.getItem('poolLang')==='en'?'en':'fr';}catch(e){}
+var D_EN={
+'Alignements':'Lineups','Actifs':'Active','Banc':'Bench',
+'Saison':'Season','Classement final':'Final standings','Palmarès':'Hall of fame','Titres':'Titles','Saisons':'Seasons','Pts A+D':'Skater PTS','Buts A+D':'Skater G','Retour à la saison actuelle':'Back to current season','← Retour à la saison actuelle':'← Back to current season','🏆 Champion':'🏆 Champion','2e':'2nd','3e':'3rd','Meilleur pointage':'Highest score','Plus bas pointage':'Lowest score','Saison introuvable.':'Season not found.',
+'Classement':'Standings','Alignement':'Lineup','Joueurs':'Players','Transactions':'Transactions','Ligue':'League',
+'Équipe':'Team','Équipes':'Teams','Gérant':'Manager','Actifs':'Active','Salaire actif':'Active salary','Marge':'Cap space','FPts':'FPts',
+'Joueur':'Player','LNH':'NHL','MJ':'GP','B':'G','Pts':'PTS','Pts/MJ':'PTS/GP','Salaire':'Salary','Banc':'Bench',
+'Alignement actif':'Active lineup','Au banc':'Bench','Activer':'Activate','Libérer':'Drop','Choix de repêchage':'Draft picks','Aucun choix':'No picks',
+'Aucun joueur actif.':'No active players.','Banc vide.':'Bench is empty.','Voir une équipe ':'View team ','Semaine ':'Week ',
+'Réclamations (sem.)':'Claims (wk)','Joueurs de la LNH':'NHL players','Recherche':'Search','Libres':'Available','Pris':'Rostered','Tous':'All','Toutes':'All',
+'Position':'Position','Équipe LNH':'NHL team','Statut':'Status','En santé':'Healthy','Blessés':'Injured','Mineures':'Minors','Trier par':'Sort by',
+'Points':'Points','Points par match':'Points per game','Buts':'Goals','Passes':'Assists','Salaire ↓':'Salary ↓','Salaire ↑':'Salary ↑','Nom':'Name',
+'Libre':'Free','Ajouter':'Add','Afficher plus':'Show more','Nom du joueur…':'Player name…','Chargement…':'Loading…',
+'J-à-J':'DTD','Absent':'Out','RB':'IR','RBLD':'LTIR','Absent au prochain match':'Out for next game','Réserve des blessés':'Injured reserve',
+'Blessé longue durée':'Long-term injured','Dans les mineures':'In the minors','Salaire estimé':'Estimated salary',
+'Joueur introuvable.':'Player not found.','La date limite des échanges est passée.':'The trade deadline has passed.',
+'Une des équipes n\'existe plus.':'One of the teams no longer exists.','(équipe supprimée)':'(deleted team)',
+'Action refusée (droits insuffisants ou données invalides).':'Action refused (insufficient rights or invalid data).',
+'Limite de stockage atteinte.':'Storage limit reached.','Erreur inconnue.':'Unknown error.',
+'Joueur activé.':'Player activated.','Joueur au banc.':'Player benched.','Joueur libéré.':'Player dropped.',
+'Alignement de la semaine enregistré.':'Weekly lineup saved.',
+'Modifications immédiates. Choisis une semaine à venir pour préparer ton alignement d\'avance.':'Changes apply immediately. Pick an upcoming week to prepare your lineup in advance.',
+'Les choix reçus en échange sont surlignés. Ils s\'échangent dans l\'onglet Transactions.':'Picks received in trades are highlighted. They can be traded in the Transactions tab.',
+'Tu n\'as pas encore d\'équipe dans le pool. ':'You don\'t have a team in the pool yet. ','Réclame ton équipe :':'Claim your team:','Nom de ton équipe':'Your team name','Ton prénom':'Your first name','Ton prénom ?':'Your first name?',
+'Créer une nouvelle équipe':'Create a new team','Équipe réclamée !':'Team claimed!','Équipe créée !':'Team created!','Entre le nom de l\'équipe et ton prénom.':'Enter the team name and your first name.',
+'Aucune équipe pour l\'instant.':'No teams yet.','Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Ligue.':'No teams. The commissioner can import the teams from the League tab.',
+'Aucune équipe.':'No teams.','Aucun joueur.':'No players.','Aucune.':'None.','Aucune transaction.':'No transactions.',
+'La liste des joueurs n\'est pas chargée.':'The player list is not loaded.','Impossible de charger la liste des joueurs.':'Unable to load the player list.',
+'Les ajouts et libérations sont fermés par le commissaire.':'Adds and drops are closed by the commissioner.','Les ajouts sont fermés.':'Adds are closed.',
+'Connexion lente : les données peuvent ne pas être à jour.':'Slow connection: data may be out of date.',
+'Cette page doit être ouverte dans Claude.':'This page must be opened in Claude.',
+'Connecte-toi à Claude avec le compte invité au pool pour voir cette page.':'Sign in to Claude with the account invited to the pool to see this page.',
+'Impossible d\'identifier ton compte.':'Unable to identify your account.',
+'Mode lecture : connecte-toi avec Google (bouton en haut) pour participer.':'Read-only mode: sign in with Google (button at the top) to take part.',
+'Tu as un accès en lecture seule.':'You have read-only access.',
+'Tu as un accès en lecture seule : demande au commissaire de te donner le rôle « Contributeur » pour participer.':'You have read-only access: ask the commissioner to give you the "Contributor" role to take part.',
+'Proposer un échange':'Propose a trade','Avec l\'équipe':'With team','Tu donnes':'You give','Tu reçois':'You receive','Les joueurs reçus arrivent au banc.':'Received players go to the bench.',
+'Choisis au moins un joueur ou un choix de chaque côté.':'Pick at least one player or draft pick on each side.','Message (optionnel)':'Message (optional)','Envoyer la proposition':'Send proposal',
+'Ton salaire actif après : ':'Your active salary after: ',' joueurs':' players','Échanges en cours':'Trades in progress','Aucun échange en cours.':'No trades in progress.',
+'Journal des transactions':'Transaction log','Propositions refusées ou annulées':'Declined or cancelled proposals','Accepter':'Accept','Refuser':'Decline','Annuler':'Cancel','Approuver':'Approve','Rejeter':'Reject',
+'En attente de réponse':'Awaiting reply','En attente du commissaire':'Awaiting commissioner','Conclu':'Completed','Refusé':'Declined','Annulé':'Cancelled','Rejeté par le commissaire':'Rejected by commissioner',
+'Les échanges sont fermés par le commissaire.':'Trades are closed by the commissioner.',
+'Proposition envoyée.':'Proposal sent.','Échange conclu !':'Trade completed!','Accepté — en attente du commissaire.':'Accepted — awaiting the commissioner.','Échange refusé.':'Trade declined.',
+'Proposition annulée.':'Proposal cancelled.','Échange approuvé et conclu.':'Trade approved and completed.','Échange rejeté.':'Trade rejected.',
+'Section réservée au commissaire du pool.':'Section reserved for the pool commissioner.','Paramètres du pool':'Pool settings','Nom du pool':'Pool name',
+'Plafond salarial actif par défaut (M$)':'Default active salary cap ($M)','Joueurs par équipe':'Players per team','Nombre d\'équipes':'Number of teams',
+'Ajouts / libérations ouverts':'Adds / drops open','Échanges ouverts':'Trades open','Échanges approuvés par le commissaire':'Trades approved by the commissioner',
+'Enregistrer':'Save','Paramètres enregistrés.':'Settings saved.','Source des données':'Data source',
+'La liste des joueurs et les points (API officielle de la LNH) sont mis à jour automatiquement 4 fois par jour; les salaires viennent de Fantrax. Rien à faire ici.':'The player list and points (official NHL API) are updated automatically 4 times a day; salaries come from Fantrax. Nothing to do here.',
+'Un « ~ » à côté d\'un salaire signifie qu\'il est estimé (0,85 M$), faute de contrat trouvé.':'A "~" next to a salary means it is estimated ($0.85M) because no contract was found.',
+'Attribuer un joueur à une équipe':'Assign a player to a team','Attribuer':'Assign','Tape au moins 2 lettres.':'Type at least 2 letters.','Aucun joueur libre trouvé.':'No free player found.',
+'Renommer':'Rename','Supprimer':'Delete','Confirmer la suppression':'Confirm deletion','Équipe renommée.':'Team renamed.','Équipe supprimée.':'Team deleted.',
+'Importer les équipes de Fantrax':'Import teams from Fantrax','Importer les équipes':'Import teams','Confirmer l\'écrasement':'Confirm overwrite','Équipes importées.':'Teams imported.',
+'Crée les équipes de la ligue (alignements, actifs/banc, salaires Fantrax, points au classement du jour de l\'import) et les choix de repêchage 2027 et 2028. Les équipes déjà importées sont écrasées ; les gérants qui ont réclamé leur équipe sont conservés.':'Creates the league\'s teams (lineups, active/bench, Fantrax salaries, standings points as of the import day) and the 2027 and 2028 draft picks. Teams already imported are overwritten; managers who claimed their team are kept.',
+'Ajustements du commissaire (jusqu\'à la fin de la saison)':'Commissioner adjustments (rest of the season)',
+'Plafond et couleur par équipe':'Cap and color per team','Salaire d\'un joueur':'Player salary',
+'Plafond':'Cap','Couleur':'Color','Rétablir':'Reset','Plafond enregistré.':'Cap saved.','Plafond rétabli.':'Cap reset.','Couleur enregistrée.':'Color saved.',
+'Salaire enregistré.':'Salary saved.','Salaire rétabli.':'Salary reset.','Valeur invalide.':'Invalid value.',
+'Joueur (au moins 2 lettres)':'Player (at least 2 letters)','Salaires ajustés':'Adjusted salaries','Aucun salaire ajusté.':'No adjusted salaries.',
+'Le plafond et les salaires ajustés s\'appliquent au classement, aux alignements et aux échanges jusqu\'à ce que tu les rétablisses.':'Adjusted caps and salaries apply to standings, lineups and trades until you reset them.',
+'Salaire ajusté par le commissaire':'Salary adjusted by the commissioner','Plafond ajusté par le commissaire':'Cap adjusted by the commissioner',
+'Aucun joueur trouvé.':'No player found.','Langue':'Language','Pts sem.':'Week PTS','Le site ajoute les points NHL des joueurs actifs à chaque mise à jour quotidienne. Fantrax comptabilise les matchs de la veille avec un délai : un écart temporaire de quelques points avec Fantrax est normal et se résorbe quand Fantrax rattrape.':'The site adds active players\' NHL points at each daily update. Fantrax counts the previous day\'s games with a delay: a temporary gap of a few points versus Fantrax is normal and closes once Fantrax catches up.','Cliquer pour trier (croissant / décroissant)':'Click to sort (ascending / descending)','Repêchage':'Draft','Toutes les rondes':'All rounds','Ronde ':'Round ','Année ':'Year ','Équipe qui repêche':'Drafting team','Joueur repêché':'Player drafted','Repêcher':'Draft','Choisir':'Select','Annuler':'Undo','Repêchage terminé.':'Draft complete.','Commissaire : saisir le choix':'Commissioner: enter the pick','Chercher un joueur':'Search a player','Ordre en serpent (les rondes paires sont inversées)':'Snake order (even rounds reversed)','Réinitialiser (classement inversé)':'Reset (reverse standings)','Tape au moins 2 lettres du nom du joueur.':'Type at least 2 letters of the player name.','Le joueur est ajouté automatiquement au banc de cette équipe.':'The player is automatically added to this team\'s bench.','Choix annulé.':'Pick undone.','Ordre enregistré.':'Order saved.','⏱ Au tour de cette équipe':'⏱ On the clock','Logo de l\'équipe':'Team logo','Choisis une image (PNG, JPG…) : elle remplace la pastille dans tout le site. Elle est redimensionnée automatiquement.':'Pick an image (PNG, JPG…): it replaces the badge across the site. It is resized automatically.','Logo enregistré.':'Logo saved.','Logo retiré.':'Logo removed.','Choisis une image.':'Pick an image.','Retirer':'Remove','Pts total':'Total PTS','Pts A':'F PTS','Pts D':'D PTS','Pts G':'G PTS','Écart':'Behind',
+'Pts A / D / G : points des attaquants, défenseurs et gardiens comptés au classement. Les points acquis avant le 2 décembre sont répartis à partir du total Fantrax (estimation) ; la répartition est exacte à partir de maintenant.':'F / D / G PTS: points from forwards, defensemen and goalies counted in the standings. Points earned before December 2 are split from the Fantrax total (estimate); the split is exact from now on.','Période':'Period','Saison':'Season','7 derniers jours':'Last 7 days','14 derniers jours':'Last 14 days','30 derniers jours':'Last 30 days',
+'Pts 7 j':'PTS 7D','Pts 14 j':'PTS 14D','Pts 30 j':'PTS 30D','Libérations (saison)':'Drops (season)','Libérations utilisées':'Drops used',
+'Réclamations et libérations restantes':'Claims and drops remaining','Libérations max par équipe (saison)':'Max drops per team (season)',
+'Points':'Points','Profil du joueur (nouvel onglet)':'Player profile (new tab)','Utilisées enregistrées.':'Used drops saved.','Libérations enregistrées.':'Drops saved.'
+};
+var P_EN=[
+[/^Plus de libérations \((\d+) max par saison\)\.$/,'No drops left ($1 max per season).'],
+[/^Chaque équipe peut libérer (\d+) joueurs par saison et réclamer (\d+) joueurs par semaine\.$/,'Each team may drop $1 players per season and claim $2 players per week.'],
+[/^Calculé sur (\d+) jours \(historique en construction\)$/,'Computed over $1 days (history still building)'],
+[/^Calculé sur (\d+) jours$/,'Computed over $1 days'],
+[/^Maximum de (\d+) (gardien|défenseurs|attaquants) actifs\.$/,function(m){return 'Maximum of '+m[1]+' active '+({gardien:'goalie',défenseurs:'defensemen',attaquants:'forwards'})[m[2]]+'.';}],
+[/^Dépasserait le plafond salarial \((.+)\)\.$/,'Would exceed the salary cap ($1).'],
+[/^Ce joueur appartient déjà à (.+)\.$/,'This player already belongs to $1.'],
+[/^Alignement complet \((\d+) joueurs max\)\.$/,'Roster full ($1 players max).'],
+[/^Plus de réclamations cette semaine \((\d+) max\)\.$/,'No claims left this week ($1 max).'],
+[/^(.+) ne fait plus partie de (.+)\.$/,'$1 is no longer on $2.'],
+[/^Le choix (.+) n'appartient plus à (.+)\.$/,'Pick $1 no longer belongs to $2.'],
+[/^(.+) dépasserait (\d+) joueurs\.$/,'$1 would exceed $2 players.'],
+[/^Joueur retiré \((.+)\)$/,'Removed player ($1)'],
+[/^Impossible de lire les données \((.+)\)\.$/,'Unable to read the data ($1).'],
+[/^Erreur de démarrage : (.+)$/,'Startup error: $1'],
+[/^Le pool est complet \((\d+) équipes\)\.$/,'The pool is full ($1 teams).'],
+[/^Plafond : (.+) sur les joueurs actifs \(15 : 10 A, 4 D, 1 G\) · Seuls les points des joueurs actifs comptent\.$/,'Default cap: $1 on active players (15: 10 F, 4 D, 1 G) · Only active players\' points count.'],
+[/^Gérant : (.+)$/,function(m){return 'Manager: '+m[1].replace('équipe non réclamée','unclaimed team');}],
+[/^Alignement prévu — (.+)$/,'Planned lineup — $1'],
+[/^Cet alignement s'appliquera au début de la semaine \(et aux suivantes sans plan\)\. Actifs : (\d+)\/15 · (.+) \/ (.+)$/,'This lineup applies at the start of the week (and following weeks without a plan). Active: $1/15 · $2 / $3'],
+[/^Seuls les points des joueurs actifs comptent\. Le salaire du banc ne compte pas dans le plafond de (.+)\.$/,'Only active players\' points count. Bench salaries do not count against the $1 cap.'],
+[/^Attaquants \((.+)\)$/,'Forwards ($1)'],[/^Défenseurs \((.+)\)$/,'Defensemen ($1)'],[/^Gardien \((.+)\)$/,'Goalie ($1)'],
+[/^Repêchage (\d+) \((\d+)\)$/,'$1 Draft ($2)'],
+[/^(\d+) joueur\(s\)$/,'$1 player(s)'],
+[/^(\d+) joueurs · dernière mise à jour : (.+)$/,'$1 players · last update: $2'],
+[/^(\d+) équipe\(s\) actuellement\.$/,'$1 team(s) currently.'],
+[/^(.+) équipes · plafond (.+)$/,'$1 teams · default cap $2'],
+[/^Date limite des échanges : (.+)$/,'Trade deadline: $1'],
+[/^(.+) donne : $/,'$1 gives: '],
+[/^(.+) \(salaire actif\) après : $/,'$1 (active salary) after: '],
+[/^⚠ Joueur\(s\) présent\(s\) dans deux équipes : (.+)\. Libère-les dans une des deux équipes \(onglet Alignement\)\.$/,'⚠ Player(s) on two teams: $1. Drop them from one of the two teams (Lineup tab).'],
+[/^⚠ (.+)$/,function(m){return '⚠ '+tr(m[1]);}],
+[/^• (.+)$/,function(m){return '• '+tr(m[1]);}],
+[/^(.+) ajouté au banc\.$/,'$1 added to the bench.'],
+[/^(.+) attribué à (.+) \(banc\)\.$/,'$1 assigned to $2 (bench).'],
+[/^(.+) active (.+)$/,'$1 activates $2'],
+[/^(.+) met au banc (.+)$/,'$1 benches $2'],
+[/^(.+) libère (.+)$/,'$1 drops $2'],
+[/^(.+) ajoute (.+) \(au banc\)$/,'$1 adds $2 (to bench)'],
+[/^(.+) : nouvel alignement pour Semaine (\d+).*$/,'$1: new lineup for Week $2'],
+[/^(.+) : nouvel alignement pour Week (\d+).*$/,'$1: new lineup for Week $2'],
+[/^Échange : (.+) donne (.+) ⇄ (.+) donne (.+)$/,function(m){function x(t){return t.replace(/choix /g,'pick ').replace(/ · ronde /g,' · round ');}return 'Trade: '+m[1]+' gives '+x(m[2])+' ⇄ '+m[3]+' gives '+x(m[4]);}],
+[/^(.+) : plafond salarial ajusté à (.+)$/,'$1: salary cap adjusted to $2'],
+[/^(.+) : plafond salarial rétabli$/,'$1: salary cap reset'],
+[/^Salaire de (.+) ajusté à (.+)$/,'$1\'s salary adjusted to $2'],
+[/^Salaire de (.+) rétabli$/,'$1\'s salary reset'],
+[/^Salaire ajusté par le commissaire \(original : (.+)\)$/,'Salary adjusted by the commissioner (original: $1)'],
+[/^Plafond ajusté par le commissaire \(défaut : (.+)\)$/,'Cap adjusted by the commissioner (default: $1)'],
+[/^Défaut : (.+)$/,'Default: $1'],
+[/^Salaire de (.+) :$/,'$1\'s salary:']
+];
+var TC={};
+function tr(x){
+  if(LANG!=='en'||x==null||x==='')return x;
+  x=String(x);
+  if(TC.hasOwnProperty(x))return TC[x];
+  var o=x;
+  if(D_EN.hasOwnProperty(x))o=D_EN[x];
+  else for(var i=0;i<P_EN.length;i++){var m=P_EN[i][0].exec(x);if(m){var r=P_EN[i][1];o=typeof r==='function'?r(m):x.replace(P_EN[i][0],r);break;}}
+  o=o.replace(/(\d+(?:[.,]\d+)?) M\$/g,'$$$1M');
+  if(Object.keys(TC).length>4000)TC={};
+  TC[x]=o;return o;
+}
+function loc(){return LANG==='en'?'en-CA':'fr-CA';}
+var NFS={fr:new Intl.NumberFormat('fr-CA',{minimumFractionDigits:3,maximumFractionDigits:3}),en:new Intl.NumberFormat('en-CA',{minimumFractionDigits:3,maximumFractionDigits:3})};
+var IFS={fr:new Intl.NumberFormat('fr-CA'),en:new Intl.NumberFormat('en-CA')};
+var nf={format:function(n){return NFS[LANG].format(n);}};
+var inf={format:function(n){return IFS[LANG].format(n);}};
+
+/* ---------- couleurs d'équipe ---------- */
+var TCOL={'flames':'#FF5722','blues':'#1976D2','golden-knights':'#B4975A','blackhawks':'#212121','predators':'#FDD835','maple-leafs':'#0D2B7A','canadiens':'#C62828','canucks':'#00A86B','avalanche':'#7B1E3A','sharks':'#00959C','kraken':'#8FB8CC','lightning':'#00B7FF','senators':'#E91E8C'};
+var PAL=['#7a3db8','#2e7d32','#ef6c00','#00838f','#5d4037','#455a64','#c2185b','#6d4c41'];
+function tcol(tid){
+  var o=S.ov&&S.ov.col&&S.ov.col[tid];if(o&&/^#[0-9a-fA-F]{6}$/.test(o))return o;
+  var t=S.teams.get(tid),n=t?slug(t.name):'';
+  for(var k in TCOL){if(n.indexOf(k)>=0)return TCOL[k];}
+  var hs=0,q=String(tid);for(var i=0;i<q.length;i++)hs=(hs*31+q.charCodeAt(i))>>>0;
+  return PAL[hs%PAL.length];
+}
+var LOGO={'flames':'CGY','blues':'STL','golden-knights':'VGK','blackhawks':'CHI','predators':'NSH','maple-leafs':'TOR','canadiens':'MTL','canucks':'VAN','avalanche':'COL','sharks':'SJS','kraken':'SEA','lightning':'TBL','senators':'OTT'};
+function logoOf(tid){var t=S.teams.get(tid),n=t?slug(t.name):'';for(var k in LOGO){if(n.indexOf(k)>=0)return LOGO[k];}return null;}
+function badge(tid){
+  var ab=logoOf(tid),c=tcol(tid);
+  if(!ab)return h('span',{class:'cdot',style:'background:'+c});
+  var r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),bl=parseInt(c.slice(5,7),16),dark=(0.299*r+0.587*g+0.114*bl)<150;
+  return h('span',{class:'tbadge',style:'background:'+c+';color:'+(dark?'#fff':'#111')},ab);
+}
+function dot(tid){
+  var t=S.teams.get(tid);
+  if(t&&typeof t.logo==='string'&&t.logo.indexOf('data:image/')===0){
+    var im=document.createElement('img');im.className='tlogo';im.alt='';
+    var sp=document.createElement('span');sp.style.display='contents';
+    im.onerror=function(){sp.textContent='';sp.appendChild(badge(tid));};
+    im.src=t.logo;sp.appendChild(im);return sp;
+  }
+  return badge(tid);
+}
+function resizeLogo(file){
+  return new Promise(function(ok,ko){
+    if(!file||!/^image\//.test(file.type)){ko(new Error('Choisis un fichier image.'));return;}
+    var fr=new FileReader();
+    fr.onerror=function(){ko(new Error('Lecture impossible.'));};
+    fr.onload=function(){
+      var im=new Image();
+      im.onerror=function(){ko(new Error('Image illisible.'));};
+      im.onload=function(){
+        var N=96,cv=document.createElement('canvas');cv.width=N;cv.height=N;
+        var cx=cv.getContext('2d'),k=Math.min(N/im.width,N/im.height),w=im.width*k,hh=im.height*k;
+        cx.clearRect(0,0,N,N);cx.drawImage(im,(N-w)/2,(N-hh)/2,w,hh);
+        var u=cv.toDataURL('image/png');
+        if(u.length>60000)u=cv.toDataURL('image/webp',0.8);
+        if(u.length>60000){ko(new Error('Image trop lourde.'));return;}
+        ok(u);
+      };
+      im.src=fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function logoCard(){
+  var ids=[];
+  if(me.admin)S.teams.forEach(function(_,id){ids.push(id);});
+  else if(S.teams.has(me.tid))ids.push(me.tid);
+  if(!ids.length||!me.canWrite)return null;
+  ids.sort(function(a,b){return tname(a).localeCompare(tname(b));});
+  var rows=ids.map(function(id){
+    var fi=h('input',{type:'file',accept:'image/*',style:'max-width:220px'}),has=!!(S.teams.get(id)||{}).logo;
+    return h('div',{class:'row',style:'align-items:center;margin-bottom:8px'},
+      h('span',{style:'min-width:200px'},dot(id),h('strong',null,tname(id))),fi,
+      h('button',{class:'btn sec sm',disabled:busy,onclick:function(){
+        if(!fi.files||!fi.files[0]){toast('Choisis une image.',true);return;}
+        resizeLogo(fi.files[0]).then(function(u){act(function(){return db.doc('teams/'+id).update({logo:u});},'Logo enregistré.');}).catch(function(e){toast(e.message,true);});
+      }},'Enregistrer'),
+      has?h('button',{class:'btn sec sm',disabled:busy,onclick:function(){act(function(){return db.doc('teams/'+id).update({logo:''});},'Logo retiré.');}},'Retirer'):null);
+  });
+  return h('div',{class:'card'},h('h2',null,'Logo de l\'équipe'),
+    h('p',{class:'mute',style:'font-size:12px;margin:0 0 8px'},'Choisis une image (PNG, JPG…) : elle remplace la pastille dans tout le site. Elle est redimensionnée automatiquement.'),rows);
+}
+/* ---------- ajustements du commissaire ---------- */
+function capOf(tid){var v=S.ov&&S.ov.cap&&S.ov.cap[tid];return (v!=null&&isFinite(v))?+v:S.cfg.cap;}
+function applyOv(){S.catalog.forEach(function(p){if(p.s0==null)p.s0=p.s;var v=S.ov&&S.ov.sal&&S.ov.sal[p.id];p.ovs=(v!=null&&isFinite(v));p.s=p.ovs?+v:p.s0;});}
+function saveOv(next){return db.doc('overrides/main').set({cap:next.cap||{},sal:next.sal||{},col:next.col||{}});}
+function ovCopy(){return {cap:Object.assign({},S.ov.cap),sal:Object.assign({},S.ov.sal),col:Object.assign({},S.ov.col)};}
+
+/* ---------- utilitaires ---------- */
+function h(tag,attrs){
+  var e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    var v=attrs[k]; if(v==null||v===false)return;
+    if(k==='class')e.className=v;
+    else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);
+    else if(k==='value')e.value=v;
+    else if(k==='checked')e.checked=true;
+    else if(k==='disabled')e.disabled=true;
+    else e.setAttribute(k,(k==='placeholder'||k==='title')?tr(v):(v===true?'':v));
+  });}
+  for(var i=2;i<arguments.length;i++){
+    var kids=[].concat(arguments[i]);
+    kids.forEach(function(c){ if(c==null||c===false)return; e.append(c&&c.nodeType?c:document.createTextNode(tr(String(c)))); });
+  }
+  return e;
+}
+function money(n){return LANG==='en'?'$'+nf.format(n)+'M':nf.format(n)+' M$';}
+function tname(id){var t=S.teams.get(id);return t?t.name:tr('(équipe supprimée)');}
+
+/* ---------- repêchage ---------- */
+function dYear(){return ui.dy||2027;}
+function dDoc(y){return (S.draft&&S.draft['y'+y])||{};}
+function dRounds(y){var m=0;Object.keys(S.picks.o||{}).forEach(function(k){var x=/^y(\d+)_r(\d+)_/.exec(k);if(x&&+x[1]===y&&+x[2]>m)m=+x[2];});return m||11;}
+function dStandOrder(){
+  var a=[];S.teams.forEach(function(_,id){a.push({id:id,st:teamStat(id)});});
+  a.sort(function(x,y){return x.st.pts-y.st.pts||y.st.sal-x.st.sal||tname(x.id).localeCompare(tname(y.id));});
+  return a.map(function(x){return x.id;});
+}
+function dOrder(y){
+  var d=dDoc(y),ids=[];S.teams.forEach(function(_,id){ids.push(id);});
+  if(!d.order||!d.order.length)return dStandOrder();
+  var o=d.order.filter(function(t){return ids.indexOf(t)>=0;});
+  ids.forEach(function(t){if(o.indexOf(t)<0)o.push(t);});
+  return o;
+}
+function dSlots(y){
+  var d=dDoc(y),ord=dOrder(y),R=dRounds(y),N=ord.length,out=[];
+  for(var r=1;r<=R;r++){
+    var seq=(d.snake&&r%2===0)?ord.slice().reverse():ord,row=[];
+    seq.forEach(function(orig,j){
+      var key='y'+y+'_r'+r+'_'+orig,own=(S.picks.o&&S.picks.o[key])||orig;
+      row.push({r:r,j:j,n:(r-1)*N+j+1,key:key,orig:orig,owner:own,sel:(d.sel||{})[key]||null});
+    });
+    out.push(row);
+  }
+  return out;
+}
+function dNext(y){
+  var sl=dSlots(y),f=null;
+  sl.forEach(function(row){row.forEach(function(x){if(!f&&!x.sel&&S.teams.has(x.owner))f=x;});});
+  return f;
+}
+function draftPlayer(y,slot,p){
+  act(function(){
+    var tid=slot.owner;if(!S.teams.has(tid))throw new Error('Équipe introuvable.');
+    if(OWN.has(p.id))throw new Error('Ce joueur appartient déjà à '+tname(OWN.get(p.id))+'.');
+    var st=teamStat(tid);
+    return db.doc('rosters/'+tid).set(pack(tid,st.ids.concat([p.id]),st.act,false)).then(function(){
+      var d=Object.assign({},dDoc(y));d.sel=Object.assign({},d.sel);d.sel[slot.key]={pid:p.id,tid:tid,at:new Date().toISOString()};
+      return db.doc('draft/y'+y).set(d);
+    }).then(function(){return logTx('draft',tid,'Repêchage '+y+' · ronde '+slot.r+' · choix '+slot.n+' : '+tname(tid)+' repêche '+p.n);});
+  },p.n+' repêché.');
+}
+function undoDraft(y,slot){
+  act(function(){
+    var sel=slot.sel,tid=sel.tid,chain=Promise.resolve();
+    if(S.rx.has(tid)){var st=teamStat(tid);if(st.ids.indexOf(sel.pid)>=0)chain=db.doc('rosters/'+tid).set(pack(tid,st.ids.filter(function(i){return i!==sel.pid;}),st.act,false));}
+    return chain.then(function(){var d=Object.assign({},dDoc(y));d.sel=Object.assign({},d.sel);delete d.sel[slot.key];return db.doc('draft/y'+y).set(d);});
+  },'Choix annulé.');
+}
+function saveDraftCfg(y,patch){return act(function(){return db.doc('draft/y'+y).set(Object.assign({},dDoc(y),patch));},'Ordre enregistré.');}
+function vDraft(){
+  var y=dYear(),slots=dSlots(y),nxt=dNext(y),ord=dOrder(y),d=dDoc(y);
+  var done=0,total=0;slots.forEach(function(row){row.forEach(function(x){total++;if(x.sel)done++;});});
+  var yearSel=h('select',{onchange:function(e){ui.dy=+e.target.value;ui.dslot=null;render();}},[2027,2028].map(function(v){return h('option',{value:v,selected:v===y},String(v));}));
+  var rsel=h('select',{onchange:function(e){ui.dr=e.target.value;render();}},[h('option',{value:'',selected:!ui.dr},'Toutes les rondes')].concat(slots.map(function(row,i){return h('option',{value:i+1,selected:String(ui.dr)===String(i+1)},'Ronde '+(i+1));})));
+  var cards=[];
+  /* carte commissaire */
+  if(me.admin){
+    var cur=ui.dslot?(function(){var f=null;slots.forEach(function(row){row.forEach(function(x){if(x.key===ui.dslot)f=x;});});return f;})():null;
+    var target=(cur&&!cur.sel)?cur:nxt;
+    var host=h('div');
+    var body=function(){
+      host.textContent='';
+      if(!target){host.append(h('div',{class:'mute'},'Tous les choix sont faits.'));return;}
+      var q=slug(ui.dq||'').replace(/-/g,'');
+      var res=[];
+      S.catalog.forEach(function(p){if(OWN.has(p.id))return;if(q.length>=2&&slug(p.n).replace(/-/g,'').indexOf(q)<0)return;if(q.length<2)return;res.push(p);});
+      res=res.sort(function(a,b){return b.pts-a.pts;}).slice(0,8);
+      if((ui.dq||'').trim().length<2){host.append(h('div',{class:'mute'},'Tape au moins 2 lettres du nom du joueur.'));return;}
+      if(!res.length){host.append(h('div',{class:'mute'},'Aucun joueur libre trouvé.'));return;}
+      res.forEach(function(p){
+        host.append(h('div',{class:'pick'},h('span',{class:'g'},p.n+' · '+p.pos+' · '+p.t),h('span',{class:'mute'},money(p.s)+' · '+p.pts+' pts'),
+          h('button',{class:'btn sm',disabled:busy,onclick:function(){draftPlayer(y,target,p);ui.dq='';}},'Repêcher')));
+      });
+    };
+    var inp=h('input',{type:'search',placeholder:'Nom du joueur…',value:ui.dq||'','data-live':'1',oninput:function(e){ui.dq=e.target.value;body();}});
+    body();
+    cards.push(h('div',{class:'card'},h('h2',null,'Commissaire : saisir le choix'),
+      target?h('div',{style:'margin-bottom:10px'},
+        h('div',null,h('strong',null,'Ronde '+target.r+' · choix #'+target.n),' — ',dot(target.owner),h('strong',null,tname(target.owner)),target.owner!==target.orig?h('span',{class:'mute'},' (choix de '+onm(target.orig)+')'):null),
+        h('div',{class:'mute',style:'font-size:12px'},'Le joueur est ajouté automatiquement au banc de cette équipe.')):null,
+      h('label',null,'Chercher un joueur',inp),host));
+    var ordRows=ord.map(function(t,i){
+      return h('div',{class:'row',style:'align-items:center;margin-bottom:4px'},h('span',{style:'width:24px'},String(i+1)),h('span',{style:'min-width:170px'},dot(t),tname(t)),
+        h('button',{class:'btn sec sm',disabled:busy||i===0,onclick:function(){var o=ord.slice();o.splice(i,1);o.splice(i-1,0,t);saveDraftCfg(y,{order:o});}},'▲'),
+        h('button',{class:'btn sec sm',disabled:busy||i===ord.length-1,onclick:function(){var o=ord.slice();o.splice(i,1);o.splice(i+1,0,t);saveDraftCfg(y,{order:o});}},'▼'));
+    });
+    cards.push(h('div',{class:'card'},h('h2',null,'Commissaire : ordre du repêchage '+y),
+      h('p',{class:'mute',style:'font-size:12px;margin:0 0 8px'},d.order&&d.order.length?'Ordre personnalisé.':'Par défaut : classement inversé (la dernière équipe repêche en premier).'),
+      h('label',{class:'chk'},h('input',{type:'checkbox',checked:!!d.snake,onchange:function(e){saveDraftCfg(y,{snake:e.target.checked});}}),'Ordre en serpent (les rondes paires sont inversées)'),
+      h('div',{style:'margin-top:8px'},ordRows),
+      h('button',{class:'btn sec sm',disabled:busy||!(d.order&&d.order.length),onclick:function(){saveDraftCfg(y,{order:[]});}},'Réinitialiser (classement inversé)')));
+  }
+  /* tableau par ronde */
+  var show=slots.filter(function(row,i){return !ui.dr||String(i+1)===String(ui.dr);});
+  var board=show.map(function(row){
+    var r=row[0].r;
+    return h('div',{class:'card'},h('h2',null,'Ronde '+r),
+      h('div',{class:'scroll'},h('table',null,
+        h('thead',null,h('tr',null,h('th',{class:'n'},'#'),h('th',null,'Équipe qui repêche'),h('th',null,'Joueur repêché'),h('th',null,'Pos'),h('th',null,'LNH'),me.admin?h('th'):null)),
+        h('tbody',null,row.map(function(x){
+          var p=x.sel?S.catalog.get(x.sel.pid):null,isNext=nxt&&nxt.key===x.key;
+          return h('tr',{class:(x.owner===me.tid?'me':'')+(isNext?' dnext':'')},
+            h('td',{class:'n'},x.n),
+            h('td',null,dot(x.owner),h('strong',null,tname(x.owner)),x.owner!==x.orig?h('span',{class:'mute',style:'margin-left:6px;font-size:12px'},'(via '+onm(x.orig)+')'):null),
+            h('td',null,x.sel?(p?nameCell(p,x.sel.pid):pname(x.sel.pid)):(isNext?h('span',{class:'ok'},'⏱ Au tour de cette équipe'):h('span',{class:'mute'},'—'))),
+            h('td',null,p?posBadge(p.pos):''),h('td',{class:'mute'},p?p.t:''),
+            me.admin?h('td',{class:'n'},x.sel?h('button',{class:'btn sec sm',disabled:busy,onclick:function(){undoDraft(y,x);}},'Annuler'):h('button',{class:'btn sec sm',disabled:busy,onclick:function(){ui.dslot=x.key;ui.dq='';render();window.scrollTo(0,0);}},'Choisir')):null);
+        })))));
+  });
+  return h('div',null,noTeamBanner(),
+    h('div',{class:'card'},h('h2',null,'Repêchage '+y),
+      h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;color:var(--mute)'},'Année ',yearSel),h('label',{style:'font-size:12px;color:var(--mute)'},'Ronde ',rsel),
+        h('span',{class:'mute'},done+'/'+total+' choix faits'+(d.snake?' · ordre en serpent':''))),
+      nxt?h('div',null,'Prochain choix : ',h('strong',null,'ronde '+nxt.r+' · #'+nxt.n),' — ',dot(nxt.owner),h('strong',null,tname(nxt.owner)),nxt.owner!==nxt.orig?h('span',{class:'mute'},' (choix de '+onm(nxt.orig)+')'):null):h('div',{class:'ok'},'Repêchage terminé.'),
+      h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Les choix échangés dans l\'onglet Transactions sont déjà pris en compte : la colonne « Équipe qui repêche » montre le propriétaire actuel du choix.')),
+    cards,board);
+}
+
+function pname(id){var p=S.catalog.get(id);return p?p.n:tr('Joueur retiré ('+id+')');}
+function sumSal(ids){return ids.reduce(function(t,i){var p=S.catalog.get(i);return t+(p?p.s:0);},0);}
+function ptsOf(p){if(!p)return 0;if(ui.per==='all')return p.pts;var v=p['w'+ui.per];return v==null?0:v;}
+function ptsHead(){return ui.per==='all'?'Pts':'Pts '+ui.per+' j';}
+function wdTitle(p){if(!p||ui.per==='all')return '';var d=p['wd'+ui.per];return (d&&d!==+ui.per)?'Calculé sur '+d+' jours (historique en construction)':'';}
+function perSel(){return h('select',{onchange:function(e){ui.per=e.target.value;render();}},[['all','Saison'],['7','7 derniers jours'],['14','14 derniers jours'],['30','30 derniers jours']].map(function(o){return h('option',{value:o[0],selected:o[0]===ui.per},o[1]);}));}
+function sumPts(ids){return ids.reduce(function(t,i){var p=S.catalog.get(i);return t+(p?ptsOf(p):0);},0);}
+function slug(s){return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+function safeId(id){return String(id).replace(/[^A-Za-z0-9_\-.~:@+]/g,'_').slice(0,100);}
+function cid(i){return 'c'+String(i).padStart(3,'0');}
+function toast(msg,err){
+  var t=document.getElementById('toast'); if(t)t.remove();
+  t=h('div',{id:'toast',class:err?'err':''},msg); document.body.append(t);
+  clearTimeout(toastT); toastT=setTimeout(function(){t.remove();},err?6000:2500);
+}
+function errMsg(e){
+  if(e&&e.code==='invalid_argument')return 'Action refusée (droits insuffisants ou données invalides).';
+  if(e&&e.code==='quota_exceeded')return 'Limite de stockage atteinte.';
+  return (e&&e.message)||'Erreur inconnue.';
+}
+function act(fn,okMsg){
+  if(busy)return Promise.resolve();
+  busy=true; render();
+  return Promise.resolve().then(fn).then(function(){if(okMsg)toast(okMsg);},function(e){toast(errMsg(e),true);}).then(function(){busy=false;armed=null;render();});
+}
+function grpOf(p){return !p?'F':p.pos==='D'?'D':p.pos==='G'?'G':'F';}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function wkNow(){var t=ymd(new Date()),w=WEEKS[0];WEEKS.forEach(function(x){if(x<=t)w=x;});return w;}
+function wkLabel(w){var d=new Date(w+'T12:00:00');return LANG==='en'?'Week '+(WEEKS.indexOf(w)+1)+' · from '+d.toLocaleDateString('en-CA',{day:'numeric',month:'short'}):'Semaine '+(WEEKS.indexOf(w)+1)+' · du '+d.toLocaleDateString('fr-CA',{day:'numeric',month:'short'});}
+function onm(tid){var t=S.teams.get(tid);return t?t.name:((S.picks.n&&S.picks.n[tid])||'?');}
+function pkLabel(k,full){var m=/^y(\d+)_r(\d+)_(.+)$/.exec(k);if(!m)return k;return m[1]+(LANG==='en'?' · round ':' · ronde ')+m[2]+(full||S.picks.o[k]!==m[3]?' ('+onm(m[3])+')':'');}
+function pkOwned(tid){var a=[];Object.keys(S.picks.o||{}).forEach(function(k){if(S.picks.o[k]===tid)a.push(k);});
+  return a.sort(function(x,y){var a1=/y(\d+)_r(\d+)/.exec(x),b1=/y(\d+)_r(\d+)/.exec(y);return (a1[1]-b1[1])||(a1[2]-b1[2]);});}
+function stBadge(p){return p&&p.st?h('span',{class:'st st-'+p.st,title:tr(STT[p.st]||'')+(p.si?' — '+p.si:'')},STL[p.st]||p.st):null;}
+function fmt(v){return v==null?'—':inf.format(v);}
+function ppg(p){return p&&p.gp?(p.pts/p.gp).toFixed(2):'—';}
+/* répartition exacte A/D/G des points à l'import (Fantrax, semaine par semaine jusqu'au 2 déc. 2026) */
+var SPLIT0={'7ahxvyudmpb6chw3':[250.5,103.5,23.5],'qrd2dr84mpb6chw3':[276.5,53,26],'k31ly0bwmpb6chw3':[283.5,41.5,20.5],'nc36o7wrmpb6chw3':[234,88.5,19],'3zbatxjempb6chw3':[216.5,83.5,35.5],'fz0cic61mpb6chw3':[231.5,71,12.5],'fgonan41mpb6chw3':[221,76,16.5],'fmjttx2zmpb6chw3':[207.5,79,8],'flfmjns8mpb6chw3':[210.5,61,21.5],'qohz32kdmpb6chw3':[196.5,58.5,29.5],'n8lf5me9mpb6chw3':[189.5,69,17],'hv5twhximpb6chw3':[203,59.5,10.5],'23rdgkmympb6chw3':[169,63,23]};
+var GPOFF={"23rdgkmympb6chw3":22,"3zbatxjempb6chw3":21,"7ahxvyudmpb6chw3":12,"fgonan41mpb6chw3":-10,"flfmjns8mpb6chw3":15,"fmjttx2zmpb6chw3":4,"fz0cic61mpb6chw3":18,"hv5twhximpb6chw3":0,"k31ly0bwmpb6chw3":34,"n8lf5me9mpb6chw3":9,"nc36o7wrmpb6chw3":37,"qohz32kdmpb6chw3":27,"qrd2dr84mpb6chw3":-3};
+function splitOf(tid,bank){var v=SPLIT0[tid];if(!v||Math.abs(v[0]+v[1]+v[2]-bank)>0.05)return null;return {F:v[0],D:v[1],G:v[2]};}
+function rxd(tid){var r=S.rx.get(tid)||{};return {ids:r.ids||[],act:r.act||[],bank:+r.bank||0,p0:r.p0||{},cw:r.cw||'',cn:+r.cn||0,dr:+r.dr||0,bk:r.bk||splitOf(tid,+r.bank||0),wk:r.wk||'',plan:r.plan||{},fx:!!r.fx};}
+function effPlan(r,w){var best=null;Object.keys(r.plan).sort().forEach(function(k){if(k<=w)best=r.plan[k];});return (best||r.act).filter(function(i){return r.ids.indexOf(i)>=0;});}
+function listCheck(list,pid,tid){
+  var p=S.catalog.get(pid),g=grpOf(p);if(list.indexOf(pid)>=0)return '';
+  var c={F:0,D:0,G:0};list.forEach(function(i){c[grpOf(S.catalog.get(i))]++;});
+  if(c[g]+1>LIM[g])return 'Maximum de '+LIM[g]+(g==='G'?' gardien':g==='D'?' défenseurs':' attaquants')+' actifs.';
+  if(sumSal(list)+(p?p.s:0)>capOf(tid)+1e-6)return 'Dépasserait le plafond salarial ('+money(capOf(tid))+').';
+  return '';
+}
+function gainOf(r,id){var p=S.catalog.get(id);if(!p)return 0;var b=r.p0[id];return p.pts-(b==null?p.pts:b);}
+/* points de la semaine : base Fantrax pour la semaine du 30 nov. (début de semaine), ensuite calcul par instantanés quotidiens */
+var WK0={'2026-11-30':{'7ahxvyudmpb6chw3':366.5,'qrd2dr84mpb6chw3':346.5,'k31ly0bwmpb6chw3':332.5,'nc36o7wrmpb6chw3':336.5,'3zbatxjempb6chw3':325,'fz0cic61mpb6chw3':307,'fgonan41mpb6chw3':305.5,'fmjttx2zmpb6chw3':282.5,'flfmjns8mpb6chw3':281,'qohz32kdmpb6chw3':276,'n8lf5me9mpb6chw3':270,'hv5twhximpb6chw3':266,'23rdgkmympb6chw3':246.5}};
+function weekPts(tid,st){
+  var w=WK0[wkNow()];
+  if(w&&w[tid]!=null)return Math.max(0,st.pts-w[tid]);
+  return st.act.reduce(function(t,i){var p=S.catalog.get(i);return t+(p&&p.pw?p.pw:0);},0);
+}
+function derive(){
+  OWN=new Map();
+  S.teams.forEach(function(t,id){if(t.ownerId&&t.ownerId===me.id)me.tid=id;});
+  DUPS=[];
+  S.rx.forEach(function(r,tid){ if(!S.teams.has(tid))return; (r.ids||[]).forEach(function(id){ if(!OWN.has(id))OWN.set(id,tid); else if(OWN.get(id)!==tid)DUPS.push(id); }); });
+}
+function r1(v){return (Math.round(v*10+1e-6)/10).toFixed(1);}
+function bkOf(r){
+  if(r.bk)return {F:+r.bk.F||0,D:+r.bk.D||0,G:+r.bk.G||0};
+  var w={F:0,D:0,G:0},t=0;
+  r.act.forEach(function(i){if(r.ids.indexOf(i)<0)return;var v=Math.max(0,+r.p0[i]||0);w[grpOf(S.catalog.get(i))]+=v;t+=v;});
+  if(t<=0)return {F:r.bank,D:0,G:0};
+  return {F:r.bank*w.F/t,D:r.bank*w.D/t,G:r.bank*w.G/t};
+}
+/* correction du 3 déc. : les points du mardi 1er déc. étaient déjà dans le total Fantrax ET dans les gains NHL (instantané du 2 déc. en retard d'un jour) */
+var FIXOFF={'7ahxvyudmpb6chw3':4.5,'qrd2dr84mpb6chw3':1,'k31ly0bwmpb6chw3':13,'nc36o7wrmpb6chw3':4,'3zbatxjempb6chw3':4.5,'fz0cic61mpb6chw3':1,'fgonan41mpb6chw3':1.5,'fmjttx2zmpb6chw3':6,'flfmjns8mpb6chw3':2,'qohz32kdmpb6chw3':3.5,'n8lf5me9mpb6chw3':2.5,'hv5twhximpb6chw3':5,'23rdgkmympb6chw3':5.5};
+/* 3 déc. (recalibrage exact) : correction par groupe [A,D,G] pour que F/D/G et MJ reprennent exactement les valeurs Fantrax (alignements semaine par semaine, joueurs actifs seulement) */
+var FIXG={'23rdgkmympb6chw3':[0,12,-6.5],'3zbatxjempb6chw3':[-0.5,3.5,1.5],'7ahxvyudmpb6chw3':[-9.5,13.5,0.5],'fgonan41mpb6chw3':[4,0,-2.5],'flfmjns8mpb6chw3':[1.5,2,-1.5],'fmjttx2zmpb6chw3':[3.5,1,1.5],'fz0cic61mpb6chw3':[0.5,-3,3.5],'hv5twhximpb6chw3':[2,3.5,-0.5],'k31ly0bwmpb6chw3':[6.5,4.5,2.0],'n8lf5me9mpb6chw3':[-0.5,2,1.0],'nc36o7wrmpb6chw3':[-3,6.5,0.5],'qohz32kdmpb6chw3':[1.5,-2.5,4.5],'qrd2dr84mpb6chw3':[-9.5,5,5.5]};
+function fixGrp(grp,gg,E){
+  var tot=gg.F+gg.D+gg.G,a={F:0,D:0,G:0},ks=['F','D','G'];
+  if(tot<=0){grp.F-=E;return E;}
+  var done=0,fr={};
+  ks.forEach(function(k){var x=E*gg[k]/tot;a[k]=Math.min(gg[k],Math.floor(x*2)/2);fr[k]=x-a[k];done+=a[k];});
+  var rest=Math.round((E-done)*2)/2;
+  while(rest>0.001){
+    ks.sort(function(x,y){return fr[y]-fr[x];});
+    var k=ks.filter(function(k){return gg[k]-a[k]>=0.5;})[0];
+    if(!k){a.F+=rest;break;}
+    a[k]+=0.5;fr[k]-=0.5;rest-=0.5;
+  }
+  grp.F-=a.F;grp.D-=a.D;grp.G-=a.G;return E;
+}
+function teamStat(tid){
+  var r=rxd(tid),act=r.act.filter(function(i){return r.ids.indexOf(i)>=0;}),g=0,c={F:0,D:0,G:0},bk=bkOf(r),grp={F:bk.F,D:bk.D,G:bk.G};
+  act.forEach(function(i){var k=grpOf(S.catalog.get(i)),x=gainOf(r,i);c[k]++;g+=x;grp[k]+=x;});
+  if(!r.fx&&FIXG[tid]){var fg=FIXG[tid];grp.F-=fg[0];grp.D-=fg[1];grp.G-=fg[2];g-=fg[0]+fg[1]+fg[2];}
+  else if(!r.fx&&FIXOFF[tid])g-=fixGrp(grp,act.reduce(function(a,i){var k=grpOf(S.catalog.get(i));a[k]+=Math.max(0,gainOf(r,i));return a;},{F:0,D:0,G:0}),FIXOFF[tid]);
+  return {ids:r.ids,act:act,r:r,sal:sumSal(act),salAll:sumSal(r.ids),pts:grp.F+grp.D+grp.G,grp:grp,gain:g,n:r.ids.length,na:act.length,c:c};
+}
+function weekKey(){return wkNow();}
+function dropsLeft(tid){return S.cfg.maxDrops-(rxd(tid).dr||0);}
+function claimsLeft(tid){var r=rxd(tid);return S.cfg.maxClaims-(r.cw===weekKey()?r.cn:0);}
+/* écrit un alignement en « encaissant » d'abord les points des joueurs actifs */
+function pack(tid,ids,act,claim,wk,drop){
+  var st=teamStat(tid),p0={},plan={},cur=wkNow();
+  ids.forEach(function(i){var p=S.catalog.get(i);p0[i]=p?p.pts:0;});
+  var cw=st.r.cw,cn=st.r.cn;
+  if(cw!==cur){cw=cur;cn=0;}
+  if(claim)cn++;
+  Object.keys(st.r.plan).forEach(function(w){if(w>=cur)plan[w]=st.r.plan[w].filter(function(i){return ids.indexOf(i)>=0;});});
+  var bk={F:Math.round(st.grp.F*100)/100,D:Math.round(st.grp.D*100)/100,G:Math.round(st.grp.G*100)/100};
+  return {ids:ids,act:act.filter(function(i){return ids.indexOf(i)>=0;}),bank:Math.round((bk.F+bk.D+bk.G)*100)/100,bk:bk,p0:p0,cw:cw,cn:cn,dr:(st.r.dr||0)+(drop?1:0),fx:1,wk:wk||st.r.wk||cur,plan:plan};
+}
+var rolling={};
+function rollover(){
+  if(!me.canWrite||!S.catalog.size||!S.rx.size||!S.meta.updated||busy)return;
+  var cur=wkNow();if(String(S.meta.updated).slice(0,10)<cur)return;
+  S.teams.forEach(function(t,tid){
+    if(!S.rx.has(tid)||rolling[tid])return;
+    var r=rxd(tid);if(r.wk===cur)return;
+    var na=r.plan[cur]?r.plan[cur].filter(function(i){return r.ids.indexOf(i)>=0;}):r.act;
+    rolling[tid]=1;
+    db.doc('rosters/'+tid).set(pack(tid,r.ids,na,false,cur)).then(function(){return r.wk?logTx('lineup',tid,tname(tid)+' : nouvel alignement pour '+wkLabel(cur)):null;}).catch(function(){}).then(function(){setTimeout(function(){delete rolling[tid];},4000);});
+  });
+}
+
+function canEditRoster(tid){return me.canWrite&&(tid===me.tid||me.admin);}
+function rosterOpen(){return S.cfg.rosterOpen||me.admin;}
+
+/* ---------- règles ---------- */
+function addCheck(tid,pid){
+  var st=teamStat(tid),p=S.catalog.get(pid);
+  if(!p)return 'Joueur introuvable.';
+  if(OWN.has(pid))return 'Ce joueur appartient déjà à '+tname(OWN.get(pid))+'.';
+  if(st.n+1>S.cfg.maxPlayers)return 'Alignement complet ('+S.cfg.maxPlayers+' joueurs max).';
+  if(!me.admin&&claimsLeft(tid)<=0)return 'Plus de réclamations cette semaine ('+S.cfg.maxClaims+' max).';
+  return '';
+}
+function actCheck(tid,pid){
+  var st=teamStat(tid),p=S.catalog.get(pid),g=grpOf(p);
+  if(st.act.indexOf(pid)>=0)return '';
+  if(st.c[g]+1>LIM[g])return 'Maximum de '+LIM[g]+(g==='G'?' gardien':g==='D'?' défenseurs':' attaquants')+' actifs.';
+  if(st.sal+(p?p.s:0)>capOf(tid)+1e-6)return 'Dépasserait le plafond salarial ('+money(capOf(tid))+').';
+  return '';
+}
+function deadlinePassed(){return !me.admin&&S.cfg.deadline&&Date.now()>Date.parse(S.cfg.deadline);}
+function checkTrade(a,b,give,get,gpk,tpk){
+  gpk=gpk||[];tpk=tpk||[];
+  var errs=[],ra=S.rosters.get(a)||[],rb=S.rosters.get(b)||[];
+  if(deadlinePassed())errs.push('La date limite des échanges est passée.');
+  if(!S.teams.has(a)||!S.teams.has(b))errs.push('Une des équipes n\'existe plus.');
+  give.forEach(function(id){if(ra.indexOf(id)<0)errs.push(pname(id)+' ne fait plus partie de '+tname(a)+'.');});
+  get.forEach(function(id){if(rb.indexOf(id)<0)errs.push(pname(id)+' ne fait plus partie de '+tname(b)+'.');});
+  gpk.forEach(function(k){if(S.picks.o[k]!==a)errs.push('Le choix '+pkLabel(k,true)+' n\'appartient plus à '+tname(a)+'.');});
+  tpk.forEach(function(k){if(S.picks.o[k]!==b)errs.push('Le choix '+pkLabel(k,true)+' n\'appartient plus à '+tname(b)+'.');});
+  var sa=teamStat(a),sb=teamStat(b);
+  var aA={sal:sumSal(sa.act.filter(function(i){return give.indexOf(i)<0;})),n:ra.length-give.length+get.length};
+  var bA={sal:sumSal(sb.act.filter(function(i){return get.indexOf(i)<0;})),n:rb.length-get.length+give.length};
+  if(aA.n>S.cfg.maxPlayers)errs.push(tname(a)+' dépasserait '+S.cfg.maxPlayers+' joueurs.');
+  if(bA.n>S.cfg.maxPlayers)errs.push(tname(b)+' dépasserait '+S.cfg.maxPlayers+' joueurs.');
+  return {errs:errs,a:aA,b:bA};
+}
+function applyTrade(t){
+  var gpk=t.gpk||[],tpk=t.tpk||[];
+  var c=checkTrade(t.from,t.to,t.give,t.get,gpk,tpk);
+  if(c.errs.length)return Promise.reject(new Error(c.errs[0]));
+  var sa=teamStat(t.from),sb=teamStat(t.to),chain=Promise.resolve();
+  if(t.give.length||t.get.length){
+    var na=sa.ids.filter(function(i){return t.give.indexOf(i)<0;}).concat(t.get);
+    var nb=sb.ids.filter(function(i){return t.get.indexOf(i)<0;}).concat(t.give);
+    var da=pack(t.from,na,sa.act.filter(function(i){return t.give.indexOf(i)<0;})),dbb=pack(t.to,nb,sb.act.filter(function(i){return t.get.indexOf(i)<0;}));
+    chain=chain.then(function(){return db.doc('rosters/'+t.from).set(da);}).then(function(){return db.doc('rosters/'+t.to).set(dbb);});
+  }
+  if(gpk.length||tpk.length){
+    var o=Object.assign({},S.picks.o);gpk.forEach(function(k){o[k]=t.to;});tpk.forEach(function(k){o[k]=t.from;});
+    var n=Object.assign({},S.picks.n||{});[t.from,t.to].forEach(function(id){n[id]=tname(id);});
+    chain=chain.then(function(){return db.doc('picks/main').set({o:o,n:n});});
+  }
+  return chain.then(function(){return logTx('trade',t.from,'Échange : '+tname(t.from)+' donne '+tradeLine(t.give,gpk)+' ⇄ '+tname(t.to)+' donne '+tradeLine(t.get,tpk));});
+}
+function setTrade(t,status){return db.doc('trades/'+t.id).update({status:status,resolved:new Date().toISOString()});}
+
+/* ---------- vues ---------- */
+function bar(used,cap){
+  var pct=cap>0?Math.min(100,used/cap*100):0;
+  return h('div',{class:'cap'+(used>cap+1e-6?' over':'')},h('i',{style:'width:'+pct+'%'}));
+}
+function noTeamBanner(){
+  if(S.teams.has(me.tid)||!me.canWrite)return null;
+  var free=[];S.teams.forEach(function(t,id){if(!t.ownerId)free.push(id);});
+  var claim=free.length?h('div',{class:'row',style:'margin:8px 0'},
+    h('span',null,'Réclame ton équipe :'),
+    free.map(function(id){return h('button',{class:'btn sec sm',disabled:busy,onclick:function(){
+      var mg=prompt(tr('Ton prénom ?'),'');if(!mg)return;
+      act(function(){return db.doc('teams/'+id).update({ownerId:me.id,manager:mg.trim().slice(0,30)});},'Équipe réclamée !');
+    }},tname(id));})):null;
+  var full=S.teams.size>=S.cfg.maxTeams;
+  var nm=h('input',{type:'text',placeholder:'Nom de ton équipe',maxlength:40});
+  var mg2=h('input',{type:'text',placeholder:'Ton prénom',maxlength:30});
+  return h('div',{class:'banner'},
+    h('strong',null,'Tu n\'as pas encore d\'équipe dans le pool. '),claim,
+    (!free.length&&!full)?h('div',{class:'row',style:'margin-top:8px'},nm,mg2,
+      h('button',{class:'btn',disabled:busy,onclick:function(){
+        var name=nm.value.trim(),mgr=mg2.value.trim();
+        if(!name||!mgr){toast('Entre le nom de l\'équipe et ton prénom.',true);return;}
+        act(function(){
+          return db.doc('teams/'+me.tid).set({name:name,manager:mgr,ownerId:me.id,created:new Date().toISOString()})
+            .then(function(){return db.doc('rosters/'+me.tid).set({ids:[],act:[],bank:0,p0:{},cw:'',cn:0});});
+        },'Équipe créée !');
+      }},'Créer une nouvelle équipe')):(free.length?null:h('div',null,'Le pool est complet ('+S.cfg.maxTeams+' équipes).')));
+}
+function vStand(){
+  var rows=[];S.teams.forEach(function(t,id){var st=teamStat(id);rows.push({id:id,t:t,st:st});});
+  rows.sort(function(a,b){return b.st.pts-a.st.pts||a.st.sal-b.st.sal;});
+  var rank=0,prev=null,lead=rows.length?rows[0].st.pts:0;
+  var body=rows.map(function(r,i){
+    if(r.st.pts!==prev){rank=i+1;prev=r.st.pts;}
+    var cap=capOf(r.id),gp=Math.max(0,r.st.act.reduce(function(t,i){var p=S.catalog.get(i);return t+(p&&p.gp?p.gp:0);},0)+(GPOFF[r.id]||0)),d=lead-r.st.pts;
+    return h('tr',{class:'click'+(r.id===me.tid?' me':''),onclick:function(){ui.team=r.id;go('equipes');}},
+      h('td',{class:'n',style:'box-shadow:inset 5px 0 0 '+tcol(r.id)},rank),h('td',null,dot(r.id),h('strong',null,r.t.name),r.t.manager?h('span',{class:'mute',style:'margin-left:8px;font-size:12px'},r.t.manager):null),
+      h('td',{class:'n'},r1(weekPts(r.id,r.st))),
+      h('td',{class:'ctr'},h('strong',null,r1(r.st.pts)),d>=0.05?h('span',{class:'bad',style:'margin-left:6px;font-size:12px'},'(−'+r1(d)+')'):null),
+      h('td',{class:'n'},gp?(r.st.pts/gp).toFixed(2):'—'),
+      h('td',{class:'n'},r1(r.st.grp.F)),h('td',{class:'n'},r1(r.st.grp.D)),h('td',{class:'n'},r1(r.st.grp.G)),
+      h('td',{class:'n'},inf.format(gp)),
+      h('td',{class:'n'},money(r.st.sal)),
+      h('td',{class:'n'+(cap-r.st.sal<0?' bad':'')},money(cap-r.st.sal),(S.ov.cap&&S.ov.cap[r.id]!=null)?h('span',{class:'mute',title:'Plafond ajusté par le commissaire (défaut : '+money(S.cfg.cap)+')'},' ✎'):null));
+  });
+  return h('div',null,noTeamBanner(),
+    h('div',{class:'card'},h('h2',null,'Classement'),
+      rows.length?h('div',{class:'scroll'},h('table',null,
+        h('thead',null,h('tr',null,h('th',{class:'n'},'#'),h('th',null,'Équipe'),h('th',{class:'n'},'Pts sem.'),h('th',{class:'ctr'},'Pts total'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Pts A'),h('th',{class:'n'},'Pts D'),h('th',{class:'n'},'Pts G'),h('th',{class:'n'},'MJ'),h('th',{class:'n'},'Salaire actif'),h('th',{class:'n'},'Marge'))),
+        h('tbody',null,body))):h('div',{class:'empty'},'Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Ligue.'),
+      h('p',{class:'mute',style:'margin:10px 0 0;font-size:13px'},'Plafond : '+money(S.cfg.cap)+' sur les joueurs actifs (15 : 10 A, 4 D, 1 G) · Seuls les points des joueurs actifs comptent.'),
+      h('p',{class:'mute',style:'margin:4px 0 0;font-size:12px'},'Pts A / D / G : points des attaquants, défenseurs et gardiens comptés au classement. Les points acquis avant le 2 décembre sont répartis à partir du total Fantrax (estimation) ; la répartition est exacte à partir de maintenant.'),
+      h('p',{class:'mute',style:'margin:4px 0 0;font-size:12px'},'Le site ajoute les points NHL des joueurs actifs à chaque mise à jour quotidienne. Fantrax comptabilise les matchs de la veille avec un délai : un écart temporaire de quelques points avec Fantrax est normal et se résorbe quand Fantrax rattrape.')));
+}
+function vRos(L){
+  function blk(st,tt){
+    var a=L.filter(function(x){return x[2]===st;});if(!a.length)return null;
+    var o={F:0,D:1,G:2};a.sort(function(x,y){return o[x[1]]-o[y[1]]||y[3]-x[3];});
+    var sum=a.reduce(function(t,x){return t+x[3];},0);
+    return h('div',null,h('h3',{style:'margin:10px 0 4px;font-size:14px'},tt+' · '+r1(sum)+' pts'),
+      h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,h('th',null,'Pos'),h('th',null,'Joueur'),h('th',{class:'n'},'Pts'),h('th',{class:'n'},'MJ'))),
+      h('tbody',null,a.map(function(x){return h('tr',null,h('td',null,posBadge(x[1])),h('td',null,x[0]),h('td',{class:'n'},r1(x[3])),h('td',{class:'n'},x[4]));})))));
+  }
+  return h('div',null,blk(1,'Actifs'),blk(2,'Banc'));
+}
+function slabel(y){return y+'-'+String((y+1)%100).padStart(2,'0');}
+function vSeason(y){
+  var se=HIST.seasons.filter(function(x){return x.y===y;})[0];
+  if(!se)return h('div',{class:'empty'},'Saison introuvable.');
+  var lead=se.rows[0][2],ros=se.ros||null;
+  var tn=se.rows.map(function(r){return r[1];});if(!ros||tn.indexOf(ui.sTeam)<0)ui.sTeam=tn[0];
+  function who(a){return h('strong',null,a[0]);}
+  var body=se.rows.map(function(r){
+    var gp=r[4],d=lead-r[2];
+    return h('tr',{class:ros&&ros[r[1]]?'click':'',onclick:function(){if(ros&&ros[r[1]]){ui.sTeam=r[1];render();var e=document.getElementById('sRos');if(e)e.scrollIntoView({behavior:'smooth'});}}},h('td',{class:'n'},r[0]),h('td',null,h('strong',null,r[1])),
+      h('td',{class:'ctr'},h('strong',null,r1(r[2])),d>=0.05?h('span',{class:'bad',style:'margin-left:6px;font-size:12px'},'(−'+r1(d)+')'):null),
+      h('td',{class:'n'},r[3]?r[3].toFixed(2):'—'),h('td',{class:'n'},r[5]==null?'—':r1(r[5])),h('td',{class:'n'},r[6]==null?'—':r1(r[6])),h('td',{class:'n'},r[7]==null?'—':r1(r[7])),h('td',{class:'n'},inf.format(gp)));
+  });
+  var tit={};HIST.seasons.forEach(function(x){var k=x.c[0];(tit[k]=tit[k]||[]).push(slabel(x.y));});
+  var pal=Object.keys(tit).sort(function(a,b){return tit[b].length-tit[a].length||a.localeCompare(b);}).map(function(k){
+    return h('tr',null,h('td',null,h('strong',null,k)),h('td',{class:'n'},tit[k].length),h('td',null,tit[k].sort().reverse().join(', ')));});
+  return h('div',null,
+    h('div',{class:'card'},h('h2',null,'Saison '+slabel(y)+' · Classement final'),
+      h('div',{class:'champ'},
+        h('div',null,h('small',null,'🏆 Champion'),who(se.c),h('small',null,se.c[1])),
+        h('div',null,h('small',null,'2e'),who(se.s),h('small',null,se.s[1])),
+        h('div',null,h('small',null,'3e'),who(se.t),h('small',null,se.t[1])),
+        h('div',null,h('small',null,'Meilleur pointage'),h('strong',null,se.hi[0]+' · '+r1(se.hi[1]))),
+        h('div',null,h('small',null,'Plus bas pointage'),h('strong',null,se.lo[0]+' · '+r1(se.lo[1])))),
+      h('div',{class:'scroll'},h('table',null,
+        h('thead',null,h('tr',null,h('th',{class:'n'},'#'),h('th',null,'Équipe'),h('th',{class:'ctr'},'Pts total'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Pts A+D'),h('th',{class:'n'},'Pts G'),h('th',{class:'n'},'Buts A+D'),h('th',{class:'n'},'MJ'))),
+        h('tbody',null,body))),
+      h('p',{class:'mute',style:'margin:10px 0 0;font-size:12px'},'Données copiées de l\'historique de la ligue sur Fantrax. Pts A+D : points des patineurs (attaquants et défenseurs).'),
+      h('p',null,h('button',{type:'button',onclick:function(){ui.season='cur';render();}},'← Retour à la saison actuelle'))),
+    ros?h('div',{class:'card',id:'sRos'},h('h2',null,'Alignements'),
+      h('p',null,(function(){var sel=h('select',{onchange:function(){ui.sTeam=this.value;render();}},tn.map(function(n){return h('option',{value:n},n);}));sel.value=ui.sTeam;return sel;})()),
+      vRos(ros[ui.sTeam]||[]),
+      h('p',{class:'mute',style:'margin:8px 0 0;font-size:12px'},'Alignement en fin de saison tel que conservé par Fantrax (joueurs échangés ou libérés en cours d\'année non inclus). Pts et MJ : statistiques créditées par Fantrax.')):null,
+    h('div',{class:'card'},h('h2',null,'Palmarès'),
+      h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,h('th',null,'Équipe'),h('th',{class:'n'},'Titres'),h('th',null,'Saisons'))),h('tbody',null,pal)))));
+}
+function posBadge(p){return h('span',{class:'pos '+(p==='D'?'D':p==='G'?'G':'F')},p||'—');}
+function salCell(p){return p?h('span',null,money(p.s),p.est?h('span',{class:'mute',title:'Salaire estimé'},' ~'):null,p.ovs?h('span',{class:'mute',title:'Salaire ajusté par le commissaire (original : '+money(p.s0)+')'},' ✎'):null):'—';}
+/* identifiants NHL.com des joueurs (lien direct vers le profil) */
+var NHLID={"connor-mcdavid":8478402,"leon-draisaitl":8477934,"kirill-kaprizov":8478864,"evan-bouchard":8480803,"kyle-connor":8478398,"jack-eichel":8478403,"sebastian-aho":8478427,"auston-matthews":8479318,"jake-oettinger-g":8479979,"macklin-celebrini":8484801,"jack-hughes":8481559,"mark-scheifele":8476460,"matthew-tkachuk":8479314,"quinn-hughes":8480800,"tim-stutzle":8482116,"matt-boldy":8481557,"cutter-gauthier":8483445,"mikael-granlund":8475798,"nikita-kucherov":8476453,"jason-robertson":8480027,"jake-guentzel":8477404,"mitch-marner":8478483,"david-pastrnak":8477956,"logan-cooley":8483431,"clayton-keller":8479343,"mikko-rantanen":8478420,"tage-thompson":8479420,"nathan-mackinnon":8477492,"brock-boeser":8478444,"leo-carlsson":8484153,"filip-forsberg":8476887,"martin-necas":8480039,"beckett-sennecke":8484762,"joel-eriksson-ek":8478493,"adam-fox":8479323,"jackson-lacombe":8481605,"robert-thomas":8480023,"artturi-lehkonen":8477476,"cale-makar":8480069,"steven-stamkos":8474564,"pyotr-kochetkov-g":8481611,"jackson-blake":8482809,"seth-jones":8477495,"roman-josi":8474600,"jack-quinn":8482097,"lucas-raymond":8482078,"matthew-schaefer":8485366,"mikhail-sergachev":8479410,"brady-tkachuk":8480801,"mackenzie-blackwood-g":8478406,"brandon-hagel":8479542,"william-nylander":8477939,"ryan-o-reilly":8475158,"artemi-panarin":8478550,"lane-hutson":8483457,"kent-johnson":8482660,"vasily-podkolzin":8481617,"jack-roslovic":8478458,"logan-stankoven":8482702,"andrei-svechnikov":8480830,"devon-toews":8478038,"zach-werenski":8478460,"jesper-wallstedt-g":8482661,"joel-hofer-g":8480981,"karel-vejmelka-g":8478872,"zach-benson":8484145,"jesper-bratt":8479407,"morgan-geekie":8479987,"roope-hintz":8478449,"wyatt-johnston":8482740,"evgeni-malkin":8471215,"brock-nelson":8475754,"sam-reinhart":8477933,"mark-stone":8475913,"carter-verhaeghe":8477409,"drake-batherson":8480208,"nikolaj-ehlers":8477940,"tomas-hertl":8476881,"dylan-holloway":8482077,"bo-horvat":8477500,"roman-kantserov":8484390,"erik-karlsson":8474578,"alexis-lafreniere":8482109,"ryan-leonard":8484186,"elias-lindholm":8477496,"cole-perfetti":8482149,"gabriel-vilardi":8480014,"john-carlson":8474590,"cole-caufield":8481540,"trevor-connelly":8484803,"joel-farabee":8480797,"shayne-gostisbehere":8476906,"matvei-michkov":8484387,"jake-neighbours":8482089,"shane-pinto":8481596,"darren-raddysh":8478178,"nick-suzuki":8480018,"mika-zibanejad":8476459,"jacob-fowler-g":8484170,"linus-ullmark-g":8476999,"jeremy-swayman-g":8480280,"devon-levi-g":8482221,"arseny-gritsyuk":8481721,"j-t-miller":8476468,"brayden-schenn":8475170,"nick-schmaltz":8477951,"will-smith":8484227,"jimmy-snuggerud":8483516,"alex-tuch":8477949,"pavel-zacha":8478401,"ilya-sorokin-g":8478009,"sam-bennett":8477935,"philip-broberg":8481598,"berkly-catton":8484800,"blake-coleman":8476399,"easton-cowan":8484158,"dylan-cozens":8481528,"rasmus-dahlin":8480839,"miro-heiskanen":8480036,"nico-hischier":8480002,"simon-holmstrom":8481601,"filip-hronek":8479425,"cole-hutson":8484873,"nazem-kadri":8475172,"alex-laferriere":8482155,"jonathan-lekkerimaki":8483476,"brayden-point":8478010,"sam-rinzel":8483506,"dylan-strome":8478440,"darcy-kuemper-g":8475311,"michael-amadio":8478020,"viktor-arvidsson":8478042,"ivan-barbashev":8477964,"connor-bedard":8484144,"alex-debrincat":8479337,"luke-hughes":8482684,"patrick-kane":8474141,"tristan-luneau":8483482,"gavin-mckenna":8486067,"dmitry-orlov":8475200,"jj-peterka":8482175,"owen-power":8482671,"ivar-stenberg":8486103,"vincent-trocheck":8476389,"andrei-vasilevskiy-g":8476883,"connor-hellebuyck-g":8476945,"sidney-crosby":8471675,"jamie-drysdale":8482142,"christian-dvorak":8477989,"dylan-guenther":8482699,"t-j-hughes":8486171,"kaapo-kakko":8481554,"frank-nazar":8483493,"juuse-saros-g":8477424,"jacob-markstrom-g":8474593,"matty-beniers":8482665,"jakob-chychrun":8479345,"anthony-cirelli":8478519,"charlie-coyle":8475745,"jake-debrusk":8478498,"jordan-eberle":8474586,"kasperi-kapanen":8477953,"adrian-kempe":8477960,"matthew-knies":8482720,"travis-konecny":8478439,"gabriel-landeskog":8476455,"michael-misa":8485402,"brandon-montour":8477986,"mackie-samoskevich":8482713,"jake-sanderson":8482105,"moritz-seider":8481542,"tyler-toffoli":8475726,"trevor-zegras":8481533,"denver-barkey":8484142,"justin-barron":8482111,"connor-brown":8477015,"william-carrier":8477478,"pierre-luc-dubois":8479400,"emmitt-finnie":8484471,"tyson-foerster":8482159,"morgan-frost":8480028,"claude-giroux":8473512,"thomas-harley":8481581,"william-karlsson":8476448,"kirill-marchenko":8480893,"mason-mctavish":8482745,"timo-meier":8478414,"fraser-minten":8483489,"casey-mittelstadt":8479999,"noah-ostlund":8483500,"neal-pionk":8480145,"rickard-rakell":8476483,"jaden-schwartz":8475768,"juraj-slafkovsky":8483515,"spencer-knight-g":8481519,"arturs-silovs-g":8481668,"anthony-stolarz-g":8476932,"tristan-jarry-g":8477465,"tyler-bertuzzi":8477479,"pavel-buchnevich":8477402,"thomas-chabot":8478469,"brandt-clarke":8482730,"charle-edouard-d-astous":8480426,"anton-frondell":8485391,"frederick-gaudreau":8477919,"matvei-gridin":8484860,"taylor-hall":8475791,"dougie-hamilton":8476462,"barrett-hayton":8480849,"mark-jankowski":8476873,"seth-jarvis":8482093,"tye-kartye":8481789,"jordan-kyrou":8479385,"anders-lee":8475314,"anton-lundell":8482113,"mason-marchment":8478975,"simon-nemec":8483495,"victor-olofsson":8478109,"morgan-rielly":8476853,"evan-rodrigues":8478542,"mattias-samuelsson":8480807,"yegor-sharangovich":8481068,"chandler-stephenson":8476905,"sean-walker":8480336,"dawson-mercer":8482110,"stuart-skinner-g":8479973,"dylan-garand-g":8482193,"brandon-bussi-g":8483548,"morgan-barron":8480289,"vince-dunn":8478407,"mattias-ekholm":8475218,"james-hagens":8485395,"pontus-holmberg":8480995,"boone-jenner":8476432,"kaedan-korczak":8481527,"peyton-krebs":8481522,"kris-letang":8471724,"jordan-martinook":8476921,"charlie-mcavoy":8479325,"alex-newhook":8481618,"dylan-samberg":8480049,"ryan-strome":8476458,"kailer-yamamoto":8479977,"fabian-zetterlund":8480188,"logan-thompson-g":8480313,"josh-anderson":8476981,"jonatan-berggren":8481013,"jesper-boqvist":8480003,"michael-brandsegg-nygard":8484794,"bobby-brink":8481553,"judd-caulfield":8481538,"andrew-copp":8477429,"pavel-dorofeyev":8481604,"drew-doughty":8474563,"victor-eklund":8485388,"luke-evangelista":8482146,"adam-fantilli":8484166,"stephen-halliday":8483676,"nils-hoglander":8481535,"brett-howden":8479353,"linus-karlsson":8481024,"parker-kelly":8480448,"alex-killorn":8473986,"matias-maccelli":8481711,"valeri-nichushkin":8477501,"ryan-nugent-hopkins":8476454,"liam-ohgren":8483499,"andrew-peeke":8479369,"aliaksei-protas":8481656,"eric-robinson":8480762,"john-tavares":8475166,"teuvo-teravainen":8476882,"danila-yurov":8483525,"ukko-pekka-luukkonen-g":8480045,"carter-hart-g":8479394,"cam-talbot-g":8475660,"adin-hill-g":8478499,"daniil-tarasov-g":8480193,"oliver-bjorkstrand":8477416,"jonas-brodin":8476463,"anthony-duclair":8477407,"jake-evans":8478133,"erik-haula":8475287,"mathieu-joseph":8478472,"jesperi-kotkaniemi":8480829,"mason-lohrei":8482511,"sam-malinski":8484258,"porter-martone":8485406,"michael-mccarron":8477446,"connor-mcmichael":8481580,"josh-morrissey":8477504,"zayne-parekh":8484768,"brett-pesce":8477488,"marco-rossi":8482079,"travis-sanheim":8477948,"damon-severson":8476923,"jacob-trouba":8476885,"adam-wilsby":8482482,"yaroslav-askarov-g":8482137,"john-gibson-g":8476434,"jake-allen-g":8474596,"michael-dipietro-g":8480022,"laurent-brossoit-g":8476316,"joel-armia":8476469,"jamie-benn":8473994,"zachary-bolduc":8482737,"zeev-buium":8484798,"noah-cates":8480220,"ross-colton":8479525,"paul-cotter":8481032,"sean-couturier":8476461,"lawson-crouse":8478474,"lars-eller":8474189,"samuel-girard":8479398,"emil-heineman":8482476,"wyatt-kaiser":8482176,"adam-klapka":8483609,"jiri-kulich":8483468,"hendrix-lapierre":8482148,"adam-lowry":8476392,"anthony-mantha":8477511,"brayden-mcnabb":8475188,"pavel-mintyukov":8483490,"nick-paul":8477426,"martin-pospisil":8481028,"ilya-protas":8484999,"tyler-seguin":8475794,"cole-sillinger":8482705,"brady-skjei":8476869,"jared-spurgeon":8474716,"pius-suter":8480459,"sandis-vilmanis":8483771,"joey-daccord-g":8478916,"rasmus-andersson":8478397,"mikael-backlund":8474150,"mavrik-bourque":8482145,"braeden-bowman":8483890,"quinton-byfield":8482124,"erik-cernak":8478416,"j-t-compher":8477456,"phillip-danault":8476479,"josh-doan":8482659,"noah-dobson":8480865,"ryan-donato":8477987,"aaron-ekblad":8477932,"ryker-evans":8482858,"justin-faulk":8475753,"ridly-greig":8482092,"erik-gustafsson":8476979,"ryan-hartman":8477451,"ville-koivunen":8482758,"chris-kreider":8475184,"nils-lundkvist":8480878,"logan-mailloux":8482733,"trevor-moore":8479675,"jean-gabriel-pageau":8476419,"kyle-palmieri":8475151,"troy-stecher":8479442,"shea-theodore":8477447,"owen-tippett":8480015,"tim-washe":8485512,"mackenzie-weegar":8477346,"artem-zub":8482245,"dustin-wolf-g":8481692,"philipp-grubauer-g":8475831,"sebastian-cossa-g":8482657,"akira-schmid-g":8481033,"nico-daws-g":8482076,"joonas-korpisalo-g":8476914,"joseph-woll-g":8479361,"devin-cooley-g":8482445,"alexandre-carrier":8478851,"colton-dach":8482703,"kirby-dach":8481523,"tony-deangelo":8477950,"dylan-demelo":8476331,"dalibor-dvorsky":8484164,"adam-edstrom":8481726,"vladislav-gavrikov":8478882,"arttu-hyry":8484938,"alex-iafallo":8480113,"alexander-kerfoot":8477021,"eetu-luostarinen":8480185,"jeff-malott":8482408,"jonathan-marchessault":8476539,"jack-mcbain":8480855,"jared-mccann":8477955,"ilya-mikheyev":8481624,"k-andre-miller":8480817,"sean-monahan":8477497,"oliver-moore":8484197,"jamie-oleksiak":8476467,"nicolas-roy":8478462,"max-sasson":8484136,"nick-seeler":8476372,"ryan-shea":8478854,"kiefer-sherwood":8480748,"colton-sissons":8476925,"kevin-stenlund":8478831,"aydar-suniev":8484234,"fedor-svechkov":8482768,"philip-tomasino":8481577,"tom-wilson":8476880,"nikita-zadorov":8477507,"dylan-larkin":8477946,"matthew-wood":8484241,"shane-wright":8483524,"alex-nedeljkovic-g":8477968,"justus-annunen-g":8481020,"colten-ellis-g":8481551,"scott-wedgewood-g":8475809,"anthony-beauvillier":8478463,"viggo-bjorck":8486025,"teddy-blueger":8476927,"oliver-bonk":8484148,"brent-burns":8470613,"declan-carlile":8483398,"jonathan-castagna":8484154,"jalen-chatfield":8478970,"egor-chinakhov":8482475,"filip-chytil":8480078,"sam-colangelo":8482118,"connor-dewar":8480980,"jack-drury":8480835,"cody-glass":8479996,"collin-graf":8484911,"tanner-jeannot":8479661,"mark-kastelic":8480355,"marat-khusnutdinov":8482177,"tyler-kleven":8482095,"noah-laba":8483690,"blake-lizotte":8481481,"amadeus-lombardi":8483695,"denton-mateychuk":8483485,"jake-mccabe":8476931,"bobby-mcmann":8482259,"ben-meyers":8483570,"niko-mikkola":8478859,"nikita-nesterenko":8481754,"ondrej-palat":8476292,"matthew-poitras":8483505,"matt-roy":8478911,"jaccob-slavin":8476958,"cole-smith":8482062,"jordan-spence":8481606,"jack-st-ivany":8481030,"jayden-struble":8481593,"ryan-winterton":8482751,"olen-zellweger":8482803,"alex-ovechkin":8471214,"igor-shesterkin-g":8478048,"declan-chisholm":8480990,"jake-christiansen":8481161,"luca-del-bel-belluz":8483432,"jason-dickinson":8477450,"brian-dumoulin":8475208,"martin-fehervary":8480796,"cam-fowler":8475764,"a-j-greer":8478421,"kaiden-guhle":8482087,"nicolas-hague":8479980,"noah-hanifin":8478396,"victor-hedman":8475167,"zach-hyman":8475786,"anton-johansson":8483679,"aleksanteri-kaskimaki":8483463,"scott-laughton":8476872,"hampus-lindholm":8476854,"olli-maatta":8476874,"zack-macewen":8479772,"andrew-mangiapane":8478233,"ryan-mcdonagh":8474151,"ian-moore":8482178,"alexander-nikishin":8482100,"drew-o-connor":8482055,"mathieu-olivier":8479671,"colton-parayko":8476892,"rasmus-ristolainen":8477499,"jonas-siegenthaler":8478399,"justin-sourdif":8482088,"logan-stanley":8479378,"alexandre-texier":8480074,"eeli-tolvanen":8480009,"frank-vatrano":8478366,"alex-vlasic":8481568,"william-wallinder":8482171,"zach-whitecloud":8480727,"mats-zuccarello":8475692,"leevi-merilainen-g":8482447,"lukas-dostal-g":8480843,"jet-greaves-g":8482982,"jakub-dobes-g":8482487,"dennis-hildeby-g":8483710,"noel-acciari":8478569,"arshdeep-bains":8483395,"mathew-barzal":8478445,"frederic-brunet":8483017,"casey-cizikas":8475231,"nick-cousins":8476393,"brandon-duhaime":8479520,"sean-durzi":8480434,"joel-edmundson":8476441,"kevin-fiala":8477942,"alex-formenton":8480029,"adam-gaudette":8478874,"conor-geekie":8483447,"gage-goncalves":8482201,"ryan-greene":8483450,"lenni-hameenaho":8484177,"drew-helleson":8481563,"ben-hutton":8477018,"matthew-kessel":8482516,"michael-kesselring":8480891,"brett-kulak":8476967,"yan-kuznetsov":8482165,"andre-lee":8481732,"brad-marchand":8473419,"john-marino":8478507,"mike-matheson":8476875,"carter-mazur":8482802,"ryan-mcleod":8480802,"roger-mcqueen":8485400,"owen-michaels":8486161,"logan-o-connor":8481186,"marcus-pettersson":8477969,"bryan-rust":8475810,"yakov-trenin":8478508,"maxim-tsyplakov":8484958,"alexander-wennberg":8477505,"arber-xhekaj":8482964,"sergei-bobrovsky-g":8475683,"samuel-ersson-g":8481035,"sergei-murashov-g":8483703,"ville-husso-g":8478024,"jordan-binnington-g":8476412,"charlie-lindgren-g":8479292,"nolan-allan":8482700,"owen-beck":8483424,"brandon-carlo":8478443,"igor-chernyshov":8484994,"ben-chiarot":8475279,"ethan-del-mastro":8482807,"nicolas-deslauriers":8475235,"sam-dickinson":8484806,"nic-dowd":8475343,"brock-faber":8482122,"mario-ferraro":8479983,"warren-foegele":8477998,"nick-foligno":8473422,"gustav-forsling":8478055,"zemgus-girgensons":8476878,"justin-hryckowian":8484829,"oliver-kapanen":8482775,"joel-kiviranta":8481641,"cole-koepke":8481043,"tyson-kozak":8482896,"dmitry-kulikov":8475179,"josh-mahura":8479372,"beck-malenstyn":8479359,"josh-manson":8476312,"nikolas-matinpalo":8484321,"rutger-mcgroarty":8483487,"ivan-miroshnichenko":8483491,"stefan-noesen":8476474,"ryan-pulock":8477506,"michael-rasmussen":8479992,"reid-schaefer":8483513,"luke-schenn":8474568,"nate-schmidt":8477220,"stian-solberg":8484859,"jordan-staal":8473533,"juuso-valimaki":8479976,"dmitri-voronkov":8481716,"tom-willander":8484240,"filip-hallander":8480842,"zach-bogosian":8474567,"michael-carcone":8479619,"cody-ceci":8476879,"mitchell-chaffee":8482070,"jaroslav-chmelar":8482877,"ty-dellandrea":8480848,"vincent-desharnais":8479576,"radek-faksa":8476889,"haydn-fleury":8477938,"brendan-gallagher":8475848,"marc-gatcomb":8483553,"jordan-greenway":8478413,"joel-hanley":8477810,"konsta-helenius":8484797,"isaac-howard":8483455,"adam-jiricek":8484790,"albert-johansson":8481607,"dakota-joshua":8478057,"noah-juulsen":8478454,"marco-kasper":8483464,"jeremy-lauzon":8478468,"raphael-lavoie":8481534,"artyom-levshunov":8484783,"zach-metsa":8484305,"connor-murphy":8476473,"darnell-nurse":8477498,"sam-o-reilly":8484770,"zack-ostapchuk":8482859,"adam-pelech":8476917,"corey-perry":8470621,"eric-pohlkamp":8484421,"ivan-provorov":8478500,"jacob-quillan":8484901,"calum-ritchie":8484221,"spencer-stastney":8481056,"sam-steel":8479351,"alexey-toropchenko":8480281,"alex-turcotte":8481532,"jeffrey-viel":8479705,"florian-xhekaj":8484403,"jason-zucker":8475722,"semyon-varlamov-g":8473575,"casey-desmith-g":8479193,"clay-stevenson-g":8483532,"drew-commesso-g":8482123,"kevin-bahl":8480860,"tyrel-bauer":8482459,"simon-benoit":8481122,"michael-bunting":8478047,"luca-cagnoni":8484152,"sam-carrick":8475842,"connor-clifton":8477365,"dylan-coghlan":8479639,"ivan-demidov":8484984,"brenden-dillon":8475455,"william-eklund":8482667,"ty-emberson":8480834,"adam-engstrom":8483686,"marcus-foligno":8475220,"glenn-gawdin":8478446,"barclay-goodrow":8476624,"yanni-gourde":8476826,"tyson-hinds":8482731,"hayden-hodgson":8478173,"dominic-james":8483752,"david-jiricek":8483460,"matt-kiersted":8482641,"keegan-kolesar":8478434,"johnathan-kovacevic":8480192,"adam-larsson":8476457,"timothy-liljegren":8480043,"esa-lindell":8476902,"scott-morrow":8482666,"shakir-mukhamadullin":8482166,"tyler-myers":8474574,"brennan-othmann":8482747,"vitali-pinchuk":8486189,"ryan-poehling":8480068,"taylor-raddysh":8479390,"mike-reilly":8476422,"isak-rosen":8482765,"scott-sabourin":8477149,"braden-schneider":8482073,"david-spacek":8483766,"otto-stenberg":8484230,"nico-sturm":8481477,"chris-tanev":8475690,"troy-terry":8478873,"conor-timmins":8479982,"jack-williams":8485469,"brayden-yager":8484242,"anton-forsberg-g":8476341,"kevin-lankinen-g":8480947,"filip-gustavsson-g":8479406,"oskar-back":8480840,"uvis-balinskis":8484304,"aleksander-barkov":8477493,"adam-beckman":8481550,"lian-bichsel":8483425,"colin-blackwell":8476278,"nick-blankenburg":8483565,"yegor-borikov":8485594,"justin-brazeau":8479638,"guillaume-brisebois":8478465,"andre-burakovsky":8477444,"bowen-byram":8481524,"ian-cole":8474013,"louis-crevier":8481806,"dillon-dube":8479346,"oliver-ekman-larsson":8475171,"andreas-englund":8477971,"cale-fleury":8479985,"trent-frederic":8479365,"conor-garland":8478856,"radko-gudas":8475462,"erik-gudbranson":8475790,"garnet-hathaway":8477903,"samuel-helenius":8482726,"daemon-hunt":8482094,"ross-johnston":8477527,"kevin-korchinski":8483466,"sean-kuraly":8476374,"zachary-l-heureux":8482742,"jacob-melanson":8482874,"dakota-mermis":8477541,"travis-mitchell":8484262,"j-j-moser":8482655,"vladislav-namestnikov":8476480,"liam-o-brien":8477070,"ville-ottavainen":8482866,"david-perron":8474102,"mikael-pyyhtia":8482451,"aatu-raty":8482691,"cole-reinhardt":8481133,"marshall-rifai":8483546,"elias-salomonsson":8483510,"elmer-soderblom":8481725,"trevor-van-riemsdyk":8477845,"jake-walman":8478013,"parker-wotherspoon":8478450,"alex-lyon-g":8479312};
+function nameCell(p,id){return h('span',null,p?h('a',{href:((p.nhl||NHLID[p.id])?'https://www.nhl.com/player/'+(p.nhl||NHLID[p.id]):'https://www.hockey-reference.com/search/search.fcgi?search='+encodeURIComponent(p.n)),target:'_blank',rel:'noopener noreferrer',class:'plink',title:'Profil NHL.com (nouvel onglet)'},p.n):'Joueur retiré ('+id+')',stBadge(p));}
+function vTeam(){
+  var ids=[];S.teams.forEach(function(_,id){ids.push(id);});
+  var tid=ui.team&&S.teams.has(ui.team)?ui.team:(S.teams.has(me.tid)?me.tid:ids[0]);
+  if(!tid)return h('div',null,noTeamBanner(),h('div',{class:'card empty'},'Aucune équipe pour l\'instant.'));
+  var t=S.teams.get(tid),st=teamStat(tid),canE=canEditRoster(tid)&&rosterOpen();
+  var cur=wkNow(),wsel=(ui.week&&ui.week>=cur&&WEEKS.indexOf(ui.week)>=0)?ui.week:cur,planMode=wsel!==cur;
+  var A=planMode?effPlan(st.r,wsel):st.act;
+  var cnt={F:0,D:0,G:0};A.forEach(function(i){cnt[grpOf(S.catalog.get(i))]++;});
+  var salA=sumSal(A);
+  var sel=h('select',{onchange:function(e){ui.team=e.target.value;render();}},
+    ids.map(function(id){return h('option',{value:id,selected:id===tid},S.teams.get(id).name+(id===me.tid?(LANG==='en'?' (me)':' (moi)'):''));}));
+  var wsl=h('select',{onchange:function(e){ui.week=e.target.value;render();}},
+    WEEKS.filter(function(w){return w>=cur;}).map(function(w){return h('option',{value:w,selected:w===wsel},wkLabel(w)+(w===cur?(LANG==='en'?' (current)':' (en cours)'):''));}));
+  function setAct(id,on){
+    act(function(){
+      var e=on?listCheck(A,id,tid):'';if(e)throw new Error(e);
+      var nl=on?A.concat([id]):A.filter(function(i){return i!==id;});
+      if(planMode){var plan=Object.assign({},st.r.plan);plan[wsel]=nl;return db.doc('rosters/'+tid).set(Object.assign({},S.rx.get(tid),{plan:plan}));}
+      return db.doc('rosters/'+tid).set(pack(tid,st.ids,nl)).then(function(){return logTx('lineup',tid,tname(tid)+(on?' active ':' met au banc ')+pname(id));});
+    },planMode?'Alignement de la semaine enregistré.':(on?'Joueur activé.':'Joueur au banc.'));
+  }
+  function rowFor(id,isAct){
+    var p=S.catalog.get(id);
+    return h('tr',null,h('td',null,posBadge(p&&p.pos)),h('td',null,nameCell(p,id)),h('td',{class:'mute'},p?p.t:''),h('td',{class:'n ptsc',title:wdTitle(p)},p?inf.format(ptsOf(p)):'—'),
+      h('td',{class:'n'},p?p.gp:''),h('td',{class:'n'},p?fmt(p.g):''),h('td',{class:'n'},p?fmt(p.a):''),h('td',{class:'n'},ppg(p)),h('td',{class:'n'},salCell(p)),
+      h('td',{class:'n'},canE?[h('button',{class:'btn sm '+(isAct?'yel':'grn'),disabled:busy||(!isAct&&!!listCheck(A,id,tid)),title:isAct?'':listCheck(A,id,tid),onclick:function(){setAct(id,!isAct);}},isAct?'Au banc':'Activer'),' ',
+        !planMode?h('button',{class:'btn red sm',disabled:busy||(tid===me.tid&&dropsLeft(tid)<=0),title:(tid===me.tid&&dropsLeft(tid)<=0)?'Plus de libérations ('+S.cfg.maxDrops+' max par saison).':'',onclick:function(){
+          act(function(){var cnt=(tid===me.tid);if(cnt&&dropsLeft(tid)<=0)throw new Error('Plus de libérations ('+S.cfg.maxDrops+' max par saison).');
+            return db.doc('rosters/'+tid).set(pack(tid,st.ids.filter(function(i){return i!==id;}),st.act,false,undefined,cnt)).then(function(){return logTx('drop',tid,tname(tid)+' libère '+pname(id));});},'Joueur libéré.');
+        }},'Libérer'):null]:''));
+  }
+  function byPts(a,b){var pa=S.catalog.get(a),pb=S.catalog.get(b);return (pb?ptsOf(pb):0)-(pa?ptsOf(pa):0);}
+  function grp(label,arr,isAct){
+    if(!arr.length)return [];
+    return [h('tr',{class:'grp'},h('td',{colspan:3},label),h('td',{class:'n ptsc'},inf.format(sumPts(arr))),h('td',{colspan:3}),h('td'),h('td',{class:'n'},money(sumSal(arr))),h('td'))].concat(arr.slice().sort(byPts).map(function(i){return rowFor(i,isAct);}));
+  }
+  function ofG(arr,g){return arr.filter(function(i){return grpOf(S.catalog.get(i))===g;});}
+  var bench=st.ids.filter(function(i){return A.indexOf(i)<0;});
+  function head(){return h('thead',null,h('tr',null,h('th',null,'Pos'),h('th',null,'Joueur'),h('th',null,'LNH'),h('th',{class:'n ptsc'},ptsHead()),h('th',{class:'n'},'MJ'),h('th',{class:'n'},'B'),h('th',{class:'n'},'A'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Salaire'),h('th')));}
+  var picks=pkOwned(tid);
+  function pkCard(){
+    var rows=[2027,2028].map(function(y){
+      var mine=picks.filter(function(k){return k.indexOf('y'+y+'_')===0;});
+      return h('div',{style:'margin-bottom:8px'},h('strong',null,'Repêchage '+y+' ('+mine.length+')'),h('div',null,mine.length?mine.map(function(k){
+        var m=/_r(\d+)_(.+)$/.exec(k);return h('span',{class:'pk'+(m[2]!==tid?' acq':''),title:pkLabel(k,true)},'R'+m[1]+(m[2]!==tid?' ('+onm(m[2])+')':''));
+      }):h('span',{class:'mute'},'Aucun choix')));
+    });
+    return h('div',{class:'card'},h('h2',null,'Choix de repêchage'),rows,h('p',{class:'mute',style:'font-size:12px;margin:0'},'Les choix reçus en échange sont surlignés. Ils s\'échangent dans l\'onglet Transactions.'));
+  }
+  return h('div',null,noTeamBanner(),
+    h('div',{class:'card',style:'border-top:5px solid '+tcol(tid)},h('h2',null,dot(tid),t.name),
+      h('div',{class:'row',style:'justify-content:space-between'},
+        h('div',{class:'kpis'},
+          h('div',null,h('b',null,r1(st.pts)),h('span',null,'FPts')),
+          h('div',null,h('b',null,money(st.sal)),h('span',null,'Salaire actif')),
+          h('div',null,h('b',{class:capOf(tid)-st.sal<0?'bad':''},money(capOf(tid)-st.sal)),h('span',null,'Marge')),h('div',null,h('b',null,money(capOf(tid))+((S.ov.cap&&S.ov.cap[tid]!=null)?' ✎':'')),h('span',null,'Plafond')),
+          h('div',null,h('b',null,st.na+'/15'),h('span',null,'Actifs')),
+          h('div',null,h('b',null,st.n-st.na),h('span',null,'Banc')),
+          h('div',null,h('b',null,Math.max(0,claimsLeft(tid))+'/'+S.cfg.maxClaims),h('span',null,'Réclamations (sem.)')),h('div',null,h('b',null,Math.max(0,dropsLeft(tid))+'/'+S.cfg.maxDrops),h('span',null,'Libérations (saison)'))),
+        h('label',{style:'font-size:12px;color:var(--mute)'},'Voir une équipe ',sel)),
+      bar(st.sal,capOf(tid)),
+      h('div',{class:'mute'},'Gérant : '+(t.manager||(t.ownerId?'—':'équipe non réclamée')))),
+    h('div',{class:'card'},h('h2',null,planMode?'Alignement prévu — '+wkLabel(wsel):'Alignement actif'),
+      h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;color:var(--mute)'},'Semaine ',wsl),h('label',{style:'font-size:12px;color:var(--mute)'},'Période ',perSel()),
+        planMode?h('span',{class:'mute'},'Cet alignement s\'appliquera au début de la semaine (et aux suivantes sans plan). Actifs : '+A.length+'/15 · '+money(salA)+' / '+money(capOf(tid))):h('span',{class:'mute'},'Modifications immédiates. Choisis une semaine à venir pour préparer ton alignement d\'avance.')),
+      A.length?h('div',{class:'scroll'},h('table',null,head(),
+        h('tbody',null,grp('Attaquants ('+cnt.F+'/'+LIM.F+')',ofG(A,'F'),true),grp('Défenseurs ('+cnt.D+'/'+LIM.D+')',ofG(A,'D'),true),grp('Gardien ('+cnt.G+'/'+LIM.G+')',ofG(A,'G'),true)))):h('div',{class:'empty'},'Aucun joueur actif.'),
+      h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Seuls les points des joueurs actifs comptent. Le salaire du banc ne compte pas dans le plafond de '+money(capOf(tid))+'.')),
+    h('div',{class:'card'},h('h2',null,'Banc'),
+      bench.length?h('div',{class:'scroll'},h('table',null,head(),h('tbody',null,bench.sort(byPts).map(function(i){return rowFor(i,false);})))):h('div',{class:'empty'},'Banc vide.')),
+    pkCard());
+}
+function filteredPlayers(){
+  var q=slug(ui.q).replace(/-/g,''),arr=[];
+  S.catalog.forEach(function(p){
+    if(ui.pos&&p.pos!==ui.pos)return;
+    if(ui.nhl&&p.t!==ui.nhl)return;
+    if(ui.inj==='sain'&&p.st)return;
+    if(ui.inj==='bless'&&!(p.st&&p.st!=='MIN'))return;
+    if(ui.inj==='min'&&p.st!=='MIN')return;
+    var own=OWN.has(p.id);
+    if(ui.status==='libres'&&own)return;
+    if(ui.status==='pris'&&!own)return;
+    if(q&&slug(p.n).replace(/-/g,'').indexOf(q)<0)return;
+    arr.push(p);
+  });
+  var k=ui.sort,dir=ui.sd==='asc'?-1:1;
+  function pv(p){if(k==='gp')return p.gp||0;if(k==='g')return p.g||0;if(k==='a')return p.a||0;if(k==='ppg')return p.gp?p.pts/p.gp:0;if(k==='sal')return p.s;if(k==='sal-asc')return -p.s;return ptsOf(p);}
+  arr.sort(function(a,b){
+    if(k==='nom')return dir*-1*a.n.localeCompare(b.n,'fr');
+    return dir*(pv(b)-pv(a))||(b.pts-a.pts);
+  });
+  return arr;
+}
+function sth(label,key,cls){
+  var on=ui.sort===key,arrow=on?(ui.sd==='asc'?' ▲':' ▼'):'';
+  return h('th',{class:cls+' srt',title:'Cliquer pour trier (croissant / décroissant)',onclick:function(){if(ui.sort===key)ui.sd=ui.sd==='asc'?'desc':'asc';else{ui.sort=key;ui.sd='desc';}ui.limit=100;render();}},label+arrow);
+}
+function playersBody(host){
+  host.textContent='';
+  var arr=filteredPlayers(),shown=arr.slice(0,ui.limit);
+  var mine=S.teams.has(me.tid)&&me.canWrite;
+  if(!S.catalog.size){host.append(h('div',{class:'empty'},'La liste des joueurs n\'est pas chargée.'));return;}
+  var tb=shown.map(function(p){
+    var own=OWN.get(p.id),why=mine&&!own?addCheck(me.tid,p.id):'';
+    var btn='';
+    if(!own&&mine)btn=h('button',{class:'btn sm grn',disabled:busy||!!why||!rosterOpen(),title:!rosterOpen()?'Les ajouts sont fermés.':why,onclick:function(){
+      act(function(){var st=teamStat(me.tid);var e=addCheck(me.tid,p.id);if(e)throw new Error(e);return db.doc('rosters/'+me.tid).set(pack(me.tid,st.ids.concat([p.id]),st.act,true)).then(function(){return logTx('add',me.tid,tname(me.tid)+' ajoute '+p.n+' (au banc)');});},p.n+' ajouté au banc.');
+    }},'Ajouter');
+    return h('tr',null,h('td',null,posBadge(p.pos)),h('td',null,nameCell(p,p.id)),h('td',{class:'mute'},p.t),h('td',{class:'n ptsc',title:wdTitle(p)},inf.format(ptsOf(p))),h('td',{class:'n'},p.gp),h('td',{class:'n'},fmt(p.g)),h('td',{class:'n'},fmt(p.a)),h('td',{class:'n'},ppg(p)),h('td',{class:'n'},salCell(p)),
+      h('td',null,own?h('span',{class:own===me.tid?'ok':'mute'},dot(own),tname(own)):h('span',{class:'ok'},'Libre')),h('td',null,btn));
+  });
+  host.append(h('div',{class:'mute',style:'margin-bottom:6px;font-size:13px'},arr.length+' joueur(s)'),
+    h('div',{class:'scroll'},h('table',null,
+      h('thead',null,h('tr',null,h('th',null,'Pos'),h('th',null,'Joueur'),h('th',null,'LNH'),sth(ptsHead(),'pts','n ptsc'),sth('MJ','gp','n'),sth('B','g','n'),sth('A','a','n'),sth('Pts/MJ','ppg','n'),h('th',{class:'n'},'Salaire'),h('th',null,'Pool'),h('th'))),
+      h('tbody',null,tb))),
+    arr.length>shown.length?h('p',null,h('button',{class:'btn sec',onclick:function(){ui.limit+=100;playersBody(host);}},'Afficher plus')):null);
+}
+function vPlayers(){
+  var poss={},nhls={};
+  S.catalog.forEach(function(p){if(p.pos)poss[p.pos]=1;if(p.t)nhls[p.t]=1;});
+  var host=h('div');
+  function opt(v,l,cur){return h('option',{value:v,selected:v===cur},l);}
+  var search=h('input',{type:'search',placeholder:'Nom du joueur…',value:ui.q,'data-live':'1',oninput:function(e){ui.q=e.target.value;ui.limit=100;playersBody(host);}});
+  function sel(label,key,opts){
+    return h('label',null,label,h('select',{onchange:function(e){ui[key]=e.target.value;if(key==='sort')ui.sd='desc';ui.limit=100;render();}},opts));
+  }
+  playersBody(host);
+  return h('div',null,noTeamBanner(),
+    h('div',{class:'card'},h('h2',null,'Joueurs de la LNH'),
+      !S.cfg.rosterOpen?h('div',{class:'banner'},'Les ajouts et libérations sont fermés par le commissaire.'):null,
+      h('div',{class:'row',style:'margin-bottom:12px'},
+        h('label',null,'Recherche',search),
+        sel('Pool','status',[opt('libres','Libres',ui.status),opt('pris','Pris',ui.status),opt('tous','Tous',ui.status)]),
+        sel('Position','pos',[opt('','Toutes',ui.pos)].concat(Object.keys(poss).sort().map(function(p){return opt(p,p,ui.pos);}))),
+        sel('Équipe LNH','nhl',[opt('','Toutes',ui.nhl)].concat(Object.keys(nhls).sort().map(function(p){return opt(p,p,ui.nhl);}))),
+        sel('Statut','inj',[opt('','Tous',ui.inj),opt('sain','En santé',ui.inj),opt('bless','Blessés',ui.inj),opt('min','Mineures',ui.inj)]),
+        sel('Période','per',[opt('all','Saison',ui.per),opt('7','7 derniers jours',ui.per),opt('14','14 derniers jours',ui.per),opt('30','30 derniers jours',ui.per)]),
+        sel('Trier par','sort',[opt('pts','Points',ui.sort),opt('ppg','Points par match',ui.sort),opt('g','Buts',ui.sort),opt('a','Passes',ui.sort),opt('sal','Salaire ↓',ui.sort),opt('sal-asc','Salaire ↑',ui.sort),opt('nom','Nom',ui.sort)])),
+      host));
+}
+function tradeLine(ids,pk){var a=ids.map(function(id){var p=S.catalog.get(id);return pname(id)+(p?' ('+money(p.s)+', '+p.pts+' pts)':'');}).concat((pk||[]).map(function(k){return (LANG==='en'?'pick ':'choix ')+pkLabel(k,true);}));return a.join(' · ')||'—';}
+var STATUS={pending:'En attente de réponse',review:'En attente du commissaire',done:'Conclu',declined:'Refusé',cancelled:'Annulé',rejected:'Rejeté par le commissaire'};
+function vTrades(){
+  var mineOk=S.teams.has(me.tid)&&me.canWrite;
+  var others=[];S.teams.forEach(function(t,id){if(id!==me.tid)others.push(id);});
+  if(!ui.to||!S.teams.has(ui.to)||ui.to===me.tid)ui.to=others[0]||'';
+  var form=null;
+  if(mineOk&&others.length){
+    var mine=teamStat(me.tid),their=teamStat(ui.to);
+    var give=Array.from(ui.give).filter(function(i){return mine.ids.indexOf(i)>=0;}),get=Array.from(ui.get).filter(function(i){return their.ids.indexOf(i)>=0;});
+    var gpk=Array.from(ui.givePk).filter(function(k){return S.picks.o[k]===me.tid;}),tpk=Array.from(ui.getPk).filter(function(k){return S.picks.o[k]===ui.to;});
+    var okSides=(give.length+gpk.length)>0&&(get.length+tpk.length)>0;
+    var chk=okSides?checkTrade(me.tid,ui.to,give,get,gpk,tpk):null;
+    var errs=chk?chk.errs.slice():[];
+    if(!S.cfg.tradesOpen)errs.unshift('Les échanges sont fermés par le commissaire.');
+    function picks(ids,set){
+      if(!ids.length)return h('div',{class:'empty'},'Aucun joueur.');
+      return ids.slice().sort(function(a,b){return (S.catalog.get(b)?S.catalog.get(b).pts:0)-(S.catalog.get(a)?S.catalog.get(a).pts:0);}).map(function(id){
+        var p=S.catalog.get(id);
+        return h('label',{class:'pick'},h('input',{type:'checkbox',checked:set.has(id),onchange:function(e){if(e.target.checked)set.add(id);else set.delete(id);render();}}),
+          h('span',{class:'g'},p?p.n:pname(id),stBadge(p),h('span',{class:'mute'},p?' · '+p.pos+' · '+p.t:'')),
+          h('span',{class:'mute'},p?money(p.s)+' · '+p.pts+' pts':''));
+      });
+    }
+    function pkPicks(owner,set){
+      var ks=pkOwned(owner);
+      if(!ks.length)return null;
+      return h('div',{style:'margin-top:8px'},h('h3',null,'Choix de repêchage'),ks.map(function(k){
+        return h('label',{class:'pick'},h('input',{type:'checkbox',checked:set.has(k),onchange:function(e){if(e.target.checked)set.add(k);else set.delete(k);render();}}),h('span',{class:'g'},pkLabel(k)));
+      }));
+    }
+    var note=h('input',{type:'text',placeholder:'Message (optionnel)',maxlength:140,value:ui.note,style:'width:100%',oninput:function(e){ui.note=e.target.value;}});
+    form=h('div',{class:'card'},h('h2',null,'Proposer un échange'),
+      deadlinePassed()?h('div',{class:'banner'},'La date limite des échanges est passée.'):h('div',{class:'mute',style:'margin-bottom:8px;font-size:13px'},'Date limite des échanges : '+new Date(S.cfg.deadline).toLocaleString(loc(),{dateStyle:'long',timeStyle:'short'})),
+      h('div',{class:'row',style:'margin-bottom:10px'},h('label',null,'Avec l\'équipe',
+        h('select',{onchange:function(e){ui.to=e.target.value;ui.get=new Set();ui.getPk=new Set();render();}},others.map(function(id){return h('option',{value:id,selected:id===ui.to},tname(id));})))),
+      h('div',{class:'grid2'},
+        h('div',null,h('h3',null,'Tu donnes'),picks(mine.ids,ui.give),pkPicks(me.tid,ui.givePk)),
+        h('div',null,h('h3',null,'Tu reçois'),picks(their.ids,ui.get),pkPicks(ui.to,ui.getPk))),
+      chk?h('div',{style:'margin-top:12px'},
+        h('div',null,'Ton salaire actif après : ',h('strong',{class:chk.a.sal>capOf(me.tid)+1e-6?'bad':''},money(chk.a.sal)),' · ',chk.a.n,' joueurs'),
+        h('div',null,tname(ui.to)+' (salaire actif) après : ',h('strong',null,money(chk.b.sal)),' · ',chk.b.n,' joueurs'),
+        h('div',{class:'mute',style:'font-size:12px'},'Les joueurs reçus arrivent au banc.')):
+        h('p',{class:'mute'},'Choisis au moins un joueur ou un choix de chaque côté.'),
+      errs.map(function(e){return h('div',{class:'bad'},'• '+e);}),
+      h('div',{class:'row',style:'margin-top:10px'},note,
+        h('button',{class:'btn',disabled:busy||!chk||errs.length>0,onclick:function(){
+          act(function(){
+            var id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+            return db.doc('trades/'+id).set({from:me.tid,to:ui.to,give:give,get:get,gpk:gpk,tpk:tpk,note:ui.note.trim(),status:'pending',created:new Date().toISOString()})
+              .then(function(){ui.give=new Set();ui.get=new Set();ui.givePk=new Set();ui.getPk=new Set();ui.note='';});
+          },'Proposition envoyée.');
+        }},'Envoyer la proposition')));
+  }
+  var trs=S.trades.slice();
+  function card(t){
+    var c=(t.status==='pending'||t.status==='review')?checkTrade(t.from,t.to,t.give,t.get,t.gpk,t.tpk):{errs:[]};
+    var btns=[];
+    if(t.status==='pending'&&t.to===me.tid&&me.canWrite){
+      btns.push(h('button',{class:'btn sm',disabled:busy||c.errs.length>0||!S.cfg.tradesOpen,onclick:function(){
+        act(function(){
+          if(S.cfg.requireApproval)return setTrade(t,'review');
+          return applyTrade(t).then(function(){return setTrade(t,'done');});
+        },S.cfg.requireApproval?'Accepté — en attente du commissaire.':'Échange conclu !');
+      }},'Accepter'));
+      btns.push(h('button',{class:'btn sec sm',disabled:busy,onclick:function(){act(function(){return setTrade(t,'declined');},'Échange refusé.');}},'Refuser'));
+    }
+    if((t.status==='pending'||t.status==='review')&&t.from===me.tid&&me.canWrite)
+      btns.push(h('button',{class:'btn sec sm',disabled:busy,onclick:function(){act(function(){return setTrade(t,'cancelled');},'Proposition annulée.');}},'Annuler'));
+    if(t.status==='review'&&me.admin){
+      btns.push(h('button',{class:'btn sm',disabled:busy||c.errs.length>0,onclick:function(){act(function(){return applyTrade(t).then(function(){return setTrade(t,'done');});},'Échange approuvé et conclu.');}},'Approuver'));
+      btns.push(h('button',{class:'btn red sm',disabled:busy,onclick:function(){act(function(){return setTrade(t,'rejected');},'Échange rejeté.');}},'Rejeter'));
+    }
+    return h('div',{class:'trade'},
+      h('div',{class:'row',style:'justify-content:space-between;margin-bottom:4px'},
+        h('strong',null,dot(t.from),tname(t.from)+' ⇄ ',dot(t.to),tname(t.to)),h('span',{class:'tag'},STATUS[t.status]||t.status)),
+      h('div',null,h('span',{class:'mute'},tname(t.from)+' donne : '),tradeLine(t.give,t.gpk)),
+      h('div',null,h('span',{class:'mute'},tname(t.to)+' donne : '),tradeLine(t.get,t.tpk)),
+      t.note?h('div',{class:'mute'},'« '+t.note+' »'):null,
+      c.errs.length?h('div',{class:'bad',style:'font-size:13px'},'⚠ '+c.errs[0]):null,
+      h('div',{class:'mute',style:'font-size:12px'},new Date(t.created).toLocaleString(loc())),
+      btns.length?h('div',{class:'row',style:'margin-top:8px'},btns):null);
+  }
+  var active=trs.filter(function(t){return t.status==='pending'||t.status==='review';});
+  var hist=trs.filter(function(t){return !(t.status==='pending'||t.status==='review');}).slice(0,30);
+  return h('div',null,noTeamBanner(),form,
+    h('div',{class:'card'},h('h2',null,'Échanges en cours'),active.length?active.map(card):h('div',{class:'empty'},'Aucun échange en cours.')),
+    h('div',{class:'card'},h('h2',null,'Journal des transactions'),S.log.length?S.log.map(function(e){return h('div',{class:'logrow'},h('time',null,new Date(e.at).toLocaleString(loc(),{dateStyle:'short',timeStyle:'short'})),h('span',null,e.text));}):h('div',{class:'empty'},'Aucune transaction.')),
+    h('div',{class:'card'},h('h2',null,'Propositions refusées ou annulées'),hist.length?hist.map(card):h('div',{class:'empty'},'Aucune.')));
+}
+function statusCard(){
+  var ids=[];S.teams.forEach(function(_,id){ids.push(id);});
+  ids.sort(function(a,b){return tname(a).localeCompare(tname(b));});
+  var rows=ids.map(function(id){
+    var used=h('input',{type:'number',min:0,step:1,value:rxd(id).dr||0,style:'width:70px'});
+    return h('tr',id===me.tid?{class:'me'}:null,h('td',null,dot(id),h('strong',null,tname(id))),
+      h('td',{class:'n'},Math.max(0,claimsLeft(id))+'/'+S.cfg.maxClaims),
+      h('td',{class:'n'+(dropsLeft(id)<=0?' bad':'')},Math.max(0,dropsLeft(id))+'/'+S.cfg.maxDrops),
+      me.admin?h('td',null,used,' ',h('button',{class:'btn sec sm',disabled:busy||!S.rx.has(id),onclick:function(){
+        var n=parseInt(used.value,10);if(!(n>=0&&n<=50)){toast('Valeur invalide.',true);return;}
+        act(function(){return db.doc('rosters/'+id).set(Object.assign({},S.rx.get(id),{dr:n}));},'Libérations enregistrées.');}},'Enregistrer')):null);
+  });
+  return h('div',{class:'card'},h('h2',null,'Réclamations et libérations restantes'),
+    ids.length?h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,h('th',null,'Équipe'),h('th',{class:'n'},'Réclamations (sem.)'),h('th',{class:'n'},'Libérations (saison)'),me.admin?h('th',null,'Libérations utilisées'):null)),h('tbody',null,rows))):h('div',{class:'empty'},'Aucune équipe.'),
+    h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Chaque équipe peut libérer '+S.cfg.maxDrops+' joueurs par saison et réclamer '+S.cfg.maxClaims+' joueurs par semaine.'));
+}
+function vAdmin(){
+  if(!me.admin)return h('div',null,logoCard(),statusCard());
+  var f={};
+  function num(k,label,v,step){return h('label',null,label,f[k]=h('input',{type:'number',value:v,step:step||1,min:0,style:'width:120px'}));}
+  function chk(k,label,v){return h('label',{class:'chk'},f[k]=h('input',{type:'checkbox',checked:v}),label);}
+  var cfgCard=h('div',{class:'card'},h('h2',null,'Paramètres du pool'),
+    h('div',{class:'row'},
+      h('label',null,'Nom du pool',f.name=h('input',{type:'text',value:S.cfg.name,maxlength:50})),
+      num('cap','Plafond salarial actif par défaut (M$)',S.cfg.cap,0.1),num('maxPlayers','Joueurs par équipe',S.cfg.maxPlayers),num('maxTeams','Nombre d\'équipes',S.cfg.maxTeams),num('maxDrops','Libérations max par équipe (saison)',S.cfg.maxDrops)),
+    h('div',{class:'row',style:'margin-top:10px'},
+      chk('rosterOpen','Ajouts / libérations ouverts',S.cfg.rosterOpen),
+      chk('tradesOpen','Échanges ouverts',S.cfg.tradesOpen),
+      chk('requireApproval','Échanges approuvés par le commissaire',S.cfg.requireApproval),
+      h('button',{class:'btn',disabled:busy,onclick:function(){
+        act(function(){
+          var c=Object.assign({},S.cfg,{name:f.name.value.trim()||DEF.name,cap:parseFloat(f.cap.value)||DEF.cap,maxPlayers:parseInt(f.maxPlayers.value,10)||DEF.maxPlayers,maxTeams:parseInt(f.maxTeams.value,10)||DEF.maxTeams,maxDrops:(function(v){return isNaN(v)?DEF.maxDrops:v;})(parseInt(f.maxDrops.value,10)),
+            rosterOpen:f.rosterOpen.checked,tradesOpen:f.tradesOpen.checked,requireApproval:f.requireApproval.checked});
+          return db.doc('config/main').set(c);
+        },'Paramètres enregistrés.');
+      }},'Enregistrer')));
+  var src=h('div',{class:'card'},h('h2',null,'Source des données'),
+    h('p',null,'La liste des joueurs, les points (Hockey-Reference) et les salaires (cap hit de la LNH, Puckboss) sont mis à jour automatiquement chaque matin. Rien à faire ici.'),
+    h('p',{class:'mute'},S.catalog.size+' joueurs · dernière mise à jour : '+(S.meta.updated?new Date(S.meta.updated).toLocaleString(loc()):'—')),
+    h('p',{class:'mute'},'Un « ~ » à côté d\'un salaire signifie qu\'il est estimé (0,85 M$), faute de contrat trouvé.'));
+  var asHost=h('div');
+  function assignBody(){
+    asHost.textContent='';
+    var q=slug(ui.assignQ).replace(/-/g,'');
+    if(q.length<2){asHost.append(h('div',{class:'mute'},'Tape au moins 2 lettres.'));return;}
+    var res=[];S.catalog.forEach(function(p){if(!OWN.has(p.id)&&slug(p.n).replace(/-/g,'').indexOf(q)>=0)res.push(p);});
+    res=res.slice(0,8);
+    if(!res.length){asHost.append(h('div',{class:'mute'},'Aucun joueur libre trouvé.'));return;}
+    res.forEach(function(p){
+      var tid=ui.assignTeam||teamIds()[0],why=tid?addCheck(tid,p.id):'Aucune équipe.';
+      asHost.append(h('div',{class:'pick'},h('span',{class:'g'},p.n+' · '+p.pos+' · '+p.t),h('span',{class:'mute'},money(p.s)+' · '+p.pts+' pts'),
+        h('button',{class:'btn sm',disabled:busy||!!why,title:why,onclick:function(){
+          act(function(){var st=teamStat(tid);return db.doc('rosters/'+tid).set(pack(tid,st.ids.concat([p.id]),st.act));},p.n+' attribué à '+tname(tid)+' (banc).');
+        }},'Attribuer')));
+    });
+  }
+  function teamIds(){var a=[];S.teams.forEach(function(_,id){a.push(id);});return a;}
+  assignBody();
+  var assign=h('div',{class:'card'},h('h2',null,'Attribuer un joueur à une équipe'),
+    h('div',{class:'row',style:'margin-bottom:8px'},
+      h('label',null,'Équipe',h('select',{onchange:function(e){ui.assignTeam=e.target.value;assignBody();}},teamIds().map(function(id){return h('option',{value:id,selected:id===ui.assignTeam},tname(id));}))),
+      h('label',null,'Joueur',h('input',{type:'search',value:ui.assignQ,'data-live':'1',oninput:function(e){ui.assignQ=e.target.value;assignBody();}}))),
+    asHost);
+  var teamRows=teamIds().map(function(id){
+    var nm=h('input',{type:'text',value:tname(id),maxlength:40});
+    var key='del-'+id;
+    return h('div',{class:'row',style:'margin-bottom:6px'},nm,
+      h('button',{class:'btn sec sm',disabled:busy,onclick:function(){var v=nm.value.trim();if(!v)return;act(function(){return db.doc('teams/'+id).update({name:v});},'Équipe renommée.');}},'Renommer'),
+      h('button',{class:'btn red sm',disabled:busy,onclick:function(){
+        if(armed!==key){armed=key;render();return;}
+        act(function(){return db.doc('teams/'+id).delete().then(function(){return db.doc('rosters/'+id).delete();});},'Équipe supprimée.');
+      }},armed===key?'Confirmer la suppression':'Supprimer'));
+  });
+
+  function numVal(inp){var v=parseFloat(String(inp.value).replace(',','.'));return isFinite(v)&&v>=0&&v<=1000?Math.round(v*1000)/1000:null;}
+  var capRows=teamIds().map(function(id){
+    var ci=h('input',{type:'number',step:0.1,min:0,value:capOf(id),style:'width:100px'});
+    var co=h('input',{type:'color',value:tcol(id)});
+    var hasCap=S.ov.cap&&S.ov.cap[id]!=null,hasCol=S.ov.col&&S.ov.col[id];
+    return h('div',{class:'row',style:'margin-bottom:6px;align-items:center'},
+      h('span',{style:'min-width:150px'},dot(id),h('strong',null,tname(id))),
+      h('label',null,'Plafond',ci),
+      h('button',{class:'btn sm',disabled:busy,onclick:function(){var v=numVal(ci);if(v==null){toast('Valeur invalide.',true);return;}
+        act(function(){var n=ovCopy();n.cap[id]=v;return saveOv(n).then(function(){return logTx('admin',id,tname(id)+' : plafond salarial ajusté à '+v+' M$');});},'Plafond enregistré.');}},'Enregistrer'),
+      hasCap?h('button',{class:'btn sec sm',disabled:busy,onclick:function(){act(function(){var n=ovCopy();delete n.cap[id];return saveOv(n).then(function(){return logTx('admin',id,tname(id)+' : plafond salarial rétabli');});},'Plafond rétabli.');}},'Rétablir'):null,
+      h('span',{class:'mute'},'Défaut : '+money(S.cfg.cap)),
+      h('label',null,'Couleur',co),
+      h('button',{class:'btn sec sm',disabled:busy,onclick:function(){act(function(){var n=ovCopy();n.col[id]=co.value;return saveOv(n);},'Couleur enregistrée.');}},'Enregistrer'),
+      hasCol?h('button',{class:'btn sec sm',disabled:busy,onclick:function(){act(function(){var n=ovCopy();delete n.col[id];return saveOv(n);},'Couleur enregistrée.');}},'Rétablir'):null);
+  });
+  var ovHost=h('div');
+  function ovBody(){
+    ovHost.textContent='';
+    var q=slug(ui.ovQ).replace(/-/g,''),res=[];
+    if(q.length>=2){S.catalog.forEach(function(p){if(slug(p.n).replace(/-/g,'').indexOf(q)>=0)res.push(p);});res=res.sort(function(a,b){return b.pts-a.pts;}).slice(0,8);
+      if(!res.length)ovHost.append(h('div',{class:'mute'},'Aucun joueur trouvé.'));}
+    else ovHost.append(h('div',{class:'mute'},'Tape au moins 2 lettres.'));
+    function line(p){
+      var inp=h('input',{type:'number',step:0.05,min:0,value:p.s,style:'width:100px'});
+      return h('div',{class:'row',style:'margin-bottom:6px;align-items:center'},
+        h('span',{style:'min-width:210px'},p.n+' · '+p.pos+' · '+p.t,OWN.has(p.id)?h('span',{class:'mute'},' · '+tname(OWN.get(p.id))):null),
+        h('span',{class:'mute'},'Défaut : '+money(p.s0!=null?p.s0:p.s)),inp,
+        h('button',{class:'btn sm',disabled:busy,onclick:function(){var v=numVal(inp);if(v==null){toast('Valeur invalide.',true);return;}
+          act(function(){var n=ovCopy();n.sal[p.id]=v;return saveOv(n).then(function(){return logTx('admin',OWN.get(p.id)||'',('Salaire de '+p.n+' ajusté à '+v+' M$'));});},'Salaire enregistré.');}},'Enregistrer'),
+        p.ovs?h('button',{class:'btn sec sm',disabled:busy,onclick:function(){act(function(){var n=ovCopy();delete n.sal[p.id];return saveOv(n).then(function(){return logTx('admin',OWN.get(p.id)||'','Salaire de '+p.n+' rétabli');});},'Salaire rétabli.');}},'Rétablir'):null);
+    }
+    res.forEach(function(p){ovHost.append(line(p));});
+    var adj=[];S.catalog.forEach(function(p){if(p.ovs)adj.push(p);});
+    ovHost.append(h('h3',null,'Salaires ajustés'));
+    if(!adj.length)ovHost.append(h('div',{class:'mute'},'Aucun salaire ajusté.'));
+    adj.sort(function(a,b){return a.n.localeCompare(b.n);}).forEach(function(p){ovHost.append(line(p));});
+  }
+  ovBody();
+  var ovCard=h('div',{class:'card'},h('h2',null,'Ajustements du commissaire (jusqu\'à la fin de la saison)'),
+    h('p',{class:'mute',style:'font-size:13px'},'Le plafond et les salaires ajustés s\'appliquent au classement, aux alignements et aux échanges jusqu\'à ce que tu les rétablisses.'),
+    h('h3',null,'Plafond et couleur par équipe'),capRows,
+    h('h3',null,'Salaire d\'un joueur'),
+    h('div',{class:'row',style:'margin-bottom:8px'},h('label',null,'Joueur (au moins 2 lettres)',h('input',{type:'search',value:ui.ovQ,'data-live':'1',oninput:function(e){ui.ovQ=e.target.value;ovBody();}}))),
+    ovHost);
+  var teamsCard=h('div',{class:'card'},h('h2',null,'Équipes'),teamRows.length?teamRows:h('div',{class:'empty'},'Aucune équipe.'));
+  var imp=h('div',{class:'card'},h('h2',null,'Importer les équipes de Fantrax'),
+    h('p',null,'Crée les équipes de la ligue (alignements, actifs/banc, salaires Fantrax, points au classement du jour de l\'import) et les choix de repêchage 2027 et 2028. Les équipes déjà importées sont écrasées ; les gérants qui ont réclamé leur équipe sont conservés.'),
+    h('p',{class:'mute'},S.teams.size+' équipe(s) actuellement.'),
+    h('button',{class:'btn',disabled:busy,onclick:function(){
+      if(S.teams.size&&armed!=='imp'){armed='imp';render();return;}
+      act(function(){
+        return fetch('teams_import.json',{cache:'no-cache'}).then(function(r){return r.json();}).then(function(d){
+          var chain=Promise.resolve(),keep={};
+          d.teams.forEach(function(t){keep[t.tid]=1;});
+          S.teams.forEach(function(t,id){if(t.imported&&!keep[id])chain=chain.then(function(){return db.doc('teams/'+id).delete().then(function(){return db.doc('rosters/'+id).delete();});});});
+          d.teams.forEach(function(t){
+            chain=chain.then(function(){
+              var ids=t.p.map(function(x){return x.id;}),a=t.p.filter(function(x){return x.a;}).map(function(x){return x.id;}),p0={};
+              t.p.forEach(function(x){p0[x.id]=x.p0;});
+              var prev=S.teams.get(t.tid)||{};
+              return db.doc('teams/'+t.tid).set({name:t.name,manager:prev.manager||'',ownerId:prev.ownerId||null,imported:d.at,created:new Date().toISOString()})
+                .then(function(){return db.doc('rosters/'+t.tid).set({ids:ids,act:a,bank:t.fp,p0:p0,cw:'',cn:0,wk:'',plan:{}});});
+            });
+          });
+          chain=chain.then(function(){return db.doc('picks/main').set({o:d.picks,n:d.names});});
+          return chain;
+        });
+      },'Équipes importées.');
+    }},armed==='imp'?'Confirmer l\'écrasement':'Importer les équipes'));
+  return h('div',null,logoCard(),statusCard(),cfgCard,ovCard,imp,src,assign,teamsCard);
+}
+
+/* ---------- affichage ---------- */
+function go(tab){ui.tab=tab;if(location.hash!=='#'+tab)location.hash=tab;render();window.scrollTo(0,0);}
+function render(){
+  var a=document.activeElement;
+  if(a&&a.closest&&a.closest('#view')&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type!=='checkbox'))){deferred=true;return;}
+  deferred=false;
+  derive();
+  document.getElementById('hTitle').textContent=S.cfg.name;
+  document.title=S.cfg.name;
+  var incoming=S.trades.filter(function(t){return t.status==='pending'&&t.to===me.tid;}).length+(me.admin?S.trades.filter(function(t){return t.status==='review';}).length:0);
+  var ss=document.getElementById('season');ss.textContent='';
+  var cur=(S.meta.season||'2026-27');
+  ss.append(h('option',{value:'cur'},cur+(LANG==='en'?' (current)':' (actuelle)')));
+  if(HIST)HIST.seasons.forEach(function(x){ss.append(h('option',{value:String(x.y)},slabel(x.y)));});
+  ss.value=ui.season;ss.style.display=HIST?'':'none';
+  var nav=document.getElementById('nav');nav.textContent='';nav.style.display=ui.season==='cur'?'':'none';
+  TABS.forEach(function(t){
+    nav.append(h('button',{'aria-current':ui.tab===t[0],onclick:function(){go(t[0]);}},t[1],t[0]==='echanges'&&incoming?h('span',{class:'badge'},incoming):null));
+  });
+  var my=S.teams.get(me.tid);
+  var lb=document.getElementById('lang');lb.textContent=LANG==='en'?'FR':'EN';lb.title=LANG==='en'?'Passer en français':'Switch to English';document.documentElement.lang=loc();
+  document.getElementById('hSub').textContent=(my?my.name+' · ':'')+(LANG==='en'?S.teams.size+'/'+S.cfg.maxTeams+' teams · default cap '+money(S.cfg.cap)+(S.meta.updated?' · points as of '+new Date(S.meta.updated).toLocaleDateString(loc()):''):S.teams.size+'/'+S.cfg.maxTeams+' équipes · plafond '+money(S.cfg.cap)+(S.meta.updated?' · points du '+new Date(S.meta.updated).toLocaleDateString(loc()):''));
+  var v=document.getElementById('view');v.textContent='';
+  if(loadErr){v.append(h('div',{class:'banner'},loadErr));}
+  if(!me.canWrite)v.append(h('div',{class:'banner'},window.POOL_AUTH&&window.POOL_AUTH.signedIn?'Tu as un accès en lecture seule.':'Mode lecture : connecte-toi avec Google (bouton en haut) pour participer.'));
+  if(me.admin&&DUPS.length)v.append(h('div',{class:'banner'},'⚠ Joueur(s) présent(s) dans deux équipes : '+DUPS.map(pname).join(', ')+'. Libère-les dans une des deux équipes (onglet Alignement).'));
+  if(ui.season!=='cur'&&HIST){v.append(vSeason(+ui.season));return;}
+  var fn={classement:vStand,equipes:vTeam,joueurs:vPlayers,echanges:vTrades,repechage:vDraft,commissaire:vAdmin}[ui.tab]||vStand;
+  v.append(fn());
+  rollover();
+}
+var rq=0;function sched(){cancelAnimationFrame(rq);rq=requestAnimationFrame(render);}
+document.addEventListener('pointerdown',function(){pointerDown=true;});
+document.addEventListener('pointerup',function(){pointerDown=false;});
+document.addEventListener('focusout',function(){if(deferred)setTimeout(function(){if(deferred&&!pointerDown)render();},350);});
+document.getElementById('season').addEventListener('change',function(){ui.season=this.value;render();window.scrollTo(0,0);});
+document.getElementById('lang').addEventListener('click',function(){LANG=LANG==='en'?'fr':'en';try{localStorage.setItem('poolLang',LANG);}catch(e){}TC={};render();});
+window.addEventListener('hashchange',function(){var t=location.hash.slice(1);if(TABS.some(function(x){return x[0]===t;})&&t!==ui.tab){ui.tab=t;render();}});
+
+/* ---------- démarrage ---------- */
+function loadCatalog(){
+  loadHist();
+  fetch('players.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){
+    var m=new Map();S.hist=d.hist||{};S.upd=String(d.updated||'').slice(0,10);
+    var dates=Object.keys(S.hist).sort();
+    function dminus(n){var t=new Date(S.upd+'T12:00:00Z');t.setUTCDate(t.getUTCDate()-n);return t.toISOString().slice(0,10);}
+    (d.players||[]).forEach(function(p,i){
+      m.set(p.id,p);
+      [7,14,30].forEach(function(n){
+        p['w'+n]=null;p['wd'+n]=null;if(!S.upd||!dates.length)return;
+        var tg=dminus(n),use=null;dates.forEach(function(x){if(x<=tg)use=x;});if(!use)use=dates[0];
+        var arr=S.hist[use],v=arr?arr[i]:null;if(v==null||use>=S.upd)return;
+        p['w'+n]=Math.max(0,Math.round((p.pts-v)*10)/10);
+        p['wd'+n]=Math.round((Date.parse(S.upd)-Date.parse(use))/86400000);
+      });
+      p.pw=null;
+      (function(){var ws=wkNow(),u2=null;dates.forEach(function(x){if(x<=ws)u2=x;});
+        if(!u2||(Date.parse(ws)-Date.parse(u2))/86400000>1)return;
+        var a2=S.hist[u2],v2=a2?a2[i]:null;if(v2!=null)p.pw=Math.max(0,Math.round((p.pts-v2)*10)/10);})();
+    });
+    S.catalog=m;S.meta={updated:d.updated||'',season:d.season||''};applyOv();sched();
+  }).catch(function(){loadErr='Impossible de charger la liste des joueurs.';sched();});
+}
+function loadHist(){fetch('history.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){HIST=d;sched();}).catch(function(){});}
+function logTx(kind,tid,text){return db.collection('log').add({kind:kind,tid:tid,text:text,at:new Date().toISOString()}).catch(function(){});}
+function sub(ref,fn){
+  var timer=setTimeout(function(){loadErr='Connexion lente : les données peuvent ne pas être à jour.';sched();},10000);
+  ref.onSnapshot(function(s){clearTimeout(timer);if(loadErr.indexOf('Connexion')===0)loadErr='';fn(s);sched();},function(e){clearTimeout(timer);loadErr='Impossible de lire les données ('+errMsg(e)+').';sched();});
+}
+async function init(){
+  var t=location.hash.slice(1);if(TABS.some(function(x){return x[0]===t;}))ui.tab=t;
+  if(!window.claude||!window.claude.use){document.getElementById('view').textContent='Configuration Firebase manquante : remplis le fichier firebase-config.js (voir LISEZMOI.md).';return;}
+  await window.POOL_AUTH.ready;
+  var ab=document.getElementById('auth');ab.textContent=window.POOL_AUTH.signedIn?(window.POOL_AUTH.name||'Déconnexion')+' ✕':'Connexion Google';ab.title=window.POOL_AUTH.signedIn?'Se déconnecter':'Se connecter avec Google';ab.onclick=function(){if(window.POOL_AUTH.signedIn)window.POOL_AUTH.signOut();else window.POOL_AUTH.signIn();};
+  db=await window.claude.use('db');
+  var user=await window.claude.use('user');
+  if(!db||!user){document.getElementById('view').replaceChildren(h('div',{class:'card empty'},'Connecte-toi à Claude avec le compte invité au pool pour voir cette page.'));return;}
+  me.id=await user.id();
+  if(!me.id){document.getElementById('view').replaceChildren(h('div',{class:'card empty'},'Impossible d\'identifier ton compte.'));return;}
+  me.tid=safeId(me.id);
+  me.admin=!!((await user.canEdit())||(await user.isOwner()));
+  var w=await user.can('data.write'); me.canWrite=w!==false;
+  sub(db.doc('config/main'),function(s){S.cfg=Object.assign({},DEF,s.exists?s.data():{});});
+  loadCatalog();setInterval(loadCatalog,30*60*1000);
+  sub(db.collection('log').orderBy('at','desc').limit(80),function(s){S.log=s.docs.map(function(d){return d.data();});});
+  sub(db.collection('teams'),function(s){S.teams=new Map();s.docs.forEach(function(d){S.teams.set(d.id,d.data());});});
+  sub(db.collection('rosters'),function(s){S.rosters=new Map();S.rx=new Map();s.docs.forEach(function(d){var x=d.data()||{};S.rosters.set(d.id,x.ids||[]);S.rx.set(d.id,x);});});
+  sub(db.collection('draft'),function(s){S.draft={};s.docs.forEach(function(d){S.draft[d.id]=d.data();});});
+  var seeded=false;
+  sub(db.doc('picks/main'),function(s){
+    S.picks=Object.assign({o:{},n:{}},s.exists?s.data():{});
+    if(!s.exists&&me.admin&&!seeded){seeded=true;fetch('teams_import.json',{cache:'no-cache'}).then(function(r){return r.json();}).then(function(d){return db.doc('picks/main').set({o:d.picks,n:d.names});}).catch(function(){seeded=false;});}
+  });
+  sub(db.doc('overrides/main'),function(s){var d=s.exists?s.data():{};S.ov={cap:d.cap||{},sal:d.sal||{},col:d.col||{}};applyOv();});
+  sub(db.collection('trades'),function(s){S.trades=s.docs.map(function(d){return Object.assign({id:d.id},d.data());}).sort(function(a,b){return String(b.created).localeCompare(String(a.created));});});
+  render();
+}
+init().catch(function(e){document.getElementById('view').textContent='Erreur de démarrage : '+errMsg(e);});
+</script>
+</body>
+</html>
