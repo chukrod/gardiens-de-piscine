@@ -151,7 +151,7 @@ var TABS=[['classement','Classement'],['equipes','Alignement'],['direct','En dir
 
 /* ---------- langue ---------- */
 var LANG='fr';try{LANG=localStorage.getItem('poolLang')==='en'?'en':'fr';}catch(e){}
-var D_EN={'En direct':'Live','Aucun match pour cette soirée.':'No games for this evening.','Chargement…':'Loading…','Aucun joueur actif ne joue ce soir.':'No active player plays tonight.','Keepers : date limite et libération':'Keepers: deadline and release','Date limite des keepers':'Keeper deadline','Libérer les non-gardés maintenant':'Release non-keepers now','Aucun joueur actif ne joue ce soir.':'No active player plays tonight.','Alignement illégal':'Illegal lineup','Échange conclu — alignement ajusté':'Trade completed — lineup adjusted','Keepers':'Keepers','Keeper':'Keeper','Joueur gardé pour la saison prochaine':'Player kept for next season','Keeper : joueur gardé pour la saison prochaine':'Keeper: player kept for next season','La date limite des keepers est passée.':'The keeper deadline has passed.','Maximum de keepers atteint : ':'Keeper limit reached: ','. Décoche un joueur d\'abord.':'. Uncheck a player first.','Keeper ajouté.':'Keeper added.','Keeper retiré.':'Keeper removed.','Keepers : coche jusqu\'à ':'Keepers: check up to ',' joueurs à garder (actifs ou au banc). Date limite : ':' players to keep (active or bench). Deadline: ','Les autres joueurs seront libérés avant le prochain repêchage.':'All other players will be released before the next draft.','Chaque gérant garde ':'Each manager keeps ',' joueurs. Date limite : ':' players. Deadline: ','Les autres joueurs sont libérés pour le repêchage.':'All other players are released for the draft.','Joueurs gardés':'Players kept','Alignement verrouillé depuis le début des matchs de la semaine':'Lineup locked since the start of this week\'s games','Tu peux préparer les semaines suivantes.':'You can plan upcoming weeks.','Verrouillage : ':'Locks: ',' (premier match de la semaine). ':' (first game of the week). ','Historique par semaine':'Weekly history','Semaine en cours':'Current week','Moyenne des semaines terminées':'Average of completed weeks','Moy.':'Avg',
+var D_EN={'En direct':'Live','Aucun match pour cette soirée.':'No games for this evening.','Chargement…':'Loading…','Aucun joueur actif ne joue ce soir.':'No active player plays tonight.','Keepers : date limite et libération':'Keepers: deadline and release','Date limite des transactions (date de la LNH)':'Transaction deadline (NHL date)','Date limite des keepers':'Keeper deadline','Libérer les non-gardés maintenant':'Release non-keepers now','Aucun joueur actif ne joue ce soir.':'No active player plays tonight.','Alignement illégal':'Illegal lineup','Échange conclu — alignement ajusté':'Trade completed — lineup adjusted','Keepers':'Keepers','Keeper':'Keeper','Joueur gardé pour la saison prochaine':'Player kept for next season','Keeper : joueur gardé pour la saison prochaine':'Keeper: player kept for next season','La date limite des keepers est passée.':'The keeper deadline has passed.','Maximum de keepers atteint : ':'Keeper limit reached: ','. Décoche un joueur d\'abord.':'. Uncheck a player first.','Keeper ajouté.':'Keeper added.','Keeper retiré.':'Keeper removed.','Keepers : coche jusqu\'à ':'Keepers: check up to ',' joueurs à garder (actifs ou au banc). Date limite : ':' players to keep (active or bench). Deadline: ','Les autres joueurs seront libérés avant le prochain repêchage.':'All other players will be released before the next draft.','Chaque gérant garde ':'Each manager keeps ',' joueurs. Date limite : ':' players. Deadline: ','Les autres joueurs sont libérés pour le repêchage.':'All other players are released for the draft.','Joueurs gardés':'Players kept','Alignement verrouillé depuis le début des matchs de la semaine':'Lineup locked since the start of this week\'s games','Tu peux préparer les semaines suivantes.':'You can plan upcoming weeks.','Verrouillage : ':'Locks: ',' (premier match de la semaine). ':' (first game of the week). ','Historique par semaine':'Weekly history','Semaine en cours':'Current week','Moyenne des semaines terminées':'Average of completed weeks','Moy.':'Avg',
 'Points de chaque équipe par semaine (lundi au dimanche). Le meilleur pointage de chaque semaine est en jaune. * = semaine en cours (se met à jour automatiquement). Semaines 1 à 9 : données Fantrax.':'Each team\'s points per week (Monday to Sunday). The best score of each week is in yellow. * = current week (updates automatically). Weeks 1 to 9: Fantrax data.',
 'Alignements':'Lineups','Actifs':'Active','Banc':'Bench',
 'Saison':'Season','Classement final':'Final standings','Palmarès':'Hall of fame','Titres':'Titles','Saisons':'Seasons','Pts A+D':'Skater PTS','Buts A+D':'Skater G','Retour à la saison actuelle':'Back to current season','← Retour à la saison actuelle':'← Back to current season','🏆 Champion':'🏆 Champion','2e':'2nd','3e':'3rd','Meilleur pointage':'Highest score','Plus bas pointage':'Lowest score','Saison introuvable.':'Season not found.',
@@ -166,7 +166,7 @@ var D_EN={'En direct':'Live','Aucun match pour cette soirée.':'No games for thi
 'Libre':'Free','Ajouter':'Add','Afficher plus':'Show more','Nom du joueur…':'Player name…','Chargement…':'Loading…',
 'J-à-J':'DTD','Absent':'Out','RB':'IR','RBLD':'LTIR','Absent au prochain match':'Out for next game','Réserve des blessés':'Injured reserve',
 'Blessé longue durée':'Long-term injured','Dans les mineures':'In the minors','Salaire estimé':'Estimated salary',
-'Joueur introuvable.':'Player not found.','La date limite des échanges est passée.':'The trade deadline has passed.',
+'Joueur introuvable.':'Player not found.','La date limite des transactions est passée.':'The transaction deadline has passed.',
 'Une des équipes n\'existe plus.':'One of the teams no longer exists.','(équipe supprimée)':'(deleted team)',
 'Action refusée (droits insuffisants ou données invalides).':'Action refused (insufficient rights or invalid data).',
 'Limite de stockage atteinte.':'Storage limit reached.','Erreur inconnue.':'Unknown error.',
@@ -245,7 +245,7 @@ var P_EN=[
 [/^(\d+) joueurs · dernière mise à jour : (.+)$/,'$1 players · last update: $2'],
 [/^(\d+) équipe\(s\) actuellement\.$/,'$1 team(s) currently.'],
 [/^(.+) équipes · plafond (.+)$/,'$1 teams · default cap $2'],
-[/^Date limite des échanges : (.+)$/,'Trade deadline: $1'],
+[/^Date limite des transactions : (.+)$/,'Transaction deadline: $1'],
 [/^(.+) donne : $/,'$1 gives: '],
 [/^(.+) \(salaire actif\) après : $/,'$1 (active salary) after: '],
 [/^⚠ Joueur\(s\) présent\(s\) dans deux équipes : (.+)\. Libère-les dans une des deux équipes \(onglet Alignement\)\.$/,'⚠ Player(s) on two teams: $1. Drop them from one of the two teams (Lineup tab).'],
@@ -667,6 +667,7 @@ function rosterOpen(){return S.cfg.rosterOpen||me.admin;}
 function addCheck(tid,pid){
   var st=teamStat(tid),p=S.catalog.get(pid);
   if(!p)return 'Joueur introuvable.';
+  if(deadlinePassed())return 'La date limite des transactions est passée.';
   if(OWN.has(pid))return 'Ce joueur appartient déjà à '+tname(OWN.get(pid))+'.';
   if(st.n+1>S.cfg.maxPlayers)return 'Alignement complet ('+S.cfg.maxPlayers+' joueurs max).';
   return '';
@@ -678,11 +679,21 @@ function actCheck(tid,pid){
   if(st.sal+(p?p.s:0)>capOf(tid)+1e-6)return 'Dépasserait le plafond salarial ('+money(capOf(tid))+').';
   return '';
 }
+function deadlineLabel(){return new Date(S.cfg.deadline).toLocaleString(loc(),{dateStyle:'long',timeStyle:'short',timeZone:'America/Toronto'});}
+function deadlineBanner(){
+  if(!S.cfg.deadline)return null;
+  var t=Date.parse(S.cfg.deadline);if(isNaN(t))return null;
+  var lab=deadlineLabel();
+  if(Date.now()>t)return h('div',{class:'banner'},'🔒 '+L('Date limite des transactions passée ('+lab+') : échanges, ajouts et libérations sont fermés. Tu peux toujours déplacer tes joueurs entre l\'alignement actif et le banc.','Transaction deadline passed ('+lab+'): trades, adds and drops are closed. You can still move your players between the active lineup and the bench.'));
+  var days=Math.ceil((t-Date.now())/86400000),soon=days<=14;
+  var left=days<=1?L('dernier jour','last day'):L('dans '+days+' jours','in '+days+' days');
+  return h('div',{class:soon?'banner':'mute',style:soon?'':'margin:0 0 10px;font-size:13px'},'⏰ '+L('Date limite des transactions (échanges, ajouts, libérations) : '+lab+' · '+left+'. Après cette date, tu pourras toujours déplacer tes joueurs entre l\'alignement actif et le banc.','Transaction deadline (trades, adds, drops): '+lab+' · '+left+'. After that, you can still move your players between the active lineup and the bench.'));
+}
 function deadlinePassed(){return !me.admin&&S.cfg.deadline&&Date.now()>Date.parse(S.cfg.deadline);}
 function checkTrade(a,b,give,get,gpk,tpk){
   gpk=gpk||[];tpk=tpk||[];
   var errs=[],ra=S.rosters.get(a)||[],rb=S.rosters.get(b)||[];
-  if(deadlinePassed())errs.push('La date limite des échanges est passée.');
+  if(deadlinePassed())errs.push('La date limite des transactions est passée.');
   if(!S.teams.has(a)||!S.teams.has(b))errs.push('Une des équipes n\'existe plus.');
   give.forEach(function(id){if(ra.indexOf(id)<0)errs.push(pname(id)+' ne fait plus partie de '+tname(a)+'.');});
   get.forEach(function(id){if(rb.indexOf(id)<0)errs.push(pname(id)+' ne fait plus partie de '+tname(b)+'.');});
@@ -876,8 +887,8 @@ function vTeam(){
       h('td',{class:'n'},p?p.gp:''),h('td',{class:'n'},p?fmt(p.g):''),h('td',{class:'n'},p?fmt(p.a):''),h('td',{class:'n'},ppg(p)),h('td',{class:'n'},salCell(p)),
       h('td',{class:'ctr'},h('input',{type:'checkbox',class:'kp',checked:keepersOf(tid).indexOf(id)>=0,disabled:busy||!(canEditRoster(tid)&&!keeperLocked()),title:tr('Keeper : joueur gardé pour la saison prochaine'),onchange:function(e){toggleKeeper(tid,id,e.target.checked);}})),
       h('td',{class:'n'},canE0?[
-        (!planMode&&(!lk||!isAct))?h('button',{class:'btn red sm',disabled:busy||(tid===me.tid&&dropsLeft(tid)<=0),title:(tid===me.tid&&dropsLeft(tid)<=0)?'Plus de libérations ('+S.cfg.maxDrops+' max par saison).':'',onclick:function(){
-          act(function(){var cnt=(tid===me.tid);if(cnt&&dropsLeft(tid)<=0)throw new Error('Plus de libérations ('+S.cfg.maxDrops+' max par saison).');
+        (!planMode&&(!lk||!isAct))?h('button',{class:'btn red sm',disabled:busy||deadlinePassed()||(tid===me.tid&&dropsLeft(tid)<=0),title:deadlinePassed()?tr('La date limite des transactions est passée.'):(tid===me.tid&&dropsLeft(tid)<=0)?'Plus de libérations ('+S.cfg.maxDrops+' max par saison).':'',onclick:function(){
+          act(function(){if(deadlinePassed())throw new Error('La date limite des transactions est passée.');var cnt=(tid===me.tid);if(cnt&&dropsLeft(tid)<=0)throw new Error('Plus de libérations ('+S.cfg.maxDrops+' max par saison).');
             return db.doc('rosters/'+tid).set(pack(tid,st.ids.filter(function(i){return i!==id;}),st.act,false,undefined,cnt)).then(function(){return logTx('drop',tid,tname(tid)+' libère '+pname(id));});},'Joueur libéré.');
         }},'Libérer'):null]:''));
   }
@@ -899,7 +910,7 @@ function vTeam(){
     });
     return h('div',{class:'card'},h('h2',null,'Choix de repêchage'),rows,h('p',{class:'mute',style:'font-size:12px;margin:0'},'Les choix reçus en échange sont surlignés. Ils s\'échangent dans l\'onglet Transactions.'));
   }
-  return h('div',null,noTeamBanner(),
+  return h('div',null,noTeamBanner(),deadlineBanner(),
     h('div',{class:'card',style:'border-top:5px solid '+tcol(tid)},h('h2',{style:'display:flex;align-items:center;font-size:26px;text-transform:none;letter-spacing:.3px;color:var(--ink)'},dot(tid,true),t.name),
       h('div',{class:'row',style:'justify-content:space-between'},
         h('div',{class:'kpis'},
@@ -1018,7 +1029,7 @@ function vTrades(){
     function pkPicks(owner,set){return pkPickList(owner,set);}
     var note=h('input',{type:'text',placeholder:'Message (optionnel)',maxlength:140,value:ui.note,style:'width:100%',oninput:function(e){ui.note=e.target.value;}});
     form=h('div',{class:'card'},h('h2',null,'Proposer un échange'),
-      deadlinePassed()?h('div',{class:'banner'},'La date limite des échanges est passée.'):h('div',{class:'mute',style:'margin-bottom:8px;font-size:13px'},'Date limite des échanges : '+new Date(S.cfg.deadline).toLocaleString(loc(),{dateStyle:'long',timeStyle:'short'})),
+      deadlinePassed()?h('div',{class:'banner'},'La date limite des transactions est passée.'):h('div',{class:'mute',style:'margin-bottom:8px;font-size:13px'},'Date limite des transactions : '+deadlineLabel()),
       h('div',{class:'row',style:'margin-bottom:10px'},h('label',null,'Avec l\'équipe',
         h('select',{onchange:function(e){ui.to=e.target.value;ui.get=new Set();ui.getPk=new Set();render();}},others.map(function(id){return h('option',{value:id,selected:id===ui.to},tname(id));})))),
       h('div',{class:'grid2'},
@@ -1142,14 +1153,15 @@ function vAdmin(){
   var cfgCard=h('div',{class:'card'},h('h2',null,'Paramètres du pool'),
     h('div',{class:'row'},
       h('label',null,'Nom du pool',f.name=h('input',{type:'text',value:S.cfg.name,maxlength:50})),
-      num('cap','Plafond salarial actif par défaut (M$)',S.cfg.cap,0.1),num('maxPlayers','Joueurs par équipe',S.cfg.maxPlayers),num('maxTeams','Nombre d\'équipes',S.cfg.maxTeams),num('maxDrops','Libérations max par équipe (saison)',S.cfg.maxDrops)),
+      num('cap','Plafond salarial actif par défaut (M$)',S.cfg.cap,0.1),num('maxPlayers','Joueurs par équipe',S.cfg.maxPlayers),num('maxTeams','Nombre d\'équipes',S.cfg.maxTeams),num('maxDrops','Libérations max par équipe (saison)',S.cfg.maxDrops),h('label',null,'Date limite des transactions (date de la LNH)',f.deadline=h('input',{type:'date',value:(S.cfg.deadline||'').slice(0,10),style:'width:160px'}))),
+    h('p',{class:'mute',style:'font-size:12px;margin:6px 0 0'},'Date limite des échanges de la LNH (15 h, heure de Toronto). Elle change chaque année : mets-la à jour ici quand la LNH l\'annonce. Après cette date, les échanges, ajouts et libérations sont fermés pour les gérants ; ils peuvent toujours déplacer leurs joueurs entre l\'alignement actif et le banc.'),
     h('div',{class:'row',style:'margin-top:10px'},
       chk('rosterOpen','Ajouts / libérations ouverts',S.cfg.rosterOpen),
       chk('tradesOpen','Échanges ouverts',S.cfg.tradesOpen),
       chk('requireApproval','Échanges approuvés par le commissaire',S.cfg.requireApproval),
       h('button',{class:'btn',disabled:busy,onclick:function(){
         act(function(){
-          var c=Object.assign({},S.cfg,{name:f.name.value.trim()||DEF.name,cap:parseFloat(f.cap.value)||DEF.cap,maxPlayers:parseInt(f.maxPlayers.value,10)||DEF.maxPlayers,maxTeams:parseInt(f.maxTeams.value,10)||DEF.maxTeams,maxDrops:(function(v){return isNaN(v)?DEF.maxDrops:v;})(parseInt(f.maxDrops.value,10)),
+          var c=Object.assign({},S.cfg,{name:f.name.value.trim()||DEF.name,cap:parseFloat(f.cap.value)||DEF.cap,maxPlayers:parseInt(f.maxPlayers.value,10)||DEF.maxPlayers,maxTeams:parseInt(f.maxTeams.value,10)||DEF.maxTeams,maxDrops:(function(v){return isNaN(v)?DEF.maxDrops:v;})(parseInt(f.maxDrops.value,10)),deadline:/^\d{4}-\d{2}-\d{2}$/.test(f.deadline.value)?f.deadline.value+'T15:00:00'+torOff(f.deadline.value):DEF.deadline,
             rosterOpen:f.rosterOpen.checked,tradesOpen:f.tradesOpen.checked,requireApproval:f.requireApproval.checked});
           return db.doc('config/main').set(c);
         },'Paramètres enregistrés.');
