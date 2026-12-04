@@ -52,6 +52,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 th.srt{cursor:pointer;user-select:none}
 th.srt:hover{text-decoration:underline}
 .btn.sm{padding:2px 9px;font-size:12px}
+.btn.xs{padding:0 6px;font-size:11px;line-height:17px;margin:0 6px;white-space:nowrap}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 input[type=text],input[type=number],input[type=search],select,textarea{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 8px;max-width:100%}
 textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
@@ -866,10 +867,10 @@ function vTeam(){
   }
   function rowFor(id,isAct){
     var p=S.catalog.get(id);
-    return h('tr',null,h('td',null,posBadge(p&&p.pos)),h('td',null,nameCell(p,id)),h('td',{class:'mute'},p?p.t:''),h('td',{class:'n ptsc',title:wdTitle(p)},p?inf.format(ptsOf(p)):'—'),
+    return h('tr',null,h('td',null,posBadge(p&&p.pos)),h('td',null,nameCell(p,id)),h('td',{class:'ctr'},canE0&&canE?h('button',{class:'btn xs '+(isAct?'yel':'grn'),disabled:busy,title:isAct?'':listCheck(A,id,tid),onclick:function(){setAct(id,!isAct);}},isAct?'Au banc':'Activer'):null),h('td',{class:'mute'},p?p.t:''),h('td',{class:'n ptsc',title:wdTitle(p)},p?inf.format(ptsOf(p)):'—'),
       h('td',{class:'n'},p?p.gp:''),h('td',{class:'n'},p?fmt(p.g):''),h('td',{class:'n'},p?fmt(p.a):''),h('td',{class:'n'},ppg(p)),h('td',{class:'n'},salCell(p)),
       h('td',{class:'ctr'},h('input',{type:'checkbox',class:'kp',checked:keepersOf(tid).indexOf(id)>=0,disabled:busy||!(canEditRoster(tid)&&!keeperLocked()),title:tr('Keeper : joueur gardé pour la saison prochaine'),onchange:function(e){toggleKeeper(tid,id,e.target.checked);}})),
-      h('td',{class:'n'},canE0?[canE?h('button',{class:'btn sm '+(isAct?'yel':'grn'),disabled:busy,title:isAct?'':listCheck(A,id,tid),onclick:function(){setAct(id,!isAct);}},isAct?'Au banc':'Activer'):null,' ',
+      h('td',{class:'n'},canE0?[
         (!planMode&&(!lk||!isAct))?h('button',{class:'btn red sm',disabled:busy||(tid===me.tid&&dropsLeft(tid)<=0),title:(tid===me.tid&&dropsLeft(tid)<=0)?'Plus de libérations ('+S.cfg.maxDrops+' max par saison).':'',onclick:function(){
           act(function(){var cnt=(tid===me.tid);if(cnt&&dropsLeft(tid)<=0)throw new Error('Plus de libérations ('+S.cfg.maxDrops+' max par saison).');
             return db.doc('rosters/'+tid).set(pack(tid,st.ids.filter(function(i){return i!==id;}),st.act,false,undefined,cnt)).then(function(){return logTx('drop',tid,tname(tid)+' libère '+pname(id));});},'Joueur libéré.');
@@ -878,11 +879,11 @@ function vTeam(){
   function byPts(a,b){var pa=S.catalog.get(a),pb=S.catalog.get(b);return (pb?ptsOf(pb):0)-(pa?ptsOf(pa):0);}
   function grp(label,arr,isAct){
     if(!arr.length)return [];
-    return [h('tr',{class:'grp'},h('td',{colspan:3},label),h('td',{class:'n ptsc'},inf.format(sumPts(arr))),h('td',{colspan:3}),h('td'),h('td',{class:'n'},money(sumSal(arr))),h('td'),h('td'))].concat(arr.slice().sort(byPts).map(function(i){return rowFor(i,isAct);}));
+    return [h('tr',{class:'grp'},h('td',{colspan:4},label),h('td',{class:'n ptsc'},inf.format(sumPts(arr))),h('td',{colspan:3}),h('td'),h('td',{class:'n'},money(sumSal(arr))),h('td'),h('td'))].concat(arr.slice().sort(byPts).map(function(i){return rowFor(i,isAct);}));
   }
   function ofG(arr,g){return arr.filter(function(i){return grpOf(S.catalog.get(i))===g;});}
   var bench=st.ids.filter(function(i){return A.indexOf(i)<0;});
-  function head(){return h('thead',null,h('tr',null,h('th',null,'Pos'),h('th',null,'Joueur'),h('th',null,'LNH'),h('th',{class:'n ptsc'},ptsHead()),h('th',{class:'n'},'MJ'),h('th',{class:'n'},'B'),h('th',{class:'n'},'A'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Salaire'),h('th',{class:'ctr',title:tr('Joueur gardé pour la saison prochaine')},'Keeper'),h('th')));}
+  function head(){return h('thead',null,h('tr',null,h('th',null,'Pos'),h('th',null,'Joueur'),h('th'),h('th',null,'LNH'),h('th',{class:'n ptsc'},ptsHead()),h('th',{class:'n'},'MJ'),h('th',{class:'n'},'B'),h('th',{class:'n'},'A'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Salaire'),h('th',{class:'ctr',title:tr('Joueur gardé pour la saison prochaine')},'Keeper'),h('th')));}
   var picks=pkOwned(tid);
   function pkCard(){
     var rows=[2027,2028].map(function(y){
