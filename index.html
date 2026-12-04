@@ -1179,7 +1179,7 @@ function statusCard(){
     h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Chaque équipe peut libérer '+S.cfg.maxDrops+' joueurs par saison.'));
 }
 function vAdmin(){
-  if(!me.admin)return h('div',null,logoCard(),keepersCard(),statusCard());
+  if(!me.admin)return h('div',null,logoCard(),keepersCard(),adjSalCard(),statusCard());
   var f={};
   function num(k,label,v,step){return h('label',null,label,f[k]=h('input',{type:'number',value:v,step:step||1,min:0,style:'width:120px'}));}
   function chk(k,label,v){return h('label',{class:'chk'},f[k]=h('input',{type:'checkbox',checked:v}),label);}
@@ -1307,7 +1307,7 @@ function vAdmin(){
         });
       },'Équipes importées.');
     }},armed==='imp'?'Confirmer l\'écrasement':'Importer les équipes'));
-  return h('div',null,logoCard(),keepersCard(),releaseCard(),statusCard(),cfgCard,ovCard,imp,src,assign,teamsCard);
+  return h('div',null,logoCard(),keepersCard(),releaseCard(),adjSalCard(),statusCard(),cfgCard,ovCard,imp,src,assign,teamsCard);
 }
 
 /* ---------- affichage ---------- */
@@ -1487,6 +1487,17 @@ function autoRelease(){
   if(keeperGaps().length)return;
   relBusy=true;
   releaseNonKeepers().then(function(n){toast('Date limite des keepers passée : '+n+' joueur'+(n>1?'s':'')+' non gardé'+(n>1?'s':'')+' libéré'+(n>1?'s':'')+'.');}).catch(function(e){toast('Libération automatique impossible : '+(e&&e.message||e),true);}).then(function(){setTimeout(function(){relBusy=false;},30000);});
+}
+var ADJSAL=[['william-nylander',11.5],['alexander-nikishin',3.65],['owen-power',8.35],['filip-hronek',7.25],['brock-nelson',7.5],['elias-pettersson',11.6],['alex-laferriere',4.1],['tomas-hertl',6.75],['erik-karlsson',10],['jake-guentzel',9],['sidney-crosby',8.7],['seth-jones',7],['jack-eichel',13.5]];
+function adjSalCard(){
+  var rows=ADJSAL.map(function(a){var p=S.catalog.get(a[0]);return p?{p:p,cw:a[1]}:null;}).filter(Boolean);
+  if(!rows.length)return null;
+  rows.sort(function(x,y){return x.p.n.localeCompare(y.p.n);});
+  return h('div',{class:'card'},h('h2',null,L('Salaires ajustés (échanges salariaux)','Adjusted salaries (salary swaps)')),
+    h('div',{class:'scroll'},h('table',null,
+      h('thead',null,h('tr',null,h('th',null,L('Joueur','Player')),h('th',null,L('Équipe du pool','Pool team')),h('th',{class:'n'},L('Salaire du pool','Pool salary')),h('th',{class:'n'},L('Cap hit LNH','NHL cap hit')),h('th',{class:'n'},L('Écart','Diff.')))),
+      h('tbody',null,rows.map(function(r){var o=OWN.get(r.p.id),d=r.p.s-r.cw;
+        return h('tr',null,h('td',null,r.p.n,h('span',{class:'mute',style:'margin-left:6px;font-size:12px'},r.p.t)),h('td',null,o?tname(o):'—'),h('td',{class:'n'},money(r.p.s)),h('td',{class:'n'},money(r.cw)),h('td',{class:'n '+(d<0?'bad':'')},(d>0?'+':d<0?'−':'')+money(Math.abs(d))));})))));
 }
 function releaseCard(){
   var gaps=keeperGaps(),done=S.cfg.keeperReleased===S.cfg.keeperDeadline,past=Date.now()>Date.parse(S.cfg.keeperDeadline);
