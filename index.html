@@ -516,7 +516,7 @@ function sumSal(ids){return ids.reduce(function(t,i){var p=S.catalog.get(i);retu
 function ptsOf(p){if(!p)return 0;if(ui.per==='all')return p.pts;var v=p['w'+ui.per];return v==null?0:v;}
 function ptsHead(){return ui.per==='all'?'Pts':'Pts '+ui.per+' j';}
 function wdTitle(p){if(!p||ui.per==='all')return '';var d=p['wd'+ui.per];return (d&&d!==+ui.per)?'Calculé sur '+d+' jours (historique en construction)':'';}
-function perSel(){return h('select',{onchange:function(e){ui.per=e.target.value;render();}},[['all','Saison'],['7','7 derniers jours'],['14','14 derniers jours'],['30','30 derniers jours']].map(function(o){return h('option',{value:o[0],selected:o[0]===ui.per},o[1]);}));}
+function perSel(w){return h('select',{style:w?'font-weight:700;color:var(--ink)':'',onchange:function(e){ui.per=e.target.value;render();}},[['all','Saison'],['7','7 derniers jours'],['14','14 derniers jours'],['30','30 derniers jours']].map(function(o){return h('option',{value:o[0],selected:o[0]===ui.per},o[1]);}));}
 function sumPts(ids){return ids.reduce(function(t,i){var p=S.catalog.get(i);return t+(p?ptsOf(p):0);},0);}
 function slug(s){return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
 function safeId(id){return String(id).replace(/[^A-Za-z0-9_\-.~:@+]/g,'_').slice(0,100);}
@@ -870,7 +870,7 @@ function vTeam(){
   var salA=sumSal(A);
   var sel=h('select',{style:'font-weight:700;color:var(--ink)',onchange:function(e){ui.team=e.target.value;render();}},
     ids.map(function(id){return h('option',{value:id,selected:id===tid},S.teams.get(id).name+(id===me.tid?(LANG==='en'?' (me)':' (moi)'):''));}));
-  var wsl=h('select',{onchange:function(e){ui.week=e.target.value;render();}},
+  var wsl=h('select',{style:'font-weight:700;color:var(--ink)',onchange:function(e){ui.week=e.target.value;render();}},
     WEEKS.filter(function(w){return w>=cur;}).map(function(w){return h('option',{value:w,selected:w===wsel},wkLabel(w)+(w===cur?(LANG==='en'?' (current)':' (en cours)'):''));}));
   function setAct(id,on){
     if(on){var e0=listCheck(A,id,tid);if(e0){var pp=S.catalog.get(id);popup('Alignement illégal',e0+(/plafond/.test(e0)&&pp?' '+pp.n+' ('+money(pp.s)+') porterait ton salaire actif de '+money(sumSal(A))+' à '+money(sumSal(A)+pp.s)+'. Retire d\'abord un joueur actif ou choisis un joueur moins cher.':''));return;}}
@@ -923,12 +923,10 @@ function vTeam(){
       bar(st.sal,capOf(tid)),
       h('div',{class:'mute'},'Gérant : '+(t.manager||(t.ownerId?'—':'équipe non réclamée')))),
     h('div',{class:'card'},h('h2',null,planMode?'Alignement prévu — '+wkLabel(wsel):'Alignement actif'),
-      h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;color:var(--mute)'},'Semaine ',wsl),h('label',{style:'font-size:12px;color:var(--mute)'},'Période ',perSel()),
+      h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Semaine ',wsl),h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Période ',perSel(true)),
         planMode?h('span',{class:'mute'},'Cet alignement s\'appliquera au début de la semaine (et aux suivantes sans plan). Actifs : '+A.length+'/15 · '+money(salA)+' / '+money(capOf(tid))):(lk&&canEditRoster(tid))?h('span',{class:'bad'},'🔒 '+tr('Alignement verrouillé depuis le début des matchs de la semaine')+' ('+lockLabel()+'). '+tr('Tu peux préparer les semaines suivantes.')):h('span',{class:'mute'},(!planMode&&canEditRoster(tid)?tr('Verrouillage : ')+lockLabel()+tr(' (premier match de la semaine). '):'')+tr('Modifications immédiates. Choisis une semaine à venir pour préparer ton alignement d\'avance.'))),
       A.length?h('div',{class:'scroll'},h('table',null,head(),
-        h('tbody',null,grp('Attaquants ('+cnt.F+'/'+LIM.F+')',ofG(A,'F'),true),grp('Défenseurs ('+cnt.D+'/'+LIM.D+')',ofG(A,'D'),true),grp('Gardien ('+cnt.G+'/'+LIM.G+')',ofG(A,'G'),true)))):h('div',{class:'empty'},'Aucun joueur actif.'),
-      h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'⭐ '+tr('Keepers : coche jusqu\'à ')+keepN()+tr(' joueurs à garder (actifs ou au banc). Date limite : ')+keeperDeadlineLabel()+'. '+tr('Les autres joueurs seront libérés avant le prochain repêchage.')),
-      h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Seuls les points des joueurs actifs comptent. Le salaire du banc ne compte pas dans le plafond de '+money(capOf(tid))+'.')),
+        h('tbody',null,grp('Attaquants ('+cnt.F+'/'+LIM.F+')',ofG(A,'F'),true),grp('Défenseurs ('+cnt.D+'/'+LIM.D+')',ofG(A,'D'),true),grp('Gardien ('+cnt.G+'/'+LIM.G+')',ofG(A,'G'),true)))):h('div',{class:'empty'},'Aucun joueur actif.')),
     h('div',{class:'card'},h('h2',null,'Banc'),
       bench.length?h('div',{class:'scroll'},h('table',null,head(),h('tbody',null,bench.sort(byPts).map(function(i){return rowFor(i,false);})))):h('div',{class:'empty'},'Banc vide.')),
     pkCard());
