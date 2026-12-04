@@ -1,0 +1,31 @@
+name: Mise à jour des points
+on:
+  schedule:
+    # Toute la journée : toutes les 15 minutes (minutes 7, 22, 37, 52)
+    - cron: "7-59/15 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: maj
+  cancel-in-progress: false
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Mettre à jour players.json
+        run: python3 update_all.py players.json
+      - name: Publier si changé
+        run: |
+          git config user.name "pool-bot"
+          git config user.email "pool-bot@users.noreply.github.com"
+          git add players.json
+          git diff --cached --quiet && echo "Rien à publier" && exit 0
+          git commit -m "Mise à jour des points $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase -q
+          git push
