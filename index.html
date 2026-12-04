@@ -1056,7 +1056,7 @@ function vTrades(){
   var hist=trs.filter(function(t){return !(t.status==='pending'||t.status==='review');}).slice(0,30);
   return h('div',null,noTeamBanner(),adminForm,form,
     h('div',{class:'card'},h('h2',null,'Échanges en cours'),active.length?active.map(card):h('div',{class:'empty'},'Aucun échange en cours.')),
-    h('div',{class:'card'},h('h2',null,'Journal des transactions'),S.log.length?S.log.map(function(e){return h('div',{class:'logrow'},h('time',null,new Date(e.at).toLocaleString(loc(),{dateStyle:'short',timeStyle:'short'})),h('span',null,e.text));}):h('div',{class:'empty'},'Aucune transaction.')),
+    h('div',{class:'card'},h('h2',null,'Journal des transactions'),S.log.filter(function(e){return e.kind!=='keeper';}).length?S.log.filter(function(e){return e.kind!=='keeper';}).map(function(e){return h('div',{class:'logrow'},h('time',null,new Date(e.at).toLocaleString(loc(),{dateStyle:'short',timeStyle:'short'})),h('span',null,e.text));}):h('div',{class:'empty'},'Aucune transaction.')),
     h('div',{class:'card'},h('h2',null,'Propositions refusées ou annulées'),hist.length?hist.map(card):h('div',{class:'empty'},'Aucune.')));
 }
 function keepersCard(){
@@ -1270,7 +1270,7 @@ function toggleKeeper(tid,id,on){
     var cur=keepersOf(tid);
     if(on&&cur.indexOf(id)<0&&cur.length>=keepN())throw new Error(tr('Maximum de keepers atteint : ')+keepN()+tr('. Décoche un joueur d\'abord.'));
     var nl=on?cur.filter(function(i){return i!==id;}).concat([id]):cur.filter(function(i){return i!==id;});
-    return db.doc('teams/'+tid).update({keepers:nl}).then(function(){return logTx('keeper',tid,tname(tid)+(on?' garde ':' ne garde plus ')+pname(id)+' ('+nl.length+'/'+keepN()+')');});
+    return db.doc('teams/'+tid).update({keepers:nl});
   },on?'Keeper ajouté.':'Keeper retiré.');
 }
 /* verrouillage : l'alignement de la semaine est verrouillé dès le premier match de la semaine (heure donnée par le calendrier LNH, mise à jour par le robot) */
