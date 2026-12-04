@@ -578,8 +578,9 @@ function listCheck(list,pid,tid){
 function gainOf(r,id){var p=S.catalog.get(id);if(!p)return 0;var b=r.p0[id];return p.pts-(b==null?p.pts:b);}
 /* points de la semaine : base Fantrax pour la semaine du 30 nov. (début de semaine), ensuite calcul par instantanés quotidiens */
 var WK0={'2026-11-30':{'7ahxvyudmpb6chw3':366.5,'qrd2dr84mpb6chw3':346.5,'k31ly0bwmpb6chw3':332.5,'nc36o7wrmpb6chw3':336.5,'3zbatxjempb6chw3':325,'fz0cic61mpb6chw3':307,'fgonan41mpb6chw3':305.5,'fmjttx2zmpb6chw3':282.5,'flfmjns8mpb6chw3':281,'qohz32kdmpb6chw3':276,'n8lf5me9mpb6chw3':270,'hv5twhximpb6chw3':266,'23rdgkmympb6chw3':246.5}};
+var WB={},WBok=false;
 function weekPts(tid,st){
-  var w=WK0[wkNow()];
+  var w=WK0[wkNow()]||WB[wkNow()];
   if(w&&w[tid]!=null)return Math.max(0,st.pts-w[tid]);
   return st.act.reduce(function(t,i){var p=S.catalog.get(i);return t+(p&&p.pw?p.pw:0);},0);
 }
@@ -757,10 +758,13 @@ function vStand(){
   var wkCard=null;
   if(WKS&&rows.length){
     var ci=WEEKS.indexOf(wkNow())+1,ncol=Math.max(ci,WKS.labels.length);
-    var val=function(id,i){var a=WKS.teams[id];if(i===ci)return weekPts(id,teamStat(id));return a&&a[i-1]!=null?a[i-1]:null;};
+    var val=function(id,i){var a=WKS.teams[id];if(i===ci)return weekPts(id,teamStat(id));
+      if(i>WKS.labels.length){var b0=i-1===WKS.labels.length?(WK0[WEEKS[i-1]]||WB[WEEKS[i-1]]):WB[WEEKS[i-1]],b1=WB[WEEKS[i]];
+        return b0&&b1&&b0[id]!=null&&b1[id]!=null?Math.max(0,b1[id]-b0[id]):null;}
+      return a&&a[i-1]!=null?a[i-1]:null;};
     var top={};for(var wi=1;wi<=ncol;wi++){var mx=-1;rows.forEach(function(r){var v=val(r.id,wi);if(v!=null&&v>mx)mx=v;});top[wi]=mx;}
     var hd=[h('th',null,'Équipe')];
-    for(var wj=1;wj<=ncol;wj++)hd.push(h('th',{class:'n',title:wj===ci?tr('Semaine en cours'):(WKS.labels[wj-1]||'')},'S'+wj+(wj===ci?'*':'')));
+    for(var wj=1;wj<=ncol;wj++)hd.push(h('th',{class:'n',title:wj===ci?tr('Semaine en cours'):(WKS.labels[wj-1]||wkLabel(WEEKS[wj-1]))},'S'+wj+(wj===ci?'*':'')));
     hd.push(h('th',{class:'n',title:tr('Moyenne des semaines terminées')},tr('Moy.')));
     var wbody=rows.map(function(r){
       var cells=[h('td',{style:'box-shadow:inset 5px 0 0 '+tcol(r.id)},dot(r.id),h('strong',null,r.t.name))],sum=0,n=0;
@@ -1252,7 +1256,7 @@ function vAdmin(){
         });
       },'Équipes importées.');
     }},armed==='imp'?'Confirmer l\'écrasement':'Importer les équipes'));
-  return h('div',null,logoCard(),keepersCard(),statusCard(),cfgCard,ovCard,imp,src,assign,teamsCard);
+  return h('div',null,logoCard(),keepersCard(),releaseCard(),statusCard(),cfgCard,ovCard,imp,src,assign,teamsCard);
 }
 
 /* ---------- affichage ---------- */
@@ -1285,6 +1289,8 @@ function render(){
   var fn={classement:vStand,direct:vLive,equipes:vTeam,joueurs:vPlayers,echanges:vTrades,repechage:vDraft,commissaire:vAdmin}[ui.tab]||vStand;
   v.append(fn());
   rollover();
+  captureBase();
+  autoRelease();
 }
 var rq=0;function sched(){cancelAnimationFrame(rq);rq=requestAnimationFrame(render);}
 document.addEventListener('pointerdown',function(){pointerDown=true;});
@@ -1400,6 +1406,47 @@ function vLive(){
 /* keepers : chaque gérant garde KEEPN joueurs; date limite fixée par la ligue; stockés dans teams/<id>.keepers */
 function keepN(){return S.cfg.keepers||8;}
 function keepersOf(tid){var t=S.teams.get(tid),r=S.rosters.get(tid)||[];return ((t&&t.keepers)||[]).filter(function(i){return r.indexOf(i)>=0;});}
+
+/* libération des joueurs non gardés : à la date limite des keepers, chaque équipe ne garde que ses keepers */
+var relBusy=false;
+function keeperGaps(){var o=[];S.teams.forEach(function(_,id){if(!S.rx.has(id))return;var n=keepersOf(id).filter(function(i){return rxd(id).ids.indexOf(i)>=0;}).length;if(n<keepN())o.push({id:id,n:n});});return o;}
+function releaseNonKeepers(){
+  var tasks=[],total=0;
+  S.teams.forEach(function(_,id){
+    if(!S.rx.has(id))return;
+    var r=rxd(id),keep=keepersOf(id).filter(function(i){return r.ids.indexOf(i)>=0;}),out=r.ids.length-keep.length;
+    if(out<=0)return;
+    total+=out;
+    var na=r.act.filter(function(i){return keep.indexOf(i)>=0;});
+    tasks.push(function(){return db.doc('rosters/'+id).set(pack(id,keep,na,false,undefined,false)).then(function(){return logTx('release',id,tname(id)+' : '+out+' joueur'+(out>1?'s':'')+' non gardé'+(out>1?'s':'')+' libéré'+(out>1?'s':'')+' pour le repêchage');});});
+  });
+  return tasks.reduce(function(p,t){return p.then(t);},Promise.resolve()).then(function(){return db.doc('config/main').set(Object.assign({},S.cfg,{keeperReleased:S.cfg.keeperDeadline,keeperReleasedAt:new Date().toISOString()}));}).then(function(){return total;});
+}
+function autoRelease(){
+  if(relBusy||!me.admin||!me.canWrite||busy||!S.catalog.size||!S.rx.size||!S.teams.size||!S.cfg.keeperDeadline)return;
+  if(Date.now()<=Date.parse(S.cfg.keeperDeadline)||S.cfg.keeperReleased===S.cfg.keeperDeadline)return;
+  if(keeperGaps().length)return;
+  relBusy=true;
+  releaseNonKeepers().then(function(n){toast('Date limite des keepers passée : '+n+' joueur'+(n>1?'s':'')+' non gardé'+(n>1?'s':'')+' libéré'+(n>1?'s':'')+'.');}).catch(function(e){toast('Libération automatique impossible : '+(e&&e.message||e),true);}).then(function(){setTimeout(function(){relBusy=false;},30000);});
+}
+function releaseCard(){
+  var gaps=keeperGaps(),done=S.cfg.keeperReleased===S.cfg.keeperDeadline,past=Date.now()>Date.parse(S.cfg.keeperDeadline);
+  var d=(S.cfg.keeperDeadline||'').slice(0,10),inp=h('input',{type:'date',value:d,style:'width:160px'});
+  return h('div',{class:'card'},h('h2',null,'Keepers : date limite et libération'),
+    h('div',{class:'row'},h('label',null,'Date limite des keepers',inp),
+      h('button',{class:'btn',disabled:busy,onclick:function(){
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(inp.value)){toast('Date invalide.',true);return;}
+        act(function(){return db.doc('config/main').set(Object.assign({},S.cfg,{keeperDeadline:inp.value+'T23:59:00'+torOff(inp.value),keeperReleased:null}));},'Date limite enregistrée.');
+      }},'Enregistrer')),
+    h('p',{class:'mute',style:'font-size:13px'},'Après cette date (à 23 h 59, heure de Toronto), les joueurs non gardés sont libérés automatiquement la prochaine fois que tu ouvres le site connecté. La libération attend que chaque équipe ait ses '+keepN()+' keepers : complète-les au besoin.'),
+    gaps.length?h('p',{class:'bad',style:'font-size:13px'},'Keepers incomplets : '+gaps.map(function(g){return tname(g.id)+' ('+g.n+'/'+keepN()+')';}).join(', ')+'.'):h('p',{class:'ok',style:'font-size:13px'},'Toutes les équipes ont leurs '+keepN()+' keepers.'),
+    done?h('p',{class:'ok',style:'font-size:13px'},'Libération effectuée'+(S.cfg.keeperReleasedAt?' le '+new Date(S.cfg.keeperReleasedAt).toLocaleString(loc()):'')+'.'):h('p',{class:'mute',style:'font-size:13px'},past?'La date est passée : libération en attente.':'Libération prévue le '+keeperDeadlineLabel()+'.'),
+    h('button',{class:'btn sec sm',disabled:busy||relBusy,onclick:function(){
+      var n=0;S.teams.forEach(function(_,id){if(!S.rx.has(id))return;var r=rxd(id),k=keepersOf(id).filter(function(i){return r.ids.indexOf(i)>=0;});n+=r.ids.length-k.length;});
+      if(!window.confirm('Libérer maintenant '+n+' joueur'+(n>1?'s':'')+' non gardé'+(n>1?'s':'')+' (toutes équipes)'+(gaps.length?', même pour les équipes aux keepers incomplets':'')+' ? Cette action ne se défait pas.'))return;
+      relBusy=true;act(function(){return releaseNonKeepers();},'Joueurs non gardés libérés.');setTimeout(function(){relBusy=false;},30000);
+    }},'Libérer les non-gardés maintenant'));
+}
 function keeperLocked(){return !me.admin&&S.cfg.keeperDeadline&&Date.now()>Date.parse(S.cfg.keeperDeadline);}
 function keeperDeadlineLabel(){return new Date(S.cfg.keeperDeadline).toLocaleDateString(loc(),{dateStyle:'long'});}
 function toggleKeeper(tid,id,on){
@@ -1447,7 +1494,28 @@ function loadCatalog(){
   }).catch(function(){loadErr='Impossible de charger la liste des joueurs.';sched();});
 }
 var WKS=null;
-function loadWeeks(){fetch('weeks.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){WKS=d;sched();}).catch(function(){});}
+function loadBases(){
+  var now=ymd(new Date()),ws=WEEKS.filter(function(w){return w>='2026-12-07'&&w<=now;});
+  return Promise.all(ws.map(function(w){return db.doc('picks/wk_'+w).get().then(function(d){if(d.exists){var x=d.data()||{};if(x.pts)WB[w]=x.pts;}}).catch(function(){throw 0;});}))
+    .then(function(){WBok=true;sched();}).catch(function(){});
+}
+function torOff(w){var d=new Date(w+'T12:00:00Z'),z='-05:00';try{var n=new Intl.DateTimeFormat('en-US',{timeZone:'America/Toronto',timeZoneName:'short'}).format(d);if(/EDT/.test(n))z='-04:00';}catch(e){}return z;}
+var wbBusy=false;
+/* enregistre automatiquement les points de départ de chaque nouvelle semaine (lundi 6 h, heure de Toronto) : sert à calculer l'historique par semaine */
+function captureBase(){
+  if(wbBusy||!WBok||!me.canWrite||!S.catalog.size||!S.rx.size||!S.teams.size||!S.meta.updated)return;
+  var cur=wkNow();if(cur<'2026-12-07'||WB[cur])return;
+  var t0=Date.parse(cur+'T06:00:00'+torOff(cur));
+  if(Date.now()<t0||Date.parse(S.meta.updated)<t0)return;
+  var pts={};S.teams.forEach(function(_,id){if(S.rx.has(id))pts[id]=Math.round(teamStat(id).pts*10)/10;});
+  if(!Object.keys(pts).length)return;
+  wbBusy=true;
+  db.doc('picks/wk_'+cur).get().then(function(d){
+    if(d.exists){var x=d.data()||{};if(x.pts)WB[cur]=x.pts;return;}
+    return db.doc('picks/wk_'+cur).set({w:cur,pts:pts,at:new Date().toISOString()}).then(function(){WB[cur]=pts;});
+  }).catch(function(){}).then(function(){wbBusy=false;sched();});
+}
+function loadWeeks(){loadBases();fetch('weeks.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){WKS=d;sched();}).catch(function(){});}
 function loadHist(){fetch('history.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){HIST=d;sched();}).catch(function(){});}
 function logTx(kind,tid,text){return db.collection('log').add({kind:kind,tid:tid,text:text,at:new Date().toISOString()}).catch(function(){});}
 function sub(ref,fn){
