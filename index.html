@@ -83,6 +83,22 @@ textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,monospace;fo
 .pk.acq{background:var(--ice);font-weight:600}
 .plink{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}.plink:hover{color:var(--hi)}
 .tbadge{display:inline-block;min-width:34px;padding:1px 5px;margin-right:7px;border-radius:5px;font-size:10px;font-weight:800;letter-spacing:.4px;text-align:center;vertical-align:1px;border:1px solid rgba(128,128,128,.45)}
+
+.lvg{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+.lvg .gm{border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:12px;min-width:150px}
+.lvg .gm b{font-size:14px}
+.lvg .gm.on{border-color:#e5484d}
+.lvg .gm .st{color:var(--mute);font-size:11px}
+.lvg .gm.on .st{color:#ff8a8d;font-weight:700}
+.lvt{font-size:26px;font-weight:800;margin-left:auto;color:#ffd24a}
+.lvh{display:flex;align-items:center;gap:8px;padding:12px 14px 4px}
+.lvr{display:flex;gap:10px;align-items:baseline;padding:3px 14px;font-size:13px}
+.lvr .nm{flex:1}
+.lvr .pp{min-width:40px;text-align:right;font-weight:800;color:#ffd24a}
+.lvr .gm2{color:var(--mute);font-size:11px}
+.lvz{padding:4px 14px 12px;font-size:12px;color:var(--mute)}
+.livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5484d;margin-right:6px;animation:lvp 1.2s infinite}
+@keyframes lvp{50%{opacity:.25}}
 .tlogo{width:26px;height:26px;object-fit:contain;border-radius:5px;margin-right:7px;vertical-align:-8px}
 .tlogo.big{width:56px;height:56px;margin-right:12px;vertical-align:-18px;border-radius:8px}
 .ptsc,tr.grp td.ptsc{color:#c99700 !important;font-weight:800}
@@ -120,7 +136,7 @@ var me={id:null,tid:null,admin:false,canWrite:true};
 var db=null,busy=false,armed=null,deferred=false,pointerDown=false,toastT=null,OWN=new Map(),DUPS=[],loadErr='';
 var HIST=null;
 var ui={season:'cur',sTeam:'',week:null,givePk:new Set(),getPk:new Set(),inj:'',tab:'classement',team:null,q:'',pos:'',nhl:'',status:'libres',sort:'pts',limit:100,give:new Set(),get:new Set(),ca:'',cb:'',cg:new Set(),cr:new Set(),cgp:new Set(),crp:new Set(),to:'',note:'',importMsg:'',assignQ:'',assignTeam:'',ovQ:'',per:'all',sd:'desc',dy:2027,dr:'',dq:'',dslot:null};
-var TABS=[['classement','Classement'],['equipes','Alignement'],['joueurs','Joueurs'],['echanges','Transactions'],['repechage','Repêchage'],['commissaire','Ligue']];
+var TABS=[['classement','Classement'],['direct','En direct'],['equipes','Alignement'],['joueurs','Joueurs'],['echanges','Transactions'],['repechage','Repêchage'],['commissaire','Ligue']];
 
 
 /* ---------- langue ---------- */
@@ -1266,7 +1282,7 @@ function render(){
   if(!me.canWrite)v.append(h('div',{class:'banner'},window.POOL_AUTH&&window.POOL_AUTH.signedIn?'Tu as un accès en lecture seule.':'Mode lecture : connecte-toi avec Google (bouton en haut) pour participer.'));
   if(me.admin&&DUPS.length)v.append(h('div',{class:'banner'},'⚠ Joueur(s) présent(s) dans deux équipes : '+DUPS.map(pname).join(', ')+'. Libère-les dans une des deux équipes (onglet Alignement).'));
   if(ui.season!=='cur'&&HIST){v.append(vSeason(+ui.season));return;}
-  var fn={classement:vStand,equipes:vTeam,joueurs:vPlayers,echanges:vTrades,repechage:vDraft,commissaire:vAdmin}[ui.tab]||vStand;
+  var fn={classement:vStand,direct:vLive,equipes:vTeam,joueurs:vPlayers,echanges:vTrades,repechage:vDraft,commissaire:vAdmin}[ui.tab]||vStand;
   v.append(fn());
   rollover();
 }
@@ -1277,6 +1293,110 @@ document.addEventListener('focusout',function(){if(deferred)setTimeout(function(
 document.getElementById('season').addEventListener('change',function(){ui.season=this.value;render();window.scrollTo(0,0);});
 document.getElementById('lang').addEventListener('click',function(){LANG=LANG==='en'?'fr':'en';try{localStorage.setItem('poolLang',LANG);}catch(e){}TC={};render();});
 window.addEventListener('hashchange',function(){var t=location.hash.slice(1);if(TABS.some(function(x){return x[0]===t;})&&t!==ui.tab){ui.tab=t;render();}});
+
+
+/* ---------- En direct : points de la soirée (ESPN, gratuit) ---------- */
+var LV={date:'',ev:[],st:new Map(),ts:0,try0:0,err:'',busy:false,cache:{}};
+var ESPN='https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/';
+var EAB={NJ:'NJD',SJ:'SJS',LA:'LAK',TB:'TBL',UTAH:'UTA'};
+function nab(x){return EAB[x]||x;}
+function nrm(x){return String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\./g,'').replace(/[^a-z ]/g,' ').replace(/\b(jr|sr|ii|iii)\b/g,'').replace(/\s+/g,' ').trim();}
+function eveDate(){
+  var d=new Date(Date.now()-6*3600*1000),p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+  return p.replace(/-/g,'');
+}
+function toiSec(x){var m=/^(\d+):(\d+)$/.exec(x||'');return m?(+m[1])*60+(+m[2]):0;}
+function activeNames(){
+  var m=new Map();
+  S.teams.forEach(function(_,tid){teamStat(tid).act.forEach(function(i){var p=S.catalog.get(i);if(!p)return;var k=nrm(p.n);if(!m.has(k))m.set(k,[]);m.get(k).push({tid:tid,pid:i,t:p.t,pos:p.pos});});});
+  return m;
+}
+function parseGame(sum,ev,names,out){
+  var fin=ev.state==='post',teams=(sum.boxscore&&sum.boxscore.players)||[];
+  var sc={};ev.comp.forEach(function(c){sc[c.ab]=+c.score||0;});
+  teams.forEach(function(t){
+    var ab=nab(t.team.abbreviation),opp=ev.comp.filter(function(c){return c.ab!==ab;})[0],me2=sc[ab]||0,op=opp?sc[opp.ab]:0;
+    (t.statistics||[]).forEach(function(g){
+      var isG=g.name==='goalies',ki=g.keys||[];
+      var gi=ki.indexOf('goals'),ai=ki.indexOf('assists'),ga=ki.indexOf('goalsAgainst'),ti=ki.indexOf('timeOnIce');
+      var maxToi=0;
+      if(isG)(g.athletes||[]).forEach(function(a){maxToi=Math.max(maxToi,toiSec(a.stats[ti]));});
+      (g.athletes||[]).forEach(function(a){
+        var k=nrm(a.athlete.displayName),c=names.get(k);if(!c)return;
+        var hit=c.filter(function(x){return x.t===ab;})[0]||c[0];
+        var gl=gi>=0?(+a.stats[gi]||0):0,as=ai>=0?(+a.stats[ai]||0):0,pts=gl+as,note='';
+        if(isG){
+          var tsec=toiSec(a.stats[ti]),gaa=ga>=0?(+a.stats[ga]||0):0;
+          if(fin&&me2>op&&tsec>=maxToi&&tsec>0){pts+=1.5;note='V';}
+          if(fin&&gaa===0&&tsec>=59*60){pts+=3;note=(note?note+' ':'')+'BL';}
+        }
+        out.set(hit.pid,{tid:hit.tid,g:gl,a:as,pts:pts,note:note,ev:ev.id,live:ev.state==='in'});
+      });
+    });
+  });
+}
+function loadLive(){
+  if(LV.busy)return Promise.resolve();
+  LV.busy=true;LV.try0=Date.now();var date=eveDate(),names=activeNames();
+  return fetch(ESPN+'scoreboard?dates='+date,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('ESPN '+r.status);return r.json();}).then(function(sb){
+    var evs=(sb.events||[]).map(function(e){var c=(e.competitions&&e.competitions[0])||{};
+      return {id:e.id,state:e.status.type.state,detail:e.status.type.shortDetail,date:e.date,comp:(c.competitors||[]).map(function(x){return {ab:nab(x.team.abbreviation),score:x.score,home:x.homeAway==='home'};})};});
+    var todo=evs.filter(function(e){return e.state==='in'||(e.state==='post'&&!LV.cache[e.id]);});
+    return Promise.all(todo.map(function(e){return fetch(ESPN+'summary?event='+e.id,{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&e.state==='post')LV.cache[e.id]=j;e.sum=j;}).catch(function(){});})).then(function(){
+      var out=new Map();
+      evs.forEach(function(e){var sum=e.state==='post'?LV.cache[e.id]:e.sum;if(sum&&(e.state==='in'||e.state==='post'))parseGame(sum,e,names,out);});
+      LV.date=date;LV.ev=evs;LV.st=out;LV.ts=Date.now();LV.err='';
+    });
+  }).catch(function(e){LV.err='Impossible de joindre ESPN pour le moment ('+e.message+').';}).then(function(){LV.busy=false;if(ui.tab==='direct')sched();});
+}
+function liveTick(){
+  if(document.hidden||ui.tab!=='direct'||ui.season!=='cur')return;
+  var live=LV.ev.some(function(e){return e.state==='in';}),age=Date.now()-LV.try0;
+  if(!LV.try0||(live&&age>40000)||(!live&&age>240000))loadLive();
+}
+function vLive(){
+  if(!LV.try0||Date.now()-LV.try0>60000)loadLive();
+  var teams=[];
+  S.teams.forEach(function(t,id){
+    var st=teamStat(id),rows=[],zero=[],soon=0,tot=0;
+    st.act.forEach(function(i){
+      var p=S.catalog.get(i);if(!p)return;
+      var r=LV.st.get(i);
+      if(r){tot+=r.pts;if(r.pts>0)rows.push({p:p,r:r});else zero.push(p);}
+      else if(LV.ev.some(function(e){return e.state==='pre'&&e.comp.some(function(c){return c.ab===p.t;});}))soon++;
+    });
+    rows.sort(function(a,b){return b.r.pts-a.r.pts;});
+    teams.push({id:id,t:t,rows:rows,zero:zero,soon:soon,tot:tot});
+  });
+  teams.sort(function(a,b){return b.tot-a.tot||tname(a.id).localeCompare(tname(b.id));});
+  function evOf(id){return LV.ev.filter(function(e){return e.id===id;})[0];}
+  function gline(e){if(!e)return '';var a=e.comp.filter(function(c){return !c.home;})[0],hm=e.comp.filter(function(c){return c.home;})[0];return a&&hm?a.ab+' '+a.score+' – '+hm.ab+' '+hm.score:'';}
+  var nLive=LV.ev.filter(function(e){return e.state==='in';}).length;
+  var strip=LV.ev.length?LV.ev.map(function(e){
+    var a=e.comp.filter(function(c){return !c.home;})[0],hm=e.comp.filter(function(c){return c.home;})[0];if(!a||!hm)return null;
+    var stt=e.state==='in'?e.detail:e.state==='post'?'Final':new Date(e.date).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit',timeZone:'America/Toronto'});
+    return h('div',{class:'gm'+(e.state==='in'?' on':'')},h('b',null,a.ab+' '+(e.state==='pre'?'':a.score)+'  @  '+hm.ab+' '+(e.state==='pre'?'':hm.score)),h('div',{class:'st'},(e.state==='in'?'● ':'')+stt));
+  }):h('div',{class:'empty'},LV.ts?'Aucun match pour cette soirée.':'Chargement…');
+  var cards=teams.map(function(x,i){
+    var lines=x.rows.map(function(o){
+      var det=o.p.pos==='G'?(o.r.note?o.r.note:'—'):(o.r.g+' B · '+o.r.a+' A');
+      return h('div',{class:'lvr'},h('span',{class:'nm'},h('b',null,o.p.n),' ',h('span',{class:'gm2'},o.p.t+(o.r.live?' · en cours':''))),h('span',{class:'gm2'},det),h('span',{class:'pp'},r1(o.r.pts)));
+    });
+    var tail=[];
+    if(x.zero.length)tail.push('Sans point : '+x.zero.map(function(p){return p.n;}).join(', ')+'.');
+    if(x.soon)tail.push(x.soon+' joueur'+(x.soon>1?'s':'')+' à venir ce soir.');
+    return h('div',{class:'card',style:'border-left:5px solid '+tcol(x.id)},
+      h('div',{class:'lvh'},h('span',{class:'mute'},String(i+1)),dot(x.id),h('strong',{style:'font-size:16px'},x.t.name),h('span',{class:'lvt'},'+'+r1(x.tot))),
+      lines.length?lines:h('div',{class:'lvz'},'Aucun point pour l\'instant.'),
+      tail.length?h('div',{class:'lvz'},tail.join(' ')):null);
+  });
+  return h('div',null,
+    h('div',{class:'card'},h('h2',null,nLive?h('span',null,h('span',{class:'livedot'}),'En direct — ',nLive+(nLive>1?' matchs en cours':' match en cours')):'Soirée du '+(LV.date?LV.date.slice(0,4)+'-'+LV.date.slice(4,6)+'-'+LV.date.slice(6):'')),
+      h('div',{class:'lvg'},strip),
+      h('p',{class:'mute',style:'font-size:12px;margin:0;padding:0 14px 12px'},'Points de la soirée des joueurs actifs de chaque équipe (buts + passes ; gardiens : 1,5 par victoire et 3 par jeu blanc, comptés à la fin du match). Source : ESPN, actualisé automatiquement'+(LV.ts?' · dernière mise à jour '+new Date(LV.ts).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'')+'. Ces points s\'ajoutent au classement quand la LNH publie ses statistiques officielles.')),
+    LV.err?h('div',{class:'banner'},LV.err):null,
+    cards);
+}
 
 /* ---------- démarrage ---------- */
 /* keepers : chaque gérant garde KEEPN joueurs; date limite fixée par la ligue; stockés dans teams/<id>.keepers */
@@ -1353,6 +1473,7 @@ async function init(){
   loadCatalog();
   /* rafraîchissement automatique : points et blessures toutes les 3 minutes (onglet visible) et au retour sur l'onglet */
   setInterval(function(){if(!document.hidden)loadCatalog();},3*60*1000);
+  setInterval(liveTick,15000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-lastLoad>60*1000)loadCatalog();});
   sub(db.collection('log').orderBy('at','desc').limit(80),function(s){S.log=s.docs.map(function(d){return d.data();});});
   sub(db.collection('teams'),function(s){S.teams=new Map();s.docs.forEach(function(d){S.teams.set(d.id,d.data());});});
