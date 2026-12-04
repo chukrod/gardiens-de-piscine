@@ -122,7 +122,8 @@ var TABS=[['classement','Classement'],['equipes','Alignement'],['joueurs','Joueu
 
 /* ---------- langue ---------- */
 var LANG='fr';try{LANG=localStorage.getItem('poolLang')==='en'?'en':'fr';}catch(e){}
-var D_EN={
+var D_EN={'Historique par semaine':'Weekly history','Semaine en cours':'Current week','Moyenne des semaines terminées':'Average of completed weeks','Moy.':'Avg',
+'Points de chaque équipe par semaine (lundi au dimanche). Le meilleur pointage de chaque semaine est en jaune. * = semaine en cours (se met à jour automatiquement). Semaines 1 à 9 : données Fantrax.':'Each team\'s points per week (Monday to Sunday). The best score of each week is in yellow. * = current week (updates automatically). Weeks 1 to 9: Fantrax data.',
 'Alignements':'Lineups','Actifs':'Active','Banc':'Bench',
 'Saison':'Season','Classement final':'Final standings','Palmarès':'Hall of fame','Titres':'Titles','Saisons':'Seasons','Pts A+D':'Skater PTS','Buts A+D':'Skater G','Retour à la saison actuelle':'Back to current season','← Retour à la saison actuelle':'← Back to current season','🏆 Champion':'🏆 Champion','2e':'2nd','3e':'3rd','Meilleur pointage':'Highest score','Plus bas pointage':'Lowest score','Saison introuvable.':'Season not found.',
 'Classement':'Standings','Alignement':'Lineup','Joueurs':'Players','Transactions':'Transactions','Ligue':'League',
@@ -703,6 +704,28 @@ function vStand(){
       h('td',{class:'n'},money(r.st.sal)),
       h('td',{class:'n'+(cap-r.st.sal<0?' bad':'')},money(cap-r.st.sal),(S.ov.cap&&S.ov.cap[r.id]!=null)?h('span',{class:'mute',title:'Plafond ajusté par le commissaire (défaut : '+money(S.cfg.cap)+')'},' ✎'):null));
   });
+  var wkCard=null;
+  if(WKS&&rows.length){
+    var ci=WEEKS.indexOf(wkNow())+1,ncol=Math.max(ci,WKS.labels.length);
+    var val=function(id,i){var a=WKS.teams[id];if(i===ci)return weekPts(id,teamStat(id));return a&&a[i-1]!=null?a[i-1]:null;};
+    var top={};for(var wi=1;wi<=ncol;wi++){var mx=-1;rows.forEach(function(r){var v=val(r.id,wi);if(v!=null&&v>mx)mx=v;});top[wi]=mx;}
+    var hd=[h('th',null,'Équipe')];
+    for(var wj=1;wj<=ncol;wj++)hd.push(h('th',{class:'n',title:wj===ci?tr('Semaine en cours'):(WKS.labels[wj-1]||'')},'S'+wj+(wj===ci?'*':'')));
+    hd.push(h('th',{class:'n',title:tr('Moyenne des semaines terminées')},tr('Moy.')));
+    var wbody=rows.map(function(r){
+      var cells=[h('td',{style:'box-shadow:inset 5px 0 0 '+tcol(r.id)},dot(r.id),h('strong',null,r.t.name))],sum=0,n=0;
+      for(var wk=1;wk<=ncol;wk++){
+        var v=val(r.id,wk);
+        if(v!=null&&wk<ci){sum+=v;n++;}
+        cells.push(h('td',{class:'n'+(v!=null&&v===top[wk]?' top':''),style:v!=null&&v===top[wk]?'font-weight:700;color:#facc15':(wk===ci?'opacity:.75':'')},v==null?'—':r1(v)));
+      }
+      cells.push(h('td',{class:'n'},n?r1(sum/n):'—'));
+      return h('tr',null,cells);
+    });
+    wkCard=h('div',{class:'card'},h('h2',null,'Historique par semaine'),
+      h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,hd)),h('tbody',null,wbody))),
+      h('p',{class:'mute',style:'margin:8px 0 0;font-size:12px'},'Points de chaque équipe par semaine (lundi au dimanche). Le meilleur pointage de chaque semaine est en jaune. * = semaine en cours (se met à jour automatiquement). Semaines 1 à 9 : données Fantrax.'));
+  }
   return h('div',null,noTeamBanner(),
     h('div',{class:'card'},h('h2',null,'Classement'),
       rows.length?h('div',{class:'scroll'},h('table',null,
@@ -710,7 +733,7 @@ function vStand(){
         h('tbody',null,body))):h('div',{class:'empty'},'Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Ligue.'),
       h('p',{class:'mute',style:'margin:10px 0 0;font-size:13px'},'Plafond : '+money(S.cfg.cap)+' sur les joueurs actifs (15 : 10 A, 4 D, 1 G) · Seuls les points des joueurs actifs comptent.'),
       h('p',{class:'mute',style:'margin:4px 0 0;font-size:12px'},'Pts A / D / G : points des attaquants, défenseurs et gardiens comptés au classement. Les points acquis avant le 2 décembre sont répartis à partir du total Fantrax (estimation) ; la répartition est exacte à partir de maintenant.'),
-      h('p',{class:'mute',style:'margin:4px 0 0;font-size:12px'},'Le site ajoute les points NHL des joueurs actifs à chaque mise à jour quotidienne. Fantrax comptabilise les matchs de la veille avec un délai : un écart temporaire de quelques points avec Fantrax est normal et se résorbe quand Fantrax rattrape.')));
+      h('p',{class:'mute',style:'margin:4px 0 0;font-size:12px'},'Le site ajoute les points NHL des joueurs actifs à chaque mise à jour quotidienne. Fantrax comptabilise les matchs de la veille avec un délai : un écart temporaire de quelques points avec Fantrax est normal et se résorbe quand Fantrax rattrape.')),wkCard);
 }
 function vRos(L){
   function blk(st,tt){
@@ -1216,6 +1239,7 @@ var lastLoad=0;
 function loadCatalog(){
   lastLoad=Date.now();
   if(!HIST)loadHist();
+  if(!WKS)loadWeeks();
   fetch('players.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){
     var m=new Map();S.hist=d.hist||{};S.upd=String(d.updated||'').slice(0,10);
     var dates=Object.keys(S.hist).sort();
@@ -1237,6 +1261,8 @@ function loadCatalog(){
     S.catalog=m;S.meta={updated:d.updated||'',season:d.season||''};applyOv();sched();
   }).catch(function(){loadErr='Impossible de charger la liste des joueurs.';sched();});
 }
+var WKS=null;
+function loadWeeks(){fetch('weeks.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){WKS=d;sched();}).catch(function(){});}
 function loadHist(){fetch('history.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){HIST=d;sched();}).catch(function(){});}
 function logTx(kind,tid,text){return db.collection('log').add({kind:kind,tid:tid,text:text,at:new Date().toISOString()}).catch(function(){});}
 function sub(ref,fn){
