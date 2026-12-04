@@ -787,17 +787,13 @@ function vStand(){
       return h('tr',null,cells);
     });
     wkCard=h('div',{class:'card'},h('h2',null,'Historique par semaine'),
-      h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,hd)),h('tbody',null,wbody))),
-      h('p',{class:'mute',style:'margin:8px 0 0;font-size:12px'},'Points de chaque équipe par semaine (lundi au dimanche). Le meilleur pointage de chaque semaine est en jaune. * = semaine en cours (se met à jour automatiquement). Semaines 1 à 9 : données Fantrax.'));
+      h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,hd)),h('tbody',null,wbody))));
   }
   return h('div',null,noTeamBanner(),
     h('div',{class:'card'},h('h2',null,'Classement'),
       rows.length?h('div',{class:'scroll'},h('table',null,
         h('thead',null,h('tr',null,h('th',{class:'n'},'#'),h('th',null,'Équipe'),h('th',{class:'n'},'Pts sem.'),h('th',{class:'ctr'},'Pts total'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Pts A'),h('th',{class:'n'},'Pts D'),h('th',{class:'n'},'Pts G'),h('th',{class:'n'},'MJ'),h('th',{class:'n'},'Salaire actif'),h('th',{class:'n'},'Marge'))),
-        h('tbody',null,body))):h('div',{class:'empty'},'Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Ligue.'),
-      h('p',{class:'mute',style:'margin:10px 0 0;font-size:13px'},'Plafond : '+money(S.cfg.cap)+' sur les joueurs actifs (15 : 10 A, 4 D, 1 G) · Seuls les points des joueurs actifs comptent.'),
-      h('p',{class:'mute',style:'margin:4px 0 0;font-size:12px'},'Pts A / D / G : points des attaquants, défenseurs et gardiens comptés au classement. Les points acquis avant le 2 décembre sont répartis à partir du total Fantrax (estimation) ; la répartition est exacte à partir de maintenant.'),
-      h('p',{class:'mute',style:'margin:4px 0 0;font-size:12px'},'Le site ajoute les points NHL des joueurs actifs à chaque mise à jour quotidienne. Fantrax comptabilise les matchs de la veille avec un délai : un écart temporaire de quelques points avec Fantrax est normal et se résorbe quand Fantrax rattrape.')),wkCard);
+        h('tbody',null,body))):h('div',{class:'empty'},'Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Ligue.')),wkCard);
 }
 function vRos(L){
   function blk(st,tt){
