@@ -110,7 +110,7 @@ input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);
 <script src="firebase-shim.js"></script>
 <script>
 'use strict';
-var DEF={name:'Gardiens de piscine',cap:104,maxPlayers:30,maxTeams:13,maxClaims:2,maxDrops:2,deadline:'2027-03-01T15:00:00-05:00',keepers:8,keeperDeadline:'2027-08-15T23:59:00-04:00',tradesOpen:true,rosterOpen:true,requireApproval:false};
+var DEF={name:'Gardiens de piscine',cap:104,maxPlayers:30,maxTeams:13,maxDrops:2,deadline:'2027-03-01T15:00:00-05:00',keepers:8,keeperDeadline:'2027-08-15T23:59:00-04:00',tradesOpen:true,rosterOpen:true,requireApproval:false};
 var LIM={F:10,D:4,G:1};
 var WEEKS=["2026-09-29","2026-10-05","2026-10-12","2026-10-19","2026-10-26","2026-11-02","2026-11-09","2026-11-16","2026-11-23","2026-11-30","2026-12-07","2026-12-14","2026-12-21","2026-12-28","2027-01-04","2027-01-11","2027-01-18","2027-01-25","2027-02-01","2027-02-08","2027-02-15","2027-02-22","2027-03-01","2027-03-08","2027-03-15","2027-03-22","2027-03-29","2027-04-05"];
 var STL={DTD:'J-à-J',OUT:'Absent',IR:'RB',LT:'RBLD',MIN:'Mineures'},STT={DTD:'Day-to-day',OUT:'Absent au prochain match',IR:'Réserve des blessés',LT:'Blessé longue durée',MIN:'Dans les mineures'};
@@ -188,19 +188,18 @@ var D_EN={'Alignement illégal':'Illegal lineup','Échange conclu — alignement
 'Aucun joueur trouvé.':'No player found.','Langue':'Language','Pts sem.':'Week PTS','Le site ajoute les points NHL des joueurs actifs à chaque mise à jour quotidienne. Fantrax comptabilise les matchs de la veille avec un délai : un écart temporaire de quelques points avec Fantrax est normal et se résorbe quand Fantrax rattrape.':'The site adds active players\' NHL points at each daily update. Fantrax counts the previous day\'s games with a delay: a temporary gap of a few points versus Fantrax is normal and closes once Fantrax catches up.','Cliquer pour trier (croissant / décroissant)':'Click to sort (ascending / descending)','Repêchage':'Draft','Toutes les rondes':'All rounds','Ronde ':'Round ','Année ':'Year ','Équipe qui repêche':'Drafting team','Joueur repêché':'Player drafted','Repêcher':'Draft','Choisir':'Select','Annuler':'Undo','Repêchage terminé.':'Draft complete.','Commissaire : saisir le choix':'Commissioner: enter the pick','Chercher un joueur':'Search a player','Ordre en serpent (les rondes paires sont inversées)':'Snake order (even rounds reversed)','Réinitialiser (classement inversé)':'Reset (reverse standings)','Tape au moins 2 lettres du nom du joueur.':'Type at least 2 letters of the player name.','Le joueur est ajouté automatiquement au banc de cette équipe.':'The player is automatically added to this team\'s bench.','Choix annulé.':'Pick undone.','Ordre enregistré.':'Order saved.','⏱ Au tour de cette équipe':'⏱ On the clock','Logo de l\'équipe':'Team logo','Choisis une image (PNG, JPG…) : elle remplace la pastille dans tout le site. Elle est redimensionnée automatiquement.':'Pick an image (PNG, JPG…): it replaces the badge across the site. It is resized automatically.','Logo enregistré.':'Logo saved.','Logo retiré.':'Logo removed.','Choisis une image.':'Pick an image.','Retirer':'Remove','Pts total':'Total PTS','Pts A':'F PTS','Pts D':'D PTS','Pts G':'G PTS','Écart':'Behind',
 'Pts A / D / G : points des attaquants, défenseurs et gardiens comptés au classement. Les points acquis avant le 2 décembre sont répartis à partir du total Fantrax (estimation) ; la répartition est exacte à partir de maintenant.':'F / D / G PTS: points from forwards, defensemen and goalies counted in the standings. Points earned before December 2 are split from the Fantrax total (estimate); the split is exact from now on.','Période':'Period','Saison':'Season','7 derniers jours':'Last 7 days','14 derniers jours':'Last 14 days','30 derniers jours':'Last 30 days',
 'Pts 7 j':'PTS 7D','Pts 14 j':'PTS 14D','Pts 30 j':'PTS 30D','Libérations (saison)':'Drops (season)','Libérations utilisées':'Drops used',
-'Réclamations et libérations restantes':'Claims and drops remaining','Libérations max par équipe (saison)':'Max drops per team (season)',
+'Libérations restantes':'Drops remaining','Libérations max par équipe (saison)':'Max drops per team (season)',
 'Points':'Points','Profil du joueur (nouvel onglet)':'Player profile (new tab)','Utilisées enregistrées.':'Used drops saved.','Libérations enregistrées.':'Drops saved.'
 };
 var P_EN=[
 [/^Plus de libérations \((\d+) max par saison\)\.$/,'No drops left ($1 max per season).'],
-[/^Chaque équipe peut libérer (\d+) joueurs par saison et réclamer (\d+) joueurs par semaine\.$/,'Each team may drop $1 players per season and claim $2 players per week.'],
+[/^Chaque équipe peut libérer (\d+) joueurs par saison\.$/,'Each team may drop $1 players per season.'],
 [/^Calculé sur (\d+) jours \(historique en construction\)$/,'Computed over $1 days (history still building)'],
 [/^Calculé sur (\d+) jours$/,'Computed over $1 days'],
 [/^Maximum de (\d+) (gardien|défenseurs|attaquants) actifs\.$/,function(m){return 'Maximum of '+m[1]+' active '+({gardien:'goalie',défenseurs:'defensemen',attaquants:'forwards'})[m[2]]+'.';}],
 [/^Dépasserait le plafond salarial \((.+)\)\.$/,'Would exceed the salary cap ($1).'],
 [/^Ce joueur appartient déjà à (.+)\.$/,'This player already belongs to $1.'],
 [/^Alignement complet \((\d+) joueurs max\)\.$/,'Roster full ($1 players max).'],
-[/^Plus de réclamations cette semaine \((\d+) max\)\.$/,'No claims left this week ($1 max).'],
 [/^(.+) ne fait plus partie de (.+)\.$/,'$1 is no longer on $2.'],
 [/^Le choix (.+) n'appartient plus à (.+)\.$/,'Pick $1 no longer belongs to $2.'],
 [/^(.+) dépasserait (\d+) joueurs\.$/,'$1 would exceed $2 players.'],
@@ -601,7 +600,6 @@ function teamStat(tid){
 }
 function weekKey(){return wkNow();}
 function dropsLeft(tid){return S.cfg.maxDrops-(rxd(tid).dr||0);}
-function claimsLeft(tid){var r=rxd(tid);return S.cfg.maxClaims-(r.cw===weekKey()?r.cn:0);}
 /* écrit un alignement en « encaissant » d'abord les points des joueurs actifs */
 function pack(tid,ids,act,claim,wk,drop){
   var st=teamStat(tid),p0={},plan={},cur=wkNow();
@@ -636,7 +634,6 @@ function addCheck(tid,pid){
   if(!p)return 'Joueur introuvable.';
   if(OWN.has(pid))return 'Ce joueur appartient déjà à '+tname(OWN.get(pid))+'.';
   if(st.n+1>S.cfg.maxPlayers)return 'Alignement complet ('+S.cfg.maxPlayers+' joueurs max).';
-  if(!me.admin&&claimsLeft(tid)<=0)return 'Plus de réclamations cette semaine ('+S.cfg.maxClaims+' max).';
   return '';
 }
 function actCheck(tid,pid){
@@ -878,7 +875,7 @@ function vTeam(){
           h('div',null,h('b',null,st.na+'/15'),h('span',null,'Actifs')),
           h('div',null,h('b',null,st.n-st.na),h('span',null,'Banc')),
           h('div',null,h('b',{class:keepersOf(tid).length>keepN()?'bad':''},keepersOf(tid).length+'/'+keepN()),h('span',null,'Keepers')),
-          h('div',null,h('b',null,Math.max(0,claimsLeft(tid))+'/'+S.cfg.maxClaims),h('span',null,'Réclamations (sem.)')),h('div',null,h('b',null,Math.max(0,dropsLeft(tid))+'/'+S.cfg.maxDrops),h('span',null,'Libérations (saison)'))),
+          h('div',null,h('b',null,Math.max(0,dropsLeft(tid))+'/'+S.cfg.maxDrops),h('span',null,'Libérations (saison)'))),
         h('label',{style:'font-size:12px;color:var(--mute)'},'Voir une équipe ',sel)),
       bar(st.sal,capOf(tid)),
       h('div',{class:'mute'},'Gérant : '+(t.manager||(t.ownerId?'—':'équipe non réclamée')))),
@@ -1096,15 +1093,14 @@ function statusCard(){
   var rows=ids.map(function(id){
     var used=h('input',{type:'number',min:0,step:1,value:rxd(id).dr||0,style:'width:70px'});
     return h('tr',id===me.tid?{class:'me'}:null,h('td',null,dot(id),h('strong',null,tname(id))),
-      h('td',{class:'n'},Math.max(0,claimsLeft(id))+'/'+S.cfg.maxClaims),
       h('td',{class:'n'+(dropsLeft(id)<=0?' bad':'')},Math.max(0,dropsLeft(id))+'/'+S.cfg.maxDrops),
       me.admin?h('td',null,used,' ',h('button',{class:'btn sec sm',disabled:busy||!S.rx.has(id),onclick:function(){
         var n=parseInt(used.value,10);if(!(n>=0&&n<=50)){toast('Valeur invalide.',true);return;}
         act(function(){return db.doc('rosters/'+id).set(Object.assign({},S.rx.get(id),{dr:n}));},'Libérations enregistrées.');}},'Enregistrer')):null);
   });
-  return h('div',{class:'card'},h('h2',null,'Réclamations et libérations restantes'),
-    ids.length?h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,h('th',null,'Équipe'),h('th',{class:'n'},'Réclamations (sem.)'),h('th',{class:'n'},'Libérations (saison)'),me.admin?h('th',null,'Libérations utilisées'):null)),h('tbody',null,rows))):h('div',{class:'empty'},'Aucune équipe.'),
-    h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Chaque équipe peut libérer '+S.cfg.maxDrops+' joueurs par saison et réclamer '+S.cfg.maxClaims+' joueurs par semaine.'));
+  return h('div',{class:'card'},h('h2',null,'Libérations restantes'),
+    ids.length?h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,h('th',null,'Équipe'),h('th',{class:'n'},'Libérations (saison)'),me.admin?h('th',null,'Libérations utilisées'):null)),h('tbody',null,rows))):h('div',{class:'empty'},'Aucune équipe.'),
+    h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Chaque équipe peut libérer '+S.cfg.maxDrops+' joueurs par saison.'));
 }
 function vAdmin(){
   if(!me.admin)return h('div',null,logoCard(),keepersCard(),statusCard());
