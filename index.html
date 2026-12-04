@@ -108,11 +108,11 @@ input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);
 <script src="firebase-shim.js"></script>
 <script>
 'use strict';
-var DEF={name:'Gardiens de piscine',cap:104,maxPlayers:30,maxTeams:13,maxClaims:2,maxDrops:2,deadline:'2027-03-01T23:59:00-05:00',tradesOpen:true,rosterOpen:true,requireApproval:false};
+var DEF={name:'Gardiens de piscine',cap:104,maxPlayers:30,maxTeams:13,maxClaims:2,maxDrops:2,deadline:'2027-03-01T15:00:00-05:00',tradesOpen:true,rosterOpen:true,requireApproval:false};
 var LIM={F:10,D:4,G:1};
 var WEEKS=["2026-09-29","2026-10-05","2026-10-12","2026-10-19","2026-10-26","2026-11-02","2026-11-09","2026-11-16","2026-11-23","2026-11-30","2026-12-07","2026-12-14","2026-12-21","2026-12-28","2027-01-04","2027-01-11","2027-01-18","2027-01-25","2027-02-01","2027-02-08","2027-02-15","2027-02-22","2027-03-01","2027-03-08","2027-03-15","2027-03-22","2027-03-29","2027-04-05"];
 var STL={DTD:'J-à-J',OUT:'Absent',IR:'RB',LT:'RBLD',MIN:'Mineures'},STT={DTD:'Day-to-day',OUT:'Absent au prochain match',IR:'Réserve des blessés',LT:'Blessé longue durée',MIN:'Dans les mineures'};
-var S={hist:{},upd:'',cfg:Object.assign({},DEF),catalog:new Map(),meta:{updated:'',season:''},ov:{cap:{},sal:{},col:{}},teams:new Map(),rosters:new Map(),rx:new Map(),draft:{},picks:{o:{},n:{}},trades:[],log:[]};
+var S={locks:{},hist:{},upd:'',cfg:Object.assign({},DEF),catalog:new Map(),meta:{updated:'',season:''},ov:{cap:{},sal:{},col:{}},teams:new Map(),rosters:new Map(),rx:new Map(),draft:{},picks:{o:{},n:{}},trades:[],log:[]};
 var me={id:null,tid:null,admin:false,canWrite:true};
 var db=null,busy=false,armed=null,deferred=false,pointerDown=false,toastT=null,OWN=new Map(),DUPS=[],loadErr='';
 var HIST=null;
@@ -122,7 +122,7 @@ var TABS=[['classement','Classement'],['equipes','Alignement'],['joueurs','Joueu
 
 /* ---------- langue ---------- */
 var LANG='fr';try{LANG=localStorage.getItem('poolLang')==='en'?'en':'fr';}catch(e){}
-var D_EN={'Historique par semaine':'Weekly history','Semaine en cours':'Current week','Moyenne des semaines terminées':'Average of completed weeks','Moy.':'Avg',
+var D_EN={'Alignement verrouillé depuis le début des matchs de la semaine':'Lineup locked since the start of this week\'s games','Tu peux préparer les semaines suivantes.':'You can plan upcoming weeks.','Verrouillage : ':'Locks: ',' (premier match de la semaine). ':' (first game of the week). ','Historique par semaine':'Weekly history','Semaine en cours':'Current week','Moyenne des semaines terminées':'Average of completed weeks','Moy.':'Avg',
 'Points de chaque équipe par semaine (lundi au dimanche). Le meilleur pointage de chaque semaine est en jaune. * = semaine en cours (se met à jour automatiquement). Semaines 1 à 9 : données Fantrax.':'Each team\'s points per week (Monday to Sunday). The best score of each week is in yellow. * = current week (updates automatically). Weeks 1 to 9: Fantrax data.',
 'Alignements':'Lineups','Actifs':'Active','Banc':'Bench',
 'Saison':'Season','Classement final':'Final standings','Palmarès':'Hall of fame','Titres':'Titles','Saisons':'Seasons','Pts A+D':'Skater PTS','Buts A+D':'Skater G','Retour à la saison actuelle':'Back to current season','← Retour à la saison actuelle':'← Back to current season','🏆 Champion':'🏆 Champion','2e':'2nd','3e':'3rd','Meilleur pointage':'Highest score','Plus bas pointage':'Lowest score','Saison introuvable.':'Season not found.',
@@ -791,8 +791,9 @@ function vTeam(){
   var ids=[];S.teams.forEach(function(_,id){ids.push(id);});
   var tid=ui.team&&S.teams.has(ui.team)?ui.team:(S.teams.has(me.tid)?me.tid:ids[0]);
   if(!tid)return h('div',null,noTeamBanner(),h('div',{class:'card empty'},'Aucune équipe pour l\'instant.'));
-  var t=S.teams.get(tid),st=teamStat(tid),canE=canEditRoster(tid)&&rosterOpen();
+  var t=S.teams.get(tid),st=teamStat(tid),canE0=canEditRoster(tid)&&rosterOpen();
   var cur=wkNow(),wsel=(ui.week&&ui.week>=cur&&WEEKS.indexOf(ui.week)>=0)?ui.week:cur,planMode=wsel!==cur;
+  var lk=!planMode&&lineupLocked(),canE=canE0&&!lk;
   var A=planMode?effPlan(st.r,wsel):st.act;
   var cnt={F:0,D:0,G:0};A.forEach(function(i){cnt[grpOf(S.catalog.get(i))]++;});
   var salA=sumSal(A);
@@ -812,8 +813,8 @@ function vTeam(){
     var p=S.catalog.get(id);
     return h('tr',null,h('td',null,posBadge(p&&p.pos)),h('td',null,nameCell(p,id)),h('td',{class:'mute'},p?p.t:''),h('td',{class:'n ptsc',title:wdTitle(p)},p?inf.format(ptsOf(p)):'—'),
       h('td',{class:'n'},p?p.gp:''),h('td',{class:'n'},p?fmt(p.g):''),h('td',{class:'n'},p?fmt(p.a):''),h('td',{class:'n'},ppg(p)),h('td',{class:'n'},salCell(p)),
-      h('td',{class:'n'},canE?[h('button',{class:'btn sm '+(isAct?'yel':'grn'),disabled:busy||(!isAct&&!!listCheck(A,id,tid)),title:isAct?'':listCheck(A,id,tid),onclick:function(){setAct(id,!isAct);}},isAct?'Au banc':'Activer'),' ',
-        !planMode?h('button',{class:'btn red sm',disabled:busy||(tid===me.tid&&dropsLeft(tid)<=0),title:(tid===me.tid&&dropsLeft(tid)<=0)?'Plus de libérations ('+S.cfg.maxDrops+' max par saison).':'',onclick:function(){
+      h('td',{class:'n'},canE0?[canE?h('button',{class:'btn sm '+(isAct?'yel':'grn'),disabled:busy||(!isAct&&!!listCheck(A,id,tid)),title:isAct?'':listCheck(A,id,tid),onclick:function(){setAct(id,!isAct);}},isAct?'Au banc':'Activer'):null,' ',
+        (!planMode&&(!lk||!isAct))?h('button',{class:'btn red sm',disabled:busy||(tid===me.tid&&dropsLeft(tid)<=0),title:(tid===me.tid&&dropsLeft(tid)<=0)?'Plus de libérations ('+S.cfg.maxDrops+' max par saison).':'',onclick:function(){
           act(function(){var cnt=(tid===me.tid);if(cnt&&dropsLeft(tid)<=0)throw new Error('Plus de libérations ('+S.cfg.maxDrops+' max par saison).');
             return db.doc('rosters/'+tid).set(pack(tid,st.ids.filter(function(i){return i!==id;}),st.act,false,undefined,cnt)).then(function(){return logTx('drop',tid,tname(tid)+' libère '+pname(id));});},'Joueur libéré.');
         }},'Libérer'):null]:''));
@@ -851,7 +852,7 @@ function vTeam(){
       h('div',{class:'mute'},'Gérant : '+(t.manager||(t.ownerId?'—':'équipe non réclamée')))),
     h('div',{class:'card'},h('h2',null,planMode?'Alignement prévu — '+wkLabel(wsel):'Alignement actif'),
       h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;color:var(--mute)'},'Semaine ',wsl),h('label',{style:'font-size:12px;color:var(--mute)'},'Période ',perSel()),
-        planMode?h('span',{class:'mute'},'Cet alignement s\'appliquera au début de la semaine (et aux suivantes sans plan). Actifs : '+A.length+'/15 · '+money(salA)+' / '+money(capOf(tid))):h('span',{class:'mute'},'Modifications immédiates. Choisis une semaine à venir pour préparer ton alignement d\'avance.')),
+        planMode?h('span',{class:'mute'},'Cet alignement s\'appliquera au début de la semaine (et aux suivantes sans plan). Actifs : '+A.length+'/15 · '+money(salA)+' / '+money(capOf(tid))):(lk&&canEditRoster(tid))?h('span',{class:'bad'},'🔒 '+tr('Alignement verrouillé depuis le début des matchs de la semaine')+' ('+lockLabel()+'). '+tr('Tu peux préparer les semaines suivantes.')):h('span',{class:'mute'},(!planMode&&canEditRoster(tid)?tr('Verrouillage : ')+lockLabel()+tr(' (premier match de la semaine). '):'')+tr('Modifications immédiates. Choisis une semaine à venir pour préparer ton alignement d\'avance.'))),
       A.length?h('div',{class:'scroll'},h('table',null,head(),
         h('tbody',null,grp('Attaquants ('+cnt.F+'/'+LIM.F+')',ofG(A,'F'),true),grp('Défenseurs ('+cnt.D+'/'+LIM.D+')',ofG(A,'D'),true),grp('Gardien ('+cnt.G+'/'+LIM.G+')',ofG(A,'G'),true)))):h('div',{class:'empty'},'Aucun joueur actif.'),
       h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Seuls les points des joueurs actifs comptent. Le salaire du banc ne compte pas dans le plafond de '+money(capOf(tid))+'.')),
@@ -1235,6 +1236,15 @@ document.getElementById('lang').addEventListener('click',function(){LANG=LANG===
 window.addEventListener('hashchange',function(){var t=location.hash.slice(1);if(TABS.some(function(x){return x[0]===t;})&&t!==ui.tab){ui.tab=t;render();}});
 
 /* ---------- démarrage ---------- */
+/* verrouillage : l'alignement de la semaine est verrouillé dès le premier match de la semaine (heure donnée par le calendrier LNH, mise à jour par le robot) */
+function lockAt(w){
+  if(S.locks&&S.locks[w]){var t=Date.parse(S.locks[w]);if(!isNaN(t))return t;}
+  var d=new Date(w+'T12:00:00Z'),z='-05:00';
+  try{var n=new Intl.DateTimeFormat('en-US',{timeZone:'America/Toronto',timeZoneName:'short'}).format(d);if(/EDT/.test(n))z='-04:00';}catch(e){}
+  return Date.parse(w+'T19:00:00'+z);
+}
+function lineupLocked(){return !me.admin&&Date.now()>=lockAt(wkNow());}
+function lockLabel(){return new Date(lockAt(wkNow())).toLocaleString(loc(),{weekday:'long',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}
 var lastLoad=0;
 function loadCatalog(){
   lastLoad=Date.now();
@@ -1258,7 +1268,7 @@ function loadCatalog(){
         if(!u2||(Date.parse(ws)-Date.parse(u2))/86400000>1)return;
         var a2=S.hist[u2],v2=a2?a2[i]:null;if(v2!=null)p.pw=Math.max(0,Math.round((p.pts-v2)*10)/10);})();
     });
-    S.catalog=m;S.meta={updated:d.updated||'',season:d.season||''};applyOv();sched();
+    S.locks=d.locks||{};S.catalog=m;S.meta={updated:d.updated||'',season:d.season||''};applyOv();sched();
   }).catch(function(){loadErr='Impossible de charger la liste des joueurs.';sched();});
 }
 var WKS=null;
@@ -1282,7 +1292,7 @@ async function init(){
   me.tid=safeId(me.id);
   me.admin=!!((await user.canEdit())||(await user.isOwner()));
   var w=await user.can('data.write'); me.canWrite=w!==false;
-  sub(db.doc('config/main'),function(s){S.cfg=Object.assign({},DEF,s.exists?s.data():{});});
+  sub(db.doc('config/main'),function(s){S.cfg=Object.assign({},DEF,s.exists?s.data():{});if(S.cfg.deadline==='2027-03-01T23:59:00-05:00')S.cfg.deadline=DEF.deadline;});
   loadCatalog();
   /* rafraîchissement automatique : points et blessures toutes les 3 minutes (onglet visible) et au retour sur l'onglet */
   setInterval(function(){if(!document.hidden)loadCatalog();},3*60*1000);

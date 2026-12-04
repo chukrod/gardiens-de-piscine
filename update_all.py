@@ -125,6 +125,56 @@ def update_hist(data, today):
             del hist[k]
 
 
+# ---------- verrouillage des alignements : heure du premier match de chaque semaine ----------
+SCHED = "https://api-web.nhle.com/v1/schedule/"
+
+
+def week_starts():
+    """Débuts de semaine du site (même liste que WEEKS dans index.html)."""
+    out = ["2026-09-29"]
+    d = datetime.date(2026, 10, 5)
+    while d <= datetime.date(2027, 4, 12):
+        out.append(d.isoformat()); d += datetime.timedelta(days=7)
+    return out
+
+
+def first_game(week, fetch=None):
+    """Heure UTC (ISO) du premier match LNH de la semaine commençant à `week` (lundi), ou None."""
+    fetch = fetch or maj_lnh.get
+    d0 = datetime.date.fromisoformat(week)
+    end = (d0 + datetime.timedelta(days=6)).isoformat()
+    j = fetch(SCHED + week)
+    best = None
+    for day in j.get("gameWeek", []):
+        if not (week <= day.get("date", "") <= end):
+            continue
+        for g in day.get("games", []):
+            if g.get("gameType") not in (2, 3) or not g.get("startTimeUTC"):
+                continue
+            if best is None or g["startTimeUTC"] < best:
+                best = g["startTimeUTC"]
+    return best
+
+
+def update_locks(data, today, fetch=None):
+    ws = week_starts()
+    cur = [w for w in ws if w <= today.isoformat()][-1]
+    locks = data.setdefault("locks", {})
+    now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for w in ws[ws.index(cur): ws.index(cur) + 3]:
+        if w in locks and locks[w] < now_iso:
+            continue  # le verrou est passé : on ne le déplace jamais
+        try:
+            t = first_game(w, fetch)
+            if t:
+                locks[w] = t
+        except Exception as e:
+            print("Verrou", w, ": calendrier LNH inaccessible, valeur précédente conservée :", e)
+    for w in [k for k in locks if k < (today - datetime.timedelta(days=35)).isoformat()]:
+        del locks[w]
+    print("Verrous :", {k: locks[k] for k in sorted(locks)[-3:]})
+
+
 def main():
     today = today_toronto()
     orig = open(PATH, encoding="utf-8").read()
@@ -142,6 +192,7 @@ def main():
     except Exception as e:
         print("Blessures : ESPN inaccessible, statuts laissés tels quels :", e)
     update_hist(data, today)
+    update_locks(data, today)
     # n'écrit que si quelque chose a vraiment changé (évite ~100 commits inutiles par jour)
     prev = json.loads(orig)
     prev_cmp = {k: v for k, v in prev.items() if k != "updated"}
