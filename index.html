@@ -667,12 +667,13 @@ function canEditRoster(tid){return me.canWrite&&(tid===me.tid||me.admin);}
 function rosterOpen(){return S.cfg.rosterOpen||me.admin;}
 
 /* ---------- règles ---------- */
-function addCheck(tid,pid){
+function addCheck(tid,pid,swap){
   var st=teamStat(tid),p=S.catalog.get(pid);
   if(!p)return 'Joueur introuvable.';
   if(deadlinePassed())return 'La date limite des transactions est passée.';
   if(OWN.has(pid))return 'Ce joueur appartient déjà à '+tname(OWN.get(pid))+'.';
-  if(st.n+1>S.cfg.maxPlayers)return 'Alignement complet ('+S.cfg.maxPlayers+' joueurs max).';
+  if(swap&&dropsLeft(tid)<=0)return L('Plus de libérations/réclamations ('+S.cfg.maxDrops+' max par saison).','No drops/claims left ('+S.cfg.maxDrops+' max per season).');
+  if(!swap&&st.n+1>S.cfg.maxPlayers)return 'Alignement complet ('+S.cfg.maxPlayers+' joueurs max).';
   return '';
 }
 function actCheck(tid,pid){
@@ -961,17 +962,42 @@ function sth(label,key,cls){
   var on=ui.sort===key,arrow=on?(ui.sd==='asc'?' ▲':' ▼'):'';
   return h('th',{class:cls+' srt',title:'Cliquer pour trier (croissant / décroissant)',onclick:function(){if(ui.sort===key)ui.sd=ui.sd==='asc'?'desc':'asc';else{ui.sort=key;ui.sd='desc';}ui.limit=100;render();}},label+arrow);
 }
+function addDialog(p){
+  var st=teamStat(me.tid),lk=lineupLocked();
+  var c=st.ids.filter(function(i){return !(lk&&st.act.indexOf(i)>=0);}).map(function(i){return S.catalog.get(i);}).filter(Boolean);
+  c.sort(function(a,b){var x=st.act.indexOf(a.id)>=0?1:0,y=st.act.indexOf(b.id)>=0?1:0;return x-y||a.n.localeCompare(b.n);});
+  var e0=addCheck(me.tid,p.id,true);if(e0){toast(e0,true);return;}
+  if(!c.length){toast(L('Aucun joueur de ton alignement ne peut être libéré en ce moment.','None of your players can be released right now.'),true);return;}
+  var sel=h('select',{style:'width:100%;margin:8px 0'},c.map(function(q){return h('option',{value:q.id},q.n+' ('+q.pos+', '+q.t+') — '+(st.act.indexOf(q.id)>=0?L('actif','active'):L('banc','bench')));}));
+  var ov=h('div',{style:'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px'});
+  function close(){if(ov.parentNode)ov.parentNode.removeChild(ov);}
+  var box=h('div',{class:'card',style:'max-width:420px;width:100%;padding:16px;overflow:visible'},
+    h('h3',{style:'margin:0 0 6px'},L('Ajouter ','Add ')+p.n),
+    h('p',{style:'margin:0;font-size:14px'},L('Un ajout se fait en échange d\'un joueur de ton alignement, qui sera libéré. Cela utilise une libération/réclamation ('+Math.max(0,dropsLeft(me.tid))+'/'+S.cfg.maxDrops+' restantes).','An add is a swap: one of your players is released in return. This uses one drop/claim ('+Math.max(0,dropsLeft(me.tid))+'/'+S.cfg.maxDrops+' left).')),
+    h('label',{style:'font-size:13px;font-weight:700'},L('Joueur à libérer','Player to release')),sel,
+    h('div',{class:'row',style:'justify-content:flex-end;gap:8px'},
+      h('button',{class:'btn sec',onclick:close},L('Annuler','Cancel')),
+      h('button',{class:'btn grn',onclick:function(){
+        var did=sel.value;close();
+        act(function(){
+          var st2=teamStat(me.tid),e=addCheck(me.tid,p.id,true);if(e)throw new Error(e);
+          if(st2.ids.indexOf(did)<0)throw new Error(L('Joueur introuvable dans ton alignement.','Player not found on your roster.'));
+          if(lineupLocked()&&st2.act.indexOf(did)>=0)throw new Error(L('Alignement verrouillé : ce joueur actif ne peut pas être libéré.','Lineup locked: this active player cannot be released.'));
+          var ids=st2.ids.filter(function(i){return i!==did;}).concat([p.id]),act2=st2.act.filter(function(i){return i!==did;});
+          return db.doc('rosters/'+me.tid).set(pack(me.tid,ids,act2,true,undefined,true)).then(function(){return logTx('add',me.tid,tname(me.tid)+L(' ajoute ',' adds ')+p.n+L(' (au banc) et libère ',' (bench) and releases ')+pname(did));});
+        },p.n+L(' ajouté au banc, ',' added to the bench, ')+pname(did)+L(' libéré.',' released.'));
+      }},L('Confirmer','Confirm'))));
+  ov.append(box);document.body.append(ov);
+}
 function playersBody(host){
   host.textContent='';
   var arr=filteredPlayers(),shown=arr.slice(0,ui.limit);
   var mine=S.teams.has(me.tid)&&me.canWrite;
   if(!S.catalog.size){host.append(h('div',{class:'empty'},'La liste des joueurs n\'est pas chargée.'));return;}
   var tb=shown.map(function(p){
-    var own=OWN.get(p.id),why=mine&&!own?addCheck(me.tid,p.id):'';
+    var own=OWN.get(p.id),why=mine&&!own?addCheck(me.tid,p.id,true):'';
     var btn='';
-    if(!own&&mine)btn=h('button',{class:'btn sm grn',disabled:busy||!!why||!rosterOpen(),title:!rosterOpen()?'Les ajouts sont fermés.':why,onclick:function(){
-      act(function(){var st=teamStat(me.tid);var e=addCheck(me.tid,p.id);if(e)throw new Error(e);return db.doc('rosters/'+me.tid).set(pack(me.tid,st.ids.concat([p.id]),st.act,true)).then(function(){return logTx('add',me.tid,tname(me.tid)+' ajoute '+p.n+' (au banc)');});},p.n+' ajouté au banc.');
-    }},'Ajouter');
+    if(!own&&mine)btn=h('button',{class:'btn sm grn',disabled:busy||!!why||!rosterOpen(),title:!rosterOpen()?'Les ajouts sont fermés.':why,onclick:function(){addDialog(p);}},'Ajouter');
     return h('tr',null,h('td',null,posBadge(p.pos)),h('td',null,nameCell(p,p.id)),h('td',{class:'mute'},p.t),h('td',{class:'n ptsc',title:wdTitle(p)},inf.format(ptsOf(p))),h('td',{class:'n'},p.gp),h('td',{class:'n'},fmt(p.g)),h('td',{class:'n'},fmt(p.a)),h('td',{class:'n'},ppg(p)),h('td',{class:'n'},salCell(p)),
       h('td',null,own?h('span',{class:own===me.tid?'ok':'mute'},dot(own),tname(own)):h('span',{class:'ok'},'Libre')),h('td',null,btn));
   });
