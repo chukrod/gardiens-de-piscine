@@ -116,7 +116,7 @@ var S={hist:{},upd:'',cfg:Object.assign({},DEF),catalog:new Map(),meta:{updated:
 var me={id:null,tid:null,admin:false,canWrite:true};
 var db=null,busy=false,armed=null,deferred=false,pointerDown=false,toastT=null,OWN=new Map(),DUPS=[],loadErr='';
 var HIST=null;
-var ui={season:'cur',sTeam:'',week:null,givePk:new Set(),getPk:new Set(),inj:'',tab:'classement',team:null,q:'',pos:'',nhl:'',status:'libres',sort:'pts',limit:100,give:new Set(),get:new Set(),to:'',note:'',importMsg:'',assignQ:'',assignTeam:'',ovQ:'',per:'all',sd:'desc',dy:2027,dr:'',dq:'',dslot:null};
+var ui={season:'cur',sTeam:'',week:null,givePk:new Set(),getPk:new Set(),inj:'',tab:'classement',team:null,q:'',pos:'',nhl:'',status:'libres',sort:'pts',limit:100,give:new Set(),get:new Set(),ca:'',cb:'',cg:new Set(),cr:new Set(),to:'',note:'',importMsg:'',assignQ:'',assignTeam:'',ovQ:'',per:'all',sd:'desc',dy:2027,dr:'',dq:'',dslot:null};
 var TABS=[['classement','Classement'],['equipes','Alignement'],['joueurs','Joueurs'],['echanges','Transactions'],['repechage','Repêchage'],['commissaire','Ligue']];
 
 
@@ -642,7 +642,10 @@ function applyTrade(t){
   if(t.give.length||t.get.length){
     var na=sa.ids.filter(function(i){return t.give.indexOf(i)<0;}).concat(t.get);
     var nb=sb.ids.filter(function(i){return t.get.indexOf(i)<0;}).concat(t.give);
-    var da=pack(t.from,na,sa.act.filter(function(i){return t.give.indexOf(i)<0;})),dbb=pack(t.to,nb,sb.act.filter(function(i){return t.get.indexOf(i)<0;}));
+    function subs(actOld,out,inc){var used={},res=[];actOld.forEach(function(o){if(out.indexOf(o)<0)return;var g=grpOf(S.catalog.get(o));var m=inc.filter(function(i){return !used[i]&&grpOf(S.catalog.get(i))===g;})[0];if(m){used[m]=1;res.push(m);}});return res;}
+    var gA=sa.act.filter(function(i){return t.give.indexOf(i)<0;}),gB=sb.act.filter(function(i){return t.get.indexOf(i)<0;});
+    if(t.swap){gA=gA.concat(subs(sa.act,t.give,t.get));gB=gB.concat(subs(sb.act,t.get,t.give));}
+    var da=pack(t.from,na,gA),dbb=pack(t.to,nb,gB);
     chain=chain.then(function(){return db.doc('rosters/'+t.from).set(da);}).then(function(){return db.doc('rosters/'+t.to).set(dbb);});
   }
   if(gpk.length||tpk.length){
@@ -956,6 +959,36 @@ function vTrades(){
           },'Proposition envoyée.');
         }},'Envoyer la proposition')));
   }
+  var adminForm=null;
+  if(me.admin&&me.canWrite){
+    var tids=[];S.teams.forEach(function(_,id){tids.push(id);});tids.sort(function(a,b){return tname(a).localeCompare(tname(b));});
+    if(tids.length>1){
+      if(!S.teams.has(ui.ca))ui.ca=tids[0];
+      if(!S.teams.has(ui.cb)||ui.cb===ui.ca)ui.cb=tids.filter(function(x){return x!==ui.ca;})[0];
+      var rA=S.rosters.get(ui.ca)||[],rB=S.rosters.get(ui.cb)||[];
+      var cg=Array.from(ui.cg).filter(function(i){return rA.indexOf(i)>=0;}),cr=Array.from(ui.cr).filter(function(i){return rB.indexOf(i)>=0;});
+      var cc=(cg.length&&cr.length)?checkTrade(ui.ca,ui.cb,cg,cr,[],[]):null;
+      var plist=function(ids,set){
+        return ids.slice().sort(function(a,b){return (S.catalog.get(b)?S.catalog.get(b).pts:0)-(S.catalog.get(a)?S.catalog.get(a).pts:0);}).map(function(id){
+          var p=S.catalog.get(id);
+          return h('label',{class:'pick'},h('input',{type:'checkbox',checked:set.has(id),onchange:function(e){if(e.target.checked)set.add(id);else set.delete(id);render();}}),
+            h('span',{class:'g'},p?p.n:pname(id),h('span',{class:'mute'},p?' · '+p.pos+' · '+p.t:'')),h('span',{class:'mute'},p?money(p.s)+' · '+p.pts+' pts':''));
+        });
+      };
+      var tsel=function(key,other,reset){return h('select',{onchange:function(e){ui[key]=e.target.value;ui[reset]=new Set();render();}},tids.map(function(id){return h('option',{value:id,selected:id===ui[key]},tname(id));}));};
+      adminForm=h('div',{class:'card'},h('h2',null,'Échange du commissaire (conclu directement)'),
+        h('div',{class:'mute',style:'margin-bottom:8px;font-size:13px'},'Pour inscrire un échange déjà convenu entre deux équipes. Aucune acceptation requise. Les joueurs reçus prennent la place des joueurs actifs sortants au même poste ; les points déjà marqués restent à l\'ancienne équipe.'),
+        h('div',{class:'grid2'},
+          h('div',null,h('h3',null,h('label',null,'Équipe 1 donne ',tsel('ca','cb','cg'))),plist(rA,ui.cg)),
+          h('div',null,h('h3',null,h('label',null,'Équipe 2 donne ',tsel('cb','ca','cr'))),plist(rB,ui.cr))),
+        cc?h('div',{style:'margin-top:10px'},cc.errs.map(function(e){return h('div',{class:'bad'},'• '+e);})):h('p',{class:'mute'},'Choisis au moins un joueur de chaque côté.'),
+        h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn',disabled:busy||!cc||cc.errs.length>0,onclick:function(){
+          var t={from:ui.ca,to:ui.cb,give:cg,get:cr,gpk:[],tpk:[],swap:true};
+          if(!confirm(tname(ui.ca)+' donne '+tradeLine(cg)+'\n'+tname(ui.cb)+' donne '+tradeLine(cr)+'\n\nConclure cet échange ?'))return;
+          act(function(){return applyTrade(t).then(function(){ui.cg=new Set();ui.cr=new Set();});},'Échange conclu !');
+        }},'Conclure l\'échange')));
+    }
+  }
   var trs=S.trades.slice();
   function card(t){
     var c=(t.status==='pending'||t.status==='review')?checkTrade(t.from,t.to,t.give,t.get,t.gpk,t.tpk):{errs:[]};
@@ -987,7 +1020,7 @@ function vTrades(){
   }
   var active=trs.filter(function(t){return t.status==='pending'||t.status==='review';});
   var hist=trs.filter(function(t){return !(t.status==='pending'||t.status==='review');}).slice(0,30);
-  return h('div',null,noTeamBanner(),form,
+  return h('div',null,noTeamBanner(),adminForm,form,
     h('div',{class:'card'},h('h2',null,'Échanges en cours'),active.length?active.map(card):h('div',{class:'empty'},'Aucun échange en cours.')),
     h('div',{class:'card'},h('h2',null,'Journal des transactions'),S.log.length?S.log.map(function(e){return h('div',{class:'logrow'},h('time',null,new Date(e.at).toLocaleString(loc(),{dateStyle:'short',timeStyle:'short'})),h('span',null,e.text));}):h('div',{class:'empty'},'Aucune transaction.')),
     h('div',{class:'card'},h('h2',null,'Propositions refusées ou annulées'),hist.length?hist.map(card):h('div',{class:'empty'},'Aucune.')));
