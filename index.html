@@ -1179,8 +1179,10 @@ document.getElementById('lang').addEventListener('click',function(){LANG=LANG===
 window.addEventListener('hashchange',function(){var t=location.hash.slice(1);if(TABS.some(function(x){return x[0]===t;})&&t!==ui.tab){ui.tab=t;render();}});
 
 /* ---------- démarrage ---------- */
+var lastLoad=0;
 function loadCatalog(){
-  loadHist();
+  lastLoad=Date.now();
+  if(!HIST)loadHist();
   fetch('players.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){
     var m=new Map();S.hist=d.hist||{};S.upd=String(d.updated||'').slice(0,10);
     var dates=Object.keys(S.hist).sort();
@@ -1222,7 +1224,10 @@ async function init(){
   me.admin=!!((await user.canEdit())||(await user.isOwner()));
   var w=await user.can('data.write'); me.canWrite=w!==false;
   sub(db.doc('config/main'),function(s){S.cfg=Object.assign({},DEF,s.exists?s.data():{});});
-  loadCatalog();setInterval(loadCatalog,30*60*1000);
+  loadCatalog();
+  /* rafraîchissement automatique : points et blessures toutes les 3 minutes (onglet visible) et au retour sur l'onglet */
+  setInterval(function(){if(!document.hidden)loadCatalog();},3*60*1000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-lastLoad>60*1000)loadCatalog();});
   sub(db.collection('log').orderBy('at','desc').limit(80),function(s){S.log=s.docs.map(function(d){return d.data();});});
   sub(db.collection('teams'),function(s){S.teams=new Map();s.docs.forEach(function(d){S.teams.set(d.id,d.data());});});
   sub(db.collection('rosters'),function(s){S.rosters=new Map();S.rx=new Map();s.docs.forEach(function(d){var x=d.data()||{};S.rosters.set(d.id,x.ids||[]);S.rx.set(d.id,x);});});
