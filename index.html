@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pool de hockey</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0d2b52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gardiens">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
 :root{--bg:#eef1f5;--card:#fff;--ink:#1b2430;--mute:#69768a;--line:#dde3ea;--accent:#0d2b52;--accent-ink:#fff;--hi:#00a19b;--red:#c8102e;--ok:#12805c;--ice:#e9f6f5;--warn:#fff4e0;--head:#f5f7fa}
 @media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#131c2e;--ink:#e6ecf5;--mute:#8d9bb2;--line:#243049;--accent:#0a1830;--accent-ink:#fff;--hi:#27c9c0;--red:#ff6177;--ok:#4cc38a;--ice:#14303a;--warn:#3a2f17;--head:#182339}}
@@ -852,7 +859,7 @@ function vTeam(){
   var A=planMode?effPlan(st.r,wsel):st.act;
   var cnt={F:0,D:0,G:0};A.forEach(function(i){cnt[grpOf(S.catalog.get(i))]++;});
   var salA=sumSal(A);
-  var sel=h('select',{style:'font-weight:700;color:#fff',onchange:function(e){ui.team=e.target.value;render();}},
+  var sel=h('select',{style:'font-weight:700;color:var(--ink)',onchange:function(e){ui.team=e.target.value;render();}},
     ids.map(function(id){return h('option',{value:id,selected:id===tid},S.teams.get(id).name+(id===me.tid?(LANG==='en'?' (me)':' (moi)'):''));}));
   var wsl=h('select',{onchange:function(e){ui.week=e.target.value;render();}},
     WEEKS.filter(function(w){return w>=cur;}).map(function(w){return h('option',{value:w,selected:w===wsel},wkLabel(w)+(w===cur?(LANG==='en'?' (current)':' (en cours)'):''));}));
@@ -895,7 +902,7 @@ function vTeam(){
     return h('div',{class:'card'},h('h2',null,'Choix de repêchage'),rows,h('p',{class:'mute',style:'font-size:12px;margin:0'},'Les choix reçus en échange sont surlignés. Ils s\'échangent dans l\'onglet Transactions.'));
   }
   return h('div',null,noTeamBanner(),
-    h('div',{class:'card',style:'border-top:5px solid '+tcol(tid)},h('h2',{style:'display:flex;align-items:center;font-size:26px;text-transform:none;letter-spacing:.3px;color:#fff'},dot(tid,true),t.name),
+    h('div',{class:'card',style:'border-top:5px solid '+tcol(tid)},h('h2',{style:'display:flex;align-items:center;font-size:26px;text-transform:none;letter-spacing:.3px;color:var(--ink)'},dot(tid,true),t.name),
       h('div',{class:'row',style:'justify-content:space-between'},
         h('div',{class:'kpis'},
           h('div',null,h('b',null,r1(st.pts)),h('span',null,'FPts')),
@@ -903,7 +910,7 @@ function vTeam(){
           h('div',null,h('b',{class:capOf(tid)-st.sal<0?'bad':''},money(capOf(tid)-st.sal)),h('span',null,'Marge')),h('div',null,h('b',null,money(capOf(tid))+((S.ov.cap&&S.ov.cap[tid]!=null)?' ✎':'')),h('span',null,'Plafond')),
           h('div',null,h('b',{class:keepersOf(tid).length>keepN()?'bad':''},keepersOf(tid).length+'/'+keepN()),h('span',null,'Keepers')),
           h('div',null,h('b',null,Math.max(0,dropsLeft(tid))+'/'+S.cfg.maxDrops),h('span',null,'Libérations (saison)'))),
-        h('label',{style:'font-size:13px;font-weight:700;color:#fff'},'Voir une équipe ',sel)),
+        h('label',{style:'font-size:13px;font-weight:700;color:var(--ink)'},'Voir une équipe ',sel)),
       bar(st.sal,capOf(tid)),
       h('div',{class:'mute'},'Gérant : '+(t.manager||(t.ownerId?'—':'équipe non réclamée')))),
     h('div',{class:'card'},h('h2',null,planMode?'Alignement prévu — '+wkLabel(wsel):'Alignement actif'),
