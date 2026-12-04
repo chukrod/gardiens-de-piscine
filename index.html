@@ -637,6 +637,7 @@ function teamStat(tid){
   return {ids:r.ids,act:act,r:r,sal:sumSal(act),salAll:sumSal(r.ids),pts:grp.F+grp.D+grp.G,grp:grp,gain:g,n:r.ids.length,na:act.length,c:c};
 }
 function weekKey(){return wkNow();}
+function dropBlocked(tid){return !me.admin&&tid===me.tid&&dropsLeft(tid)<=0;}
 function dropsLeft(tid){return S.cfg.maxDrops-(rxd(tid).dr||0);}
 /* écrit un alignement en « encaissant » d'abord les points des joueurs actifs */
 function pack(tid,ids,act,claim,wk,drop){
@@ -672,7 +673,7 @@ function addCheck(tid,pid,swap){
   if(!p)return 'Joueur introuvable.';
   if(deadlinePassed())return 'La date limite des transactions est passée.';
   if(OWN.has(pid))return 'Ce joueur appartient déjà à '+tname(OWN.get(pid))+'.';
-  if(swap&&dropsLeft(tid)<=0)return L('Plus de libérations/réclamations ('+S.cfg.maxDrops+' max par saison).','No drops/claims left ('+S.cfg.maxDrops+' max per season).');
+  if(swap&&!me.admin&&dropsLeft(tid)<=0)return L('Plus de libérations/réclamations ('+S.cfg.maxDrops+' max par saison).','No drops/claims left ('+S.cfg.maxDrops+' max per season).');
   if(!swap&&st.n+1>S.cfg.maxPlayers)return 'Alignement complet ('+S.cfg.maxPlayers+' joueurs max).';
   return '';
 }
@@ -891,8 +892,8 @@ function vTeam(){
       h('td',{class:'n'},p?p.gp:''),h('td',{class:'n'},p?fmt(p.g):''),h('td',{class:'n'},p?fmt(p.a):''),h('td',{class:'n'},ppg(p)),h('td',{class:'n'},salCell(p)),
       h('td',{class:'ctr'},h('input',{type:'checkbox',class:'kp',checked:keepersOf(tid).indexOf(id)>=0,disabled:busy||!(canEditRoster(tid)&&!keeperLocked()),title:tr('Keeper : joueur gardé pour la saison prochaine'),onchange:function(e){toggleKeeper(tid,id,e.target.checked);}})),
       h('td',{class:'n'},canE0?[
-        (!planMode&&(!lk||!isAct))?h('button',{class:'btn red sm',disabled:busy||deadlinePassed()||(tid===me.tid&&dropsLeft(tid)<=0),title:deadlinePassed()?tr('La date limite des transactions est passée.'):(tid===me.tid&&dropsLeft(tid)<=0)?'Plus de libérations ('+S.cfg.maxDrops+' max par saison).':'',onclick:function(){
-          act(function(){if(deadlinePassed())throw new Error('La date limite des transactions est passée.');var cnt=(tid===me.tid);if(cnt&&dropsLeft(tid)<=0)throw new Error('Plus de libérations ('+S.cfg.maxDrops+' max par saison).');
+        (!planMode&&(!lk||!isAct))?h('button',{class:'btn red sm',disabled:busy||deadlinePassed()||dropBlocked(tid),title:deadlinePassed()?tr('La date limite des transactions est passée.'):dropBlocked(tid)?'Plus de libérations ('+S.cfg.maxDrops+' max par saison).':'',onclick:function(){
+          act(function(){if(deadlinePassed())throw new Error('La date limite des transactions est passée.');var cnt=(tid===me.tid&&!me.admin);if(dropBlocked(tid))throw new Error('Plus de libérations ('+S.cfg.maxDrops+' max par saison).');
             return db.doc('rosters/'+tid).set(pack(tid,st.ids.filter(function(i){return i!==id;}),st.act,false,undefined,cnt)).then(function(){return logTx('drop',tid,tname(tid)+' libère '+pname(id));});},'Joueur libéré.');
         }},'Libérer'):null]:''));
   }
@@ -984,7 +985,7 @@ function addDialog(p){
           if(st2.ids.indexOf(did)<0)throw new Error(L('Joueur introuvable dans ton alignement.','Player not found on your roster.'));
           if(lineupLocked()&&st2.act.indexOf(did)>=0)throw new Error(L('Alignement verrouillé : ce joueur actif ne peut pas être libéré.','Lineup locked: this active player cannot be released.'));
           var ids=st2.ids.filter(function(i){return i!==did;}).concat([p.id]),act2=st2.act.filter(function(i){return i!==did;});
-          return db.doc('rosters/'+me.tid).set(pack(me.tid,ids,act2,true,undefined,true)).then(function(){return logTx('add',me.tid,tname(me.tid)+L(' ajoute ',' adds ')+p.n+L(' (au banc) et libère ',' (bench) and releases ')+pname(did));});
+          return db.doc('rosters/'+me.tid).set(pack(me.tid,ids,act2,true,undefined,!me.admin)).then(function(){return logTx('add',me.tid,tname(me.tid)+L(' ajoute ',' adds ')+p.n+L(' (au banc) et libère ',' (bench) and releases ')+pname(did));});
         },p.n+L(' ajouté au banc, ',' added to the bench, ')+pname(did)+L(' libéré.',' released.'));
       }},L('Confirmer','Confirm'))));
   ov.append(box);document.body.append(ov);
