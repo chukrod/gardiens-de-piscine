@@ -91,6 +91,7 @@ textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,monospace;fo
 #auth{position:absolute;right:74px;top:12px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:3px 10px;font-weight:700;cursor:pointer;font-size:13px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lang{position:absolute;right:14px;top:12px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:3px 10px;font-weight:700;cursor:pointer}
 input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--card)}
+.pkgrp{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}.pkgrp:first-of-type{border-top:0;margin-top:0;padding-top:0}.pkyr{font-weight:700;text-decoration:underline;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -116,7 +117,7 @@ var S={locks:{},hist:{},upd:'',cfg:Object.assign({},DEF),catalog:new Map(),meta:
 var me={id:null,tid:null,admin:false,canWrite:true};
 var db=null,busy=false,armed=null,deferred=false,pointerDown=false,toastT=null,OWN=new Map(),DUPS=[],loadErr='';
 var HIST=null;
-var ui={season:'cur',sTeam:'',week:null,givePk:new Set(),getPk:new Set(),inj:'',tab:'classement',team:null,q:'',pos:'',nhl:'',status:'libres',sort:'pts',limit:100,give:new Set(),get:new Set(),ca:'',cb:'',cg:new Set(),cr:new Set(),to:'',note:'',importMsg:'',assignQ:'',assignTeam:'',ovQ:'',per:'all',sd:'desc',dy:2027,dr:'',dq:'',dslot:null};
+var ui={season:'cur',sTeam:'',week:null,givePk:new Set(),getPk:new Set(),inj:'',tab:'classement',team:null,q:'',pos:'',nhl:'',status:'libres',sort:'pts',limit:100,give:new Set(),get:new Set(),ca:'',cb:'',cg:new Set(),cr:new Set(),cgp:new Set(),crp:new Set(),to:'',note:'',importMsg:'',assignQ:'',assignTeam:'',ovQ:'',per:'all',sd:'desc',dy:2027,dr:'',dq:'',dslot:null};
 var TABS=[['classement','Classement'],['equipes','Alignement'],['joueurs','Joueurs'],['echanges','Transactions'],['repechage','Repêchage'],['commissaire','Ligue']];
 
 
@@ -507,6 +508,17 @@ function wkNow(){var t=ymd(new Date()),w=WEEKS[0];WEEKS.forEach(function(x){if(x
 function wkLabel(w){var d=new Date(w+'T12:00:00');return LANG==='en'?'Week '+(WEEKS.indexOf(w)+1)+' · from '+d.toLocaleDateString('en-CA',{day:'numeric',month:'short'}):'Semaine '+(WEEKS.indexOf(w)+1)+' · du '+d.toLocaleDateString('fr-CA',{day:'numeric',month:'short'});}
 function onm(tid){var t=S.teams.get(tid);return t?t.name:((S.picks.n&&S.picks.n[tid])||'?');}
 function pkLabel(k,full){var m=/^y(\d+)_r(\d+)_(.+)$/.exec(k);if(!m)return k;return m[1]+(LANG==='en'?' · round ':' · ronde ')+m[2]+(full||S.picks.o[k]!==m[3]?' ('+onm(m[3])+')':'');}
+function pkPickList(owner,set){
+  var ks=pkOwned(owner);if(!ks.length)return null;
+  var by={};ks.forEach(function(k){var y=/^y(\d+)_/.exec(k)[1];(by[y]=by[y]||[]).push(k);});
+  return h('div',{style:'margin-top:8px'},h('h3',null,'Choix de repêchage'),Object.keys(by).sort().map(function(y){
+    return h('div',{class:'pkgrp'},h('div',{class:'pkyr'},y),by[y].map(function(k){
+      var m=/_r(\d+)_(.+)$/.exec(k);
+      return h('label',{class:'pick'},h('input',{type:'checkbox',checked:set.has(k),onchange:function(e){if(e.target.checked)set.add(k);else set.delete(k);render();}}),
+        h('span',{class:'g'},tr('Ronde ')+m[1]+(m[2]!==owner?' ('+onm(m[2])+')':'')));
+    }));
+  }));
+}
 function pkOwned(tid){var a=[];Object.keys(S.picks.o||{}).forEach(function(k){if(S.picks.o[k]===tid)a.push(k);});
   return a.sort(function(x,y){var a1=/y(\d+)_r(\d+)/.exec(x),b1=/y(\d+)_r(\d+)/.exec(y);return (a1[1]-b1[1])||(a1[2]-b1[2]);});}
 function stBadge(p){return p&&p.st?h('span',{class:'st st-'+p.st,title:tr(STT[p.st]||'')+(p.si?' — '+p.si:'')},STL[p.st]||p.st):null;}
@@ -832,7 +844,7 @@ function vTeam(){
   function pkCard(){
     var rows=[2027,2028].map(function(y){
       var mine=picks.filter(function(k){return k.indexOf('y'+y+'_')===0;});
-      return h('div',{style:'margin-bottom:8px'},h('strong',null,'Repêchage '+y+' ('+mine.length+')'),h('div',null,mine.length?mine.map(function(k){
+      return h('div',{class:'pkgrp'},h('div',{class:'pkyr'},'Repêchage '+y+' ('+mine.length+')'),h('div',null,mine.length?mine.map(function(k){
         var m=/_r(\d+)_(.+)$/.exec(k);return h('span',{class:'pk'+(m[2]!==tid?' acq':''),title:pkLabel(k,true)},'R'+m[1]+(m[2]!==tid?' ('+onm(m[2])+')':''));
       }):h('span',{class:'mute'},'Aucun choix')));
     });
@@ -956,13 +968,7 @@ function vTrades(){
           h('span',{class:'mute'},p?money(p.s)+' · '+p.pts+' pts':''));
       });
     }
-    function pkPicks(owner,set){
-      var ks=pkOwned(owner);
-      if(!ks.length)return null;
-      return h('div',{style:'margin-top:8px'},h('h3',null,'Choix de repêchage'),ks.map(function(k){
-        return h('label',{class:'pick'},h('input',{type:'checkbox',checked:set.has(k),onchange:function(e){if(e.target.checked)set.add(k);else set.delete(k);render();}}),h('span',{class:'g'},pkLabel(k)));
-      }));
-    }
+    function pkPicks(owner,set){return pkPickList(owner,set);}
     var note=h('input',{type:'text',placeholder:'Message (optionnel)',maxlength:140,value:ui.note,style:'width:100%',oninput:function(e){ui.note=e.target.value;}});
     form=h('div',{class:'card'},h('h2',null,'Proposer un échange'),
       deadlinePassed()?h('div',{class:'banner'},'La date limite des échanges est passée.'):h('div',{class:'mute',style:'margin-bottom:8px;font-size:13px'},'Date limite des échanges : '+new Date(S.cfg.deadline).toLocaleString(loc(),{dateStyle:'long',timeStyle:'short'})),
@@ -994,7 +1000,8 @@ function vTrades(){
       if(!S.teams.has(ui.cb)||ui.cb===ui.ca)ui.cb=tids.filter(function(x){return x!==ui.ca;})[0];
       var rA=S.rosters.get(ui.ca)||[],rB=S.rosters.get(ui.cb)||[];
       var cg=Array.from(ui.cg).filter(function(i){return rA.indexOf(i)>=0;}),cr=Array.from(ui.cr).filter(function(i){return rB.indexOf(i)>=0;});
-      var cc=(cg.length&&cr.length)?checkTrade(ui.ca,ui.cb,cg,cr,[],[]):null;
+      var cgpk=Array.from(ui.cgp).filter(function(k){return S.picks.o[k]===ui.ca;}),crpk=Array.from(ui.crp).filter(function(k){return S.picks.o[k]===ui.cb;});
+      var cc=((cg.length+cgpk.length)&&(cr.length+crpk.length))?checkTrade(ui.ca,ui.cb,cg,cr,cgpk,crpk):null;
       var plist=function(ids,set){
         return ids.slice().sort(function(a,b){return (S.catalog.get(b)?S.catalog.get(b).pts:0)-(S.catalog.get(a)?S.catalog.get(a).pts:0);}).map(function(id){
           var p=S.catalog.get(id);
@@ -1002,17 +1009,17 @@ function vTrades(){
             h('span',{class:'g'},p?p.n:pname(id),h('span',{class:'mute'},p?' · '+p.pos+' · '+p.t:'')),h('span',{class:'mute'},p?money(p.s)+' · '+p.pts+' pts':''));
         });
       };
-      var tsel=function(key,other,reset){return h('select',{onchange:function(e){ui[key]=e.target.value;ui[reset]=new Set();render();}},tids.map(function(id){return h('option',{value:id,selected:id===ui[key]},tname(id));}));};
+      var tsel=function(key,other,reset,rp){return h('select',{onchange:function(e){ui[key]=e.target.value;ui[reset]=new Set();ui[rp]=new Set();render();}},tids.map(function(id){return h('option',{value:id,selected:id===ui[key]},tname(id));}));};
       adminForm=h('div',{class:'card'},h('h2',null,'Échange du commissaire (conclu directement)'),
-        h('div',{class:'mute',style:'margin-bottom:8px;font-size:13px'},'Pour inscrire un échange déjà convenu entre deux équipes. Aucune acceptation requise. Les joueurs reçus prennent la place des joueurs actifs sortants au même poste ; les points déjà marqués restent à l\'ancienne équipe.'),
+        h('div',{class:'mute',style:'margin-bottom:8px;font-size:13px'},'Pour inscrire un échange déjà convenu entre deux équipes (joueurs et choix de repêchage). Aucune acceptation requise. Les joueurs reçus prennent la place des joueurs actifs sortants au même poste ; les points déjà marqués restent à l\'ancienne équipe.'),
         h('div',{class:'grid2'},
-          h('div',null,h('h3',null,h('label',null,'Équipe 1 donne ',tsel('ca','cb','cg'))),plist(rA,ui.cg)),
-          h('div',null,h('h3',null,h('label',null,'Équipe 2 donne ',tsel('cb','ca','cr'))),plist(rB,ui.cr))),
-        cc?h('div',{style:'margin-top:10px'},cc.errs.map(function(e){return h('div',{class:'bad'},'• '+e);})):h('p',{class:'mute'},'Choisis au moins un joueur de chaque côté.'),
+          h('div',null,h('h3',null,h('label',null,'Équipe 1 donne ',tsel('ca','cb','cg','cgp'))),plist(rA,ui.cg),pkPickList(ui.ca,ui.cgp)),
+          h('div',null,h('h3',null,h('label',null,'Équipe 2 donne ',tsel('cb','ca','cr','crp'))),plist(rB,ui.cr),pkPickList(ui.cb,ui.crp))),
+        cc?h('div',{style:'margin-top:10px'},cc.errs.map(function(e){return h('div',{class:'bad'},'• '+e);})):h('p',{class:'mute'},'Choisis au moins un joueur ou un choix de chaque côté.'),
         h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn',disabled:busy||!cc||cc.errs.length>0,onclick:function(){
-          var t={from:ui.ca,to:ui.cb,give:cg,get:cr,gpk:[],tpk:[],swap:true};
-          if(!confirm(tname(ui.ca)+' donne '+tradeLine(cg)+'\n'+tname(ui.cb)+' donne '+tradeLine(cr)+'\n\nConclure cet échange ?'))return;
-          act(function(){return applyTrade(t).then(function(){ui.cg=new Set();ui.cr=new Set();});},'Échange conclu !');
+          var t={from:ui.ca,to:ui.cb,give:cg,get:cr,gpk:cgpk,tpk:crpk,swap:true};
+          if(!confirm(tname(ui.ca)+' donne '+tradeLine(cg,cgpk)+'\n'+tname(ui.cb)+' donne '+tradeLine(cr,crpk)+'\n\nConclure cet échange ?'))return;
+          act(function(){return applyTrade(t).then(function(){ui.cg=new Set();ui.cr=new Set();ui.cgp=new Set();ui.crp=new Set();});},'Échange conclu !');
         }},'Conclure l\'échange')));
     }
   }
