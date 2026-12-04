@@ -927,7 +927,8 @@ function vTeam(){
       h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Semaine ',wsl),h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Période ',perSel(true)),
         planMode?h('span',{class:'mute'},'Cet alignement s\'appliquera au début de la semaine (et aux suivantes sans plan). Actifs : '+A.length+'/15 · '+money(salA)+' / '+money(capOf(tid))):(lk&&canEditRoster(tid))?h('span',{class:'bad'},'🔒 '+tr('Alignement verrouillé depuis le début des matchs de la semaine')+' ('+lockLabel()+'). '+tr('Tu peux préparer les semaines suivantes.')):h('span',{class:'mute'},(!planMode&&canEditRoster(tid)?tr('Verrouillage : ')+lockLabel()+tr(' (premier match de la semaine). '):'')+tr('Modifications immédiates. Choisis une semaine à venir pour préparer ton alignement d\'avance.'))),
       A.length?h('div',{class:'scroll'},h('table',null,head(),
-        h('tbody',null,grp('Attaquants ('+cnt.F+'/'+LIM.F+')',ofG(A,'F'),true),grp('Défenseurs ('+cnt.D+'/'+LIM.D+')',ofG(A,'D'),true),grp('Gardien ('+cnt.G+'/'+LIM.G+')',ofG(A,'G'),true)))):h('div',{class:'empty'},'Aucun joueur actif.')),
+        h('tbody',null,grp('Attaquants ('+cnt.F+'/'+LIM.F+')',ofG(A,'F'),true),grp('Défenseurs ('+cnt.D+'/'+LIM.D+')',ofG(A,'D'),true),grp('Gardien ('+cnt.G+'/'+LIM.G+')',ofG(A,'G'),true)))):h('div',{class:'empty'},'Aucun joueur actif.'),
+      h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'⭐ '+tr('Keepers : coche jusqu\'à ')+keepN()+tr(' joueurs à garder (actifs ou au banc). Date limite : ')+keeperDeadlineLabel()+'. '+tr('Les autres joueurs seront libérés avant le prochain repêchage.'))),
     h('div',{class:'card'},h('h2',null,'Banc'),
       bench.length?h('div',{class:'scroll'},h('table',null,head(),h('tbody',null,bench.sort(byPts).map(function(i){return rowFor(i,false);})))):h('div',{class:'empty'},'Banc vide.')),
     pkCard());
