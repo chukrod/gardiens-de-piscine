@@ -22,9 +22,8 @@ header{position:relative;background:var(--accent);color:var(--accent-ink);paddin
 @media(min-width:700px){#hRow{padding-top:0;padding-right:300px}}
 #hLogo{width:64px;height:64px;object-fit:contain;margin:2px 4px 2px 0;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
 @media(max-width:699px){#hLogo{width:52px;height:52px}}
-#season{background:#fff;color:#111;border:1px solid #cbd3df;border-radius:4px;padding:3px 6px;font-weight:700;font-size:13px;cursor:pointer;max-width:100%}
+#season{background:rgba(255,255,255,.14);color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:3px 6px;font-weight:700;font-size:13px;cursor:pointer;max-width:100%}
 #season option{color:#000}
-select,select option{background:#fff!important;color:#111!important}select:disabled{opacity:.7}
 .champ{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.champ>div{flex:1 1 180px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.champ small{display:block;opacity:.7;font-size:12px}
 header h1{margin:0;font-size:19px;letter-spacing:.3px;text-transform:uppercase}
 header .sub{font-size:12px;opacity:.75;margin:2px 0 10px}
@@ -814,7 +813,7 @@ function gamesCompareCard(rows){
   });
   var maxD=days.map(function(_,k){return Math.max.apply(null,data.map(function(x){return x.per[k];}));}),maxT=Math.max.apply(null,data.map(function(x){return x.tot;}));
   data.sort(function(a,b){return b.tot-a.tot;});
-  var sel=h('select',{style:'font-weight:700',onchange:function(e){ui.cw=e.target.value;render();}},mons.map(function(m){return h('option',{value:m,selected:m===mon},new Date(m+'T12:00:00').toLocaleDateString(loc(),{day:'numeric',month:'short'})+(m===mondayOf(wkNow())?(LANG==='en'?' (current)':' (en cours)'):''));}));
+  var sel=h('select',{style:'font-weight:700;color:var(--ink)',onchange:function(e){ui.cw=e.target.value;render();}},mons.map(function(m){return h('option',{value:m,selected:m===mon},new Date(m+'T12:00:00').toLocaleDateString(loc(),{day:'numeric',month:'short'})+(m===mondayOf(wkNow())?(LANG==='en'?' (current)':' (en cours)'):''));}));
   return h('div',{class:'card'},h('h2',null,L('Matchs par jour (joueurs actifs)','Games per day (active players)')),
     h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},L('Semaine du ','Week of '),sel)),
     h('div',{class:'scroll'},h('table',null,
@@ -996,9 +995,9 @@ function vTeam(){
   var A=planMode?effPlan(st.r,wsel):st.act;
   var cnt={F:0,D:0,G:0};A.forEach(function(i){cnt[grpOf(S.catalog.get(i))]++;});
   var salA=sumSal(A);
-  var sel=h('select',{style:'font-weight:700',onchange:function(e){ui.team=e.target.value;render();}},
+  var sel=h('select',{style:'font-weight:700;color:var(--ink)',onchange:function(e){ui.team=e.target.value;render();}},
     ids.map(function(id){return h('option',{value:id,selected:id===tid},S.teams.get(id).name+(id===me.tid?(LANG==='en'?' (me)':' (moi)'):''));}));
-  var wsl=h('select',{style:'font-weight:700',onchange:function(e){ui.week=e.target.value;render();}},
+  var wsl=h('select',{style:'font-weight:700;color:var(--ink)',onchange:function(e){ui.week=e.target.value;render();}},
     WEEKS.filter(function(w){return w>=cur;}).map(function(w){return h('option',{value:w,selected:w===wsel},wkLabel(w)+(w===cur?(LANG==='en'?' (current)':' (en cours)'):''));}));
   function setAct(id,on){
     if(on){var e0=listCheck(A,id,tid);if(e0){var pp=S.catalog.get(id);popup('Alignement illégal',e0+(/plafond/.test(e0)&&pp?' '+pp.n+' ('+money(pp.s)+') porterait ton salaire actif de '+money(sumSal(A))+' à '+money(sumSal(A)+pp.s)+'. Retire d\'abord un joueur actif ou choisis un joueur moins cher.':''));return;}}
