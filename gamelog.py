@@ -10,12 +10,12 @@ import maj_lnh
 STATS = "https://api.nhle.com/stats/rest/en/skater/"
 
 
-def pages(kind, extra, expr):
+def pages(kind, extra, expr, who="skater"):
     """Toutes les lignes d'un rapport de l'API de statistiques de la LNH (pagination)."""
     rows, start = [], 0
     q = urllib.parse.quote(expr)
     while True:
-        d = maj_lnh.get(f"{STATS}{kind}?limit=100&start={start}&sort=%5B%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D&{extra}cayenneExp={q}")
+        d = maj_lnh.get(f"{STATS.replace('skater', who)}{kind}?limit=100&start={start}&sort=%5B%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D&{extra}cayenneExp={q}")
         rows += d["data"]; start += 100
         if start >= d["total"]:
             return rows
@@ -71,6 +71,8 @@ def main(pj="players.json", gj="gamelog.json"):
             season.setdefault(str(x["playerId"]), {}).update(sog=x.get("shots", 0), ppg=x.get("ppGoals", 0), ppp=x.get("ppPoints", 0), gp=x.get("gamesPlayed", 0))
         for x in pages("timeonice", "", base):
             season.setdefault(str(x["playerId"]), {})["ppt"] = round(x.get("ppTimeOnIcePerGame") or 0)
+        for x in pages("summary", "", base, "goalie"):
+            season.setdefault(str(x["playerId"]), {}).update(w=x.get("wins", 0), so=x.get("shutouts", 0), gp=x.get("gamesPlayed", 0))
     except Exception as e:
         print("Temps en avantage numérique / totaux de saison : inaccessibles, valeurs précédentes conservées :", e)
         season = old.get("s", {})

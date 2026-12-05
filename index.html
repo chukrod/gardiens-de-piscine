@@ -948,6 +948,7 @@ function openPlayer(id){
     box.textContent='';
     var kp=[[L('MJ','GP'),fmt(p.gp)],[L('Buts','Goals'),fmt(p.g)],[L('Passes','Assists'),fmt(p.a)],[L('Pts pool','Pool pts'),inf.format(p.pts)],[L('Pts/MJ','Pts/GP'),ppg(p)],[L('Salaire','Salary'),money(p.s)+(p.est?' ~':'')]];
     var ss=GLD&&GLD.s&&GLD.s[String(nid)];
+    if(isG&&ss&&ss.w!=null){kp[1]=[L('Victoires','Wins'),ss.w];kp[2]=[L('Blanchissages','Shutouts'),ss.so];}
     if(!isG&&ss){kp.splice(4,0,[L('Tirs (par MJ)','SOG (per GP)'),ss.sog+' ('+(ss.gp?(ss.sog/ss.gp).toFixed(1):'—')+')'],[L('TOI PP / MJ','PP TOI / GP'),ss.ppt!=null?mmss(ss.ppt):'—'],[L('Pts PP','PP pts'),ss.ppp]);}
     var rows=GLD&&GLD.p&&GLD.p[String(nid)];
     var tbl;
