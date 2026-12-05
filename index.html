@@ -962,8 +962,9 @@ function vTeam(){
       bar(st.sal,capOf(tid)),
       h('div',{class:'mute'},'Gérant : '+(t.manager||(t.ownerId?'—':'équipe non réclamée')))),
     h('div',{class:'card'},h('h2',null,planMode?'Alignement prévu — '+wkLabel(wsel):'Alignement actif'),
-      h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Semaine ',wsl),h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Période ',perSel(true)),lvSel(),
+      h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Semaine ',wsl),h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Période ',perSel(true)),
         planMode?h('span',{class:'mute'},'Cet alignement s\'appliquera au début de la semaine (et aux suivantes sans plan). Actifs : '+A.length+'/15 · '+money(salA)+' / '+money(capOf(tid))):(lk&&canEditRoster(tid))?h('span',{class:'bad'},'🔒 '+tr('Alignement verrouillé depuis le début des matchs de la semaine')+' ('+lockLabel()+'). '+tr('Tu peux préparer les semaines suivantes.')):h('span',{class:'mute'},(!planMode&&canEditRoster(tid)?tr('Verrouillage : ')+lockLabel()+tr(' (premier match de la semaine). '):'')+tr('Modifications immédiates. Choisis une semaine à venir pour préparer ton alignement d\'avance.'))),
+      lvToggle(),
       A.length?h('div',{class:'scroll'},h('table',null,head(),
         h('tbody',null,grp('Attaquants ('+cnt.F+'/'+LIM.F+')',ofG(A,'F'),true),grp('Défenseurs ('+cnt.D+'/'+LIM.D+')',ofG(A,'D'),true),grp('Gardien ('+cnt.G+'/'+LIM.G+')',ofG(A,'G'),true)))):h('div',{class:'empty'},'Aucun joueur actif.'),
       h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'⭐ '+tr('Keepers : coche jusqu\'à ')+keepN()+tr(' joueurs à garder (actifs ou au banc). Date limite : ')+keeperDeadlineLabel()+'. '+tr('Les autres joueurs seront libérés avant le prochain repêchage.'))),
@@ -1062,9 +1063,9 @@ function vPlayers(){
         sel('Équipe LNH','nhl',[opt('','Toutes',ui.nhl)].concat(Object.keys(nhls).sort().map(function(p){return opt(p,p,ui.nhl);}))),
         sel('Statut','inj',[opt('','Tous',ui.inj),opt('sain','En santé',ui.inj),opt('bless','Blessés',ui.inj),opt('min','Mineures',ui.inj)]),
         sel('Période','per',[opt('all','Saison',ui.per),opt('7','7 derniers jours',ui.per),opt('14','14 derniers jours',ui.per),opt('30','30 derniers jours',ui.per)]),
-        lvSel(),
         ui.lv==='g'&&Object.keys(S.sched||{}).length?sel(L('Matchs de la semaine du','Games for week of'),'sw',Object.keys(S.sched).sort().map(function(m){return opt(m,new Date(m+'T12:00:00').toLocaleDateString(loc(),{day:'numeric',month:'short'}),ui.sw||mondayOf(wkNow()));})):null,
         sel('Trier par','sort',[opt('pts','Points',ui.sort),opt('ppg','Points par match',ui.sort),opt('g','Buts',ui.sort),opt('a','Passes',ui.sort),opt('sal','Salaire ↓',ui.sort),opt('sal-asc','Salaire ↑',ui.sort),opt('nom','Nom',ui.sort)])),
+      lvToggle(),
       host));
 }
 function tradeLine(ids,pk){var a=ids.map(function(id){var p=S.catalog.get(id);return pname(id)+(p?' ('+money(p.s)+', '+p.pts+' pts)':'');}).concat((pk||[]).map(function(k){return (LANG==='en'?'pick ':'choix ')+pkLabel(k,true);}));return a.join(' · ')||'—';}
@@ -1640,8 +1641,10 @@ function startSeason(newLabel,dt){
 /* ---------- sauvegarde / restauration (JSON) ---------- */
 /* ---------- grille des matchs de la semaine (jour + adversaire) ---------- */
 function mondayOf(w){var d=new Date(w+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d);}
-function lvSel(){return h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},L('Affichage ','View '),h('select',{style:'font-weight:700;color:var(--ink)',onchange:function(e){ui.lv=e.target.value;render();}},
-  h('option',{value:'s',selected:ui.lv!=='g'},L('Statistiques','Statistics')),h('option',{value:'g',selected:ui.lv==='g'},L('Matchs de la semaine','Games this week'))));}
+function lvToggle(){
+  function b(v,label){var on=(ui.lv==='g')===(v==='g');return h('button',{class:'btn sm '+(on?'':'sec'),'aria-pressed':on?'true':'false',onclick:function(){if(!on){ui.lv=v;render();}}},label);}
+  return h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin:8px 0'},b('s',L('Statistiques','Statistics')),b('g',L('Matchs de la semaine','Games this week')));
+}
 function gmHead(){var ds=LANG==='en'?['M','T','W','T','F','S','S']:['L','M','M','J','V','S','D'];return h('span',{class:'gmh'},ds.map(function(x){return h('i',null,x);}));}
 function gmCells(p,mon){
   var wk=S.sched&&S.sched[mon];if(!p||!wk)return h('span',{class:'mute'},'');
