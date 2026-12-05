@@ -1465,7 +1465,7 @@ function render(){
   ss.value=ui.season;ss.style.display=(HIST||(S.archive.seasons||[]).length)?'':'none';
   var nav=document.getElementById('nav');nav.textContent='';nav.style.display=ui.season==='cur'?'':'none';
   TABS.filter(function(t){return t[0]!=='bettman'||me.admin;}).forEach(function(t){
-    nav.append(h('button',{'aria-current':ui.tab===t[0],onclick:function(){go(t[0]);}},t[1],t[0]==='echanges'&&incoming?h('span',{class:'badge'},incoming):null,t[0]==='bettman'&&me.admin&&botState().late?h('span',{class:'badge',title:'Le robot de mise à jour semble arrêté'},'!'):null));
+    nav.append(h('button',{'aria-current':ui.tab===t[0],'data-tab':t[0],onclick:function(){go(t[0]);}},t[0]==='direct'&&LV.flag?h('span',{class:'livedot',title:L('Des matchs sont en cours','Games in progress')}):null,t[1],t[0]==='echanges'&&incoming?h('span',{class:'badge'},incoming):null,t[0]==='bettman'&&me.admin&&botState().late?h('span',{class:'badge',title:'Le robot de mise à jour semble arrêté'},'!'):null));
   });
   var my=S.teams.get(me.tid);
   var lb=document.getElementById('lang');lb.textContent=LANG==='en'?'FR':'EN';lb.title=LANG==='en'?'Passer en français':'Switch to English';document.documentElement.lang=loc();
@@ -1549,9 +1549,23 @@ function loadLive(){
     return Promise.all(todo.map(function(e){return fetch(ESPN+'summary?event='+e.id,{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&e.state==='post')LV.cache[e.id]=j;e.sum=j;}).catch(function(){});})).then(function(){
       var out=new Map();
       evs.forEach(function(e){var sum=e.state==='post'?LV.cache[e.id]:e.sum;if(sum&&(e.state==='in'||e.state==='post'))parseGame(sum,e,names,out);});
-      LV.date=date;LV.ev=evs;LV.st=out;LV.ts=Date.now();LV.err='';
+      LV.date=date;LV.ev=evs;LV.st=out;LV.ts=Date.now();LV.err='';LV.flag=evs.some(function(e){return e.state==='in';});updateNavDot();
     });
   }).catch(function(e){LV.err=L('Impossible de joindre ESPN pour le moment (','Cannot reach ESPN right now (')+e.message+').';}).then(function(){LV.busy=false;if(ui.tab==='direct')sched();});
+}
+/* pastille rouge sur l'onglet « En direct » dès qu'un match est en cours, sans ouvrir l'onglet */
+function updateNavDot(){
+  var b=document.querySelector('#nav [data-tab=direct]');if(!b)return;
+  var d=b.querySelector('.livedot');
+  if(LV.flag&&!d){d=document.createElement('span');d.className='livedot';d.title=L('Des matchs sont en cours','Games in progress');b.insertBefore(d,b.firstChild);}
+  else if(!LV.flag&&d)d.remove();
+}
+function pollLiveFlag(){
+  if(document.hidden||ui.season!=='cur')return;
+  if(ui.tab==='direct'){LV.flag=LV.ev.some(function(e){return e.state==='in';});updateNavDot();return;}
+  fetch(ESPN+'scoreboard?dates='+eveDate(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(sb){
+    if(!sb)return;LV.flag=(sb.events||[]).some(function(e){return e.status&&e.status.type&&e.status.type.state==='in';});updateNavDot();
+  }).catch(function(){});
 }
 function liveTick(){
   if(document.hidden||ui.tab!=='direct'||ui.season!=='cur')return;
@@ -2038,6 +2052,7 @@ async function init(){
   /* rafraîchissement automatique : points et blessures toutes les 3 minutes (onglet visible) et au retour sur l'onglet */
   setInterval(function(){if(!document.hidden)loadCatalog();},3*60*1000);
   setInterval(liveTick,15000);
+  pollLiveFlag();setInterval(pollLiveFlag,90000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-lastLoad>60*1000)loadCatalog();});
   sub(db.collection('log').orderBy('at','desc').limit(80),function(s){S.log=s.docs.map(function(d){return d.data();});});
   sub(db.collection('teams'),function(s){TEAMS_LOADED=true;S.teams=new Map();s.docs.forEach(function(d){S.teams.set(d.id,d.data());});});
