@@ -923,8 +923,8 @@ function vTeam(){
   }
   function rowFor(id,isAct){
     var p=S.catalog.get(id);
-    return h('tr',null,h('td',null,posBadge(p&&p.pos)),h('td',null,nameCell(p,id)),h('td',{class:'ctr'},canE0&&canE?h('button',{class:'btn xs '+(isAct?'yel':'grn'),disabled:busy,title:isAct?'':listCheck(A,id,tid),onclick:function(){setAct(id,!isAct);}},isAct?'Au banc':'Activer'):null),h('td',{class:'mute'},p?p.t:''),h('td',null,gmCells(p,mondayOf(wsel))),h('td',{class:'n ptsc',title:wdTitle(p)},p?inf.format(ptsOf(p)):'—'),
-      h('td',{class:'n'},p?p.gp:''),h('td',{class:'n'},p?fmt(p.g):''),h('td',{class:'n'},p?fmt(p.a):''),h('td',{class:'n'},ppg(p)),h('td',{class:'n'},salCell(p)),
+    return h('tr',null,h('td',null,posBadge(p&&p.pos)),h('td',null,nameCell(p,id)),h('td',{class:'ctr'},canE0&&canE?h('button',{class:'btn xs '+(isAct?'yel':'grn'),disabled:busy,title:isAct?'':listCheck(A,id,tid),onclick:function(){setAct(id,!isAct);}},isAct?'Au banc':'Activer'):null),h('td',{class:'mute'},p?p.t:''),ui.lv==='g'?h('td',null,gmCells(p,mondayOf(wsel))):null,h('td',{class:'n ptsc',title:wdTitle(p)},p?inf.format(ptsOf(p)):'—'),
+      ui.lv==='g'?null:[h('td',{class:'n'},p?p.gp:''),h('td',{class:'n'},p?fmt(p.g):''),h('td',{class:'n'},p?fmt(p.a):''),h('td',{class:'n'},ppg(p))],h('td',{class:'n'},salCell(p)),
       h('td',{class:'ctr'},h('input',{type:'checkbox',class:'kp',checked:keepersOf(tid).indexOf(id)>=0,disabled:busy||!(canEditRoster(tid)&&!keeperLocked()),title:tr('Keeper : joueur gardé pour la saison prochaine'),onchange:function(e){toggleKeeper(tid,id,e.target.checked);}})),
       h('td',{class:'n'},canE0?[
         (!planMode&&(!lk||!isAct))?h('button',{class:'btn red sm',disabled:busy||deadlinePassed()||dropBlocked(tid),title:deadlinePassed()?tr('La date limite des transactions est passée.'):dropBlocked(tid)?'Plus de libérations ('+S.cfg.maxDrops+' max par saison).':'',onclick:function(){
@@ -935,11 +935,11 @@ function vTeam(){
   function byPts(a,b){var pa=S.catalog.get(a),pb=S.catalog.get(b);return (pb?ptsOf(pb):0)-(pa?ptsOf(pa):0);}
   function grp(label,arr,isAct){
     if(!arr.length)return [];
-    return [h('tr',{class:'grp'},h('td',{colspan:5},label),h('td',{class:'n ptsc'},inf.format(sumPts(arr))),h('td',{colspan:3}),h('td'),h('td',{class:'n'},money(sumSal(arr))),h('td'),h('td'))].concat(arr.slice().sort(byPts).map(function(i){return rowFor(i,isAct);}));
+    return [h('tr',{class:'grp'},h('td',{colspan:ui.lv==='g'?5:4},label),h('td',{class:'n ptsc'},inf.format(sumPts(arr))),ui.lv==='g'?null:[h('td',{colspan:3}),h('td')],h('td',{class:'n'},money(sumSal(arr))),h('td'),h('td'))].concat(arr.slice().sort(byPts).map(function(i){return rowFor(i,isAct);}));
   }
   function ofG(arr,g){return arr.filter(function(i){return grpOf(S.catalog.get(i))===g;});}
   var bench=st.ids.filter(function(i){return A.indexOf(i)<0;});
-  function head(){return h('thead',null,h('tr',null,h('th',null,'Pos'),h('th',null,'Joueur'),h('th'),h('th',null,'LNH'),h('th',{title:L('Matchs de la semaine (jour et adversaire)','Games this week (day and opponent)')},gmHead()),h('th',{class:'n ptsc'},ptsHead()),h('th',{class:'n'},'MJ'),h('th',{class:'n'},'B'),h('th',{class:'n'},'A'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Salaire'),h('th',{class:'ctr',title:tr('Joueur gardé pour la saison prochaine')},'Keeper'),h('th')));}
+  function head(){return h('thead',null,h('tr',null,h('th',null,'Pos'),h('th',null,'Joueur'),h('th'),h('th',null,'LNH'),ui.lv==='g'?h('th',{title:L('Matchs de la semaine (jour et adversaire)','Games this week (day and opponent)')},gmHead()):null,h('th',{class:'n ptsc'},ptsHead()),ui.lv==='g'?null:[h('th',{class:'n'},'MJ'),h('th',{class:'n'},'B'),h('th',{class:'n'},'A'),h('th',{class:'n'},'Pts/MJ')],h('th',{class:'n'},'Salaire'),h('th',{class:'ctr',title:tr('Joueur gardé pour la saison prochaine')},'Keeper'),h('th')));}
   var picks=pkOwned(tid);
   function pkCard(){
     var rows=[2027,2028].map(function(y){
@@ -963,7 +963,7 @@ function vTeam(){
       bar(st.sal,capOf(tid)),
       h('div',{class:'mute'},'Gérant : '+(t.manager||(t.ownerId?'—':'équipe non réclamée')))),
     h('div',{class:'card'},h('h2',null,planMode?'Alignement prévu — '+wkLabel(wsel):'Alignement actif'),
-      h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Semaine ',wsl),h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Période ',perSel(true)),
+      h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Semaine ',wsl),h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Période ',perSel(true)),lvSel(),
         planMode?h('span',{class:'mute'},'Cet alignement s\'appliquera au début de la semaine (et aux suivantes sans plan). Actifs : '+A.length+'/15 · '+money(salA)+' / '+money(capOf(tid))):(lk&&canEditRoster(tid))?h('span',{class:'bad'},'🔒 '+tr('Alignement verrouillé depuis le début des matchs de la semaine')+' ('+lockLabel()+'). '+tr('Tu peux préparer les semaines suivantes.')):h('span',{class:'mute'},(!planMode&&canEditRoster(tid)?tr('Verrouillage : ')+lockLabel()+tr(' (premier match de la semaine). '):'')+tr('Modifications immédiates. Choisis une semaine à venir pour préparer ton alignement d\'avance.'))),
       A.length?h('div',{class:'scroll'},h('table',null,head(),
         h('tbody',null,grp('Attaquants ('+cnt.F+'/'+LIM.F+')',ofG(A,'F'),true),grp('Défenseurs ('+cnt.D+'/'+LIM.D+')',ofG(A,'D'),true),grp('Gardien ('+cnt.G+'/'+LIM.G+')',ofG(A,'G'),true)))):h('div',{class:'empty'},'Aucun joueur actif.'),
@@ -1034,12 +1034,12 @@ function playersBody(host){
     var own=OWN.get(p.id),why=mine&&!own?addCheck(me.tid,p.id,true):'';
     var btn='';
     if(!own&&mine)btn=h('button',{class:'btn sm grn',disabled:busy||!!why||!rosterOpen(),title:!rosterOpen()?'Les ajouts sont fermés.':why,onclick:function(){addDialog(p);}},'Ajouter');
-    return h('tr',null,h('td',null,posBadge(p.pos)),h('td',null,nameCell(p,p.id)),h('td',{class:'mute'},p.t),h('td',null,gmCells(p,mondayOf(ui.sw||wkNow()))),h('td',{class:'n ptsc',title:wdTitle(p)},inf.format(ptsOf(p))),h('td',{class:'n'},p.gp),h('td',{class:'n'},fmt(p.g)),h('td',{class:'n'},fmt(p.a)),h('td',{class:'n'},ppg(p)),pa?projCells(p):null,h('td',{class:'n'},salCell(p)),
+    return h('tr',null,h('td',null,posBadge(p.pos)),h('td',null,nameCell(p,p.id)),h('td',{class:'mute'},p.t),ui.lv==='g'?h('td',null,gmCells(p,mondayOf(ui.sw||wkNow()))):null,h('td',{class:'n ptsc',title:wdTitle(p)},inf.format(ptsOf(p))),ui.lv==='g'?null:[h('td',{class:'n'},p.gp),h('td',{class:'n'},fmt(p.g)),h('td',{class:'n'},fmt(p.a)),h('td',{class:'n'},ppg(p)),pa?projCells(p):null],h('td',{class:'n'},salCell(p)),
       h('td',null,own?h('span',{class:own===me.tid?'ok':'mute'},dot(own),tname(own)):h('span',{class:'ok'},'Libre')),h('td',null,btn));
   });
   host.append(h('div',{class:'mute',style:'margin-bottom:6px;font-size:13px'},arr.length+' joueur(s)'),
     h('div',{class:'scroll'},h('table',null,
-      h('thead',null,h('tr',null,h('th',null,'Pos'),h('th',null,'Joueur'),h('th',null,'LNH'),h('th',{title:L('Matchs de la semaine (jour et adversaire)','Games this week (day and opponent)')},gmHead()),sth(ptsHead(),'pts','n ptsc'),sth('MJ','gp','n'),sth('B','g','n'),sth('A','a','n'),sth('Pts/MJ','ppg','n'),pa?projHead():null,h('th',{class:'n'},'Salaire'),h('th',null,'Pool'),h('th'))),
+      h('thead',null,h('tr',null,h('th',null,'Pos'),h('th',null,'Joueur'),h('th',null,'LNH'),ui.lv==='g'?h('th',{title:L('Matchs de la semaine (jour et adversaire)','Games this week (day and opponent)')},gmHead()):null,sth(ptsHead(),'pts','n ptsc'),ui.lv==='g'?null:[sth('MJ','gp','n'),sth('B','g','n'),sth('A','a','n'),sth('Pts/MJ','ppg','n'),pa?projHead():null],h('th',{class:'n'},'Salaire'),h('th',null,'Pool'),h('th'))),
       h('tbody',null,tb))),
     arr.length>shown.length?h('p',null,h('button',{class:'btn sec',onclick:function(){ui.limit+=100;playersBody(host);}},'Afficher plus')):null);
 }
@@ -1063,7 +1063,8 @@ function vPlayers(){
         sel('Équipe LNH','nhl',[opt('','Toutes',ui.nhl)].concat(Object.keys(nhls).sort().map(function(p){return opt(p,p,ui.nhl);}))),
         sel('Statut','inj',[opt('','Tous',ui.inj),opt('sain','En santé',ui.inj),opt('bless','Blessés',ui.inj),opt('min','Mineures',ui.inj)]),
         sel('Période','per',[opt('all','Saison',ui.per),opt('7','7 derniers jours',ui.per),opt('14','14 derniers jours',ui.per),opt('30','30 derniers jours',ui.per)]),
-        Object.keys(S.sched||{}).length?sel(L('Matchs de la semaine du','Games for week of'),'sw',Object.keys(S.sched).sort().map(function(m){return opt(m,new Date(m+'T12:00:00').toLocaleDateString(loc(),{day:'numeric',month:'short'}),ui.sw||mondayOf(wkNow()));})):null,
+        lvSel(),
+        ui.lv==='g'&&Object.keys(S.sched||{}).length?sel(L('Matchs de la semaine du','Games for week of'),'sw',Object.keys(S.sched).sort().map(function(m){return opt(m,new Date(m+'T12:00:00').toLocaleDateString(loc(),{day:'numeric',month:'short'}),ui.sw||mondayOf(wkNow()));})):null,
         sel('Trier par','sort',[opt('pts','Points',ui.sort),opt('ppg','Points par match',ui.sort),opt('g','Buts',ui.sort),opt('a','Passes',ui.sort),opt('sal','Salaire ↓',ui.sort),opt('sal-asc','Salaire ↑',ui.sort),opt('nom','Nom',ui.sort)])),
       host));
 }
@@ -1640,6 +1641,8 @@ function startSeason(newLabel,dt){
 /* ---------- sauvegarde / restauration (JSON) ---------- */
 /* ---------- grille des matchs de la semaine (jour + adversaire) ---------- */
 function mondayOf(w){var d=new Date(w+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d);}
+function lvSel(){return h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},L('Affichage ','View '),h('select',{style:'font-weight:700;color:var(--ink)',onchange:function(e){ui.lv=e.target.value;render();}},
+  h('option',{value:'s',selected:ui.lv!=='g'},L('Statistiques','Statistics')),h('option',{value:'g',selected:ui.lv==='g'},L('Matchs de la semaine','Games this week'))));}
 function gmHead(){var ds=LANG==='en'?['M','T','W','T','F','S','S']:['L','M','M','J','V','S','D'];return h('span',{class:'gmh'},ds.map(function(x){return h('i',null,x);}));}
 function gmCells(p,mon){
   var wk=S.sched&&S.sched[mon];if(!p||!wk)return h('span',{class:'mute'},'');
