@@ -813,7 +813,6 @@ function vStand(){
       h('td',{class:'n'},gp?(r.st.pts/gp).toFixed(2):'—'),
       h('td',{class:'n'},r1(r.st.grp.F)),h('td',{class:'n'},r1(r.st.grp.D)),h('td',{class:'n'},r1(r.st.grp.G)),
       h('td',{class:'n'},inf.format(gp)),
-      h('td',{class:'n'},money(r.st.sal)),
       h('td',{class:'n'+(cap-r.st.sal<0?' bad':'')},money(cap-r.st.sal),(S.ov.cap&&S.ov.cap[r.id]!=null)?h('span',{class:'mute',title:'Plafond ajusté par le commissaire (défaut : '+money(S.cfg.cap)+')'},' ✎'):null));
   });
   var wkCard=null;
@@ -843,7 +842,7 @@ function vStand(){
   return h('div',null,noTeamBanner(),
     h('div',{class:'card'},h('h2',null,'Classement'),
       rows.length?h('div',{class:'scroll'},h('table',null,
-        h('thead',null,h('tr',null,h('th',{class:'n'},'#'),h('th',null,'Équipe'),h('th',{class:'n'},'Pts sem.'),h('th',{class:'ctr'},'Pts total'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Pts A'),h('th',{class:'n'},'Pts D'),h('th',{class:'n'},'Pts G'),h('th',{class:'n'},'MJ'),h('th',{class:'n'},'Salaire actif'),h('th',{class:'n'},'Marge'))),
+        h('thead',null,h('tr',null,h('th',{class:'n'},'#'),h('th',null,'Équipe'),h('th',{class:'n'},'Pts sem.'),h('th',{class:'ctr'},'Pts total'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Pts A'),h('th',{class:'n'},'Pts D'),h('th',{class:'n'},'Pts G'),h('th',{class:'n'},'MJ'),h('th',{class:'n'},'Marge'))),
         h('tbody',null,body))):h('div',{class:'empty'},'Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Bettman.')),wkCard);
 }
 function vRos(L){
