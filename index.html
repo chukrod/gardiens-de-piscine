@@ -775,9 +775,10 @@ function bar(used,cap){
   var pct=cap>0?Math.min(100,used/cap*100):0;
   return h('div',{class:'cap'+(used>cap+1e-6?' over':'')},h('i',{style:'width:'+pct+'%'}));
 }
+var TEAMS_LOADED=false;
 function noTeamBanner(){
   if(seasonPending())return h('div',{class:'banner'},'🏒 ',L('La nouvelle saison de la LNH ('+S.meta.season+') est commencée. Les points sont gelés jusqu\'à ce que le commissaire démarre la saison du pool.','The new NHL season ('+S.meta.season+') has started. Points are frozen until the commissioner starts the pool season.'));
-  if(S.teams.has(me.tid)||!me.canWrite)return null;
+  if(!TEAMS_LOADED||S.teams.has(me.tid)||!me.canWrite)return null; /* pas d'alerte « sans équipe » avant la 1re lecture des équipes */
   var free=[];S.teams.forEach(function(t,id){if(!t.ownerId)free.push(id);});
   var claim=free.length?h('div',{class:'row',style:'margin:8px 0'},
     h('span',null,'Réclame ton équipe :'),
@@ -2039,7 +2040,7 @@ async function init(){
   setInterval(liveTick,15000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-lastLoad>60*1000)loadCatalog();});
   sub(db.collection('log').orderBy('at','desc').limit(80),function(s){S.log=s.docs.map(function(d){return d.data();});});
-  sub(db.collection('teams'),function(s){S.teams=new Map();s.docs.forEach(function(d){S.teams.set(d.id,d.data());});});
+  sub(db.collection('teams'),function(s){TEAMS_LOADED=true;S.teams=new Map();s.docs.forEach(function(d){S.teams.set(d.id,d.data());});});
   sub(db.collection('rosters'),function(s){S.rosters=new Map();S.rx=new Map();s.docs.forEach(function(d){var x=d.data()||{};S.rosters.set(d.id,x.ids||[]);S.rx.set(d.id,x);});});
   sub(db.collection('draft'),function(s){S.draft={};s.docs.forEach(function(d){S.draft[d.id]=d.data();});});
   var seeded=false;
