@@ -5,9 +5,22 @@ Les salaires (s), statuts (st/si), l'ordre des joueurs et hist ne sont PAS modif
 """
 import json, sys, unicodedata, re, subprocess
 
-SEASON = "20262027"
+import datetime
+from zoneinfo import ZoneInfo
+
 BASE = "https://api.nhle.com/stats/rest/en/"
-EXP = f"cayenneExp=seasonId={SEASON}%20and%20gameTypeId=2"
+NEW_SEASON_FROM = (9, 15)  # à partir du 15 septembre on tente la nouvelle saison (repli sur l'ancienne si ses données sont incomplètes)
+
+
+def season_candidates(today=None):
+    """Identifiants de saison LNH à essayer, du plus récent au plus ancien (ex. ['20272028', '20262027'])."""
+    today = today or datetime.datetime.now(ZoneInfo("America/Toronto")).date()
+    y = today.year if (today.month, today.day) >= NEW_SEASON_FROM else today.year - 1
+    return [f"{y}{y + 1}", f"{y - 1}{y}"] if (today.month, today.day) >= NEW_SEASON_FROM else [f"{y}{y + 1}"]
+
+
+def season_label(sid):
+    return f"{sid[:4]}-{sid[6:]}"
 
 
 def get(url):
@@ -17,10 +30,11 @@ def get(url):
     return json.loads(out)
 
 
-def fetch_all(kind):
+def fetch_all(kind, season):
+    exp = f"cayenneExp=seasonId={season}%20and%20gameTypeId=2"
     rows, start = [], 0
     while True:
-        d = get(f"{BASE}{kind}/summary?limit=100&start={start}&sort=%5B%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D&{EXP}")
+        d = get(f"{BASE}{kind}/summary?limit=100&start={start}&sort=%5B%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D&{exp}")
         rows += d["data"]
         start += 100
         if start >= d["total"]:
@@ -41,16 +55,45 @@ def fwd(pos):
     return "D" if pos == "D" else ("G" if pos == "G" else "F")
 
 
-def main(path):
-    data = json.load(open(path))
-    players = data["players"]
-    sk, sk_total = fetch_all("skater")
-    gk, gk_total = fetch_all("goalie")
+def load_season(sid):
+    """(patineurs, gardiens) de la saison, ou None si les données sont absentes ou incomplètes."""
+    try:
+        sk, sk_total = fetch_all("skater", sid)
+        gk, gk_total = fetch_all("goalie", sid)
+    except Exception as e:
+        print("Saison", sid, ": API inaccessible ou vide :", e)
+        return None
     for rows in (sk, gk):
         if len({r["playerId"] for r in rows}) != len(rows):
             sys.exit("ERREUR : doublons dans la pagination de l'API")
     if len(sk) < 600 or len(gk) < 40 or len(sk) != sk_total or len(gk) != gk_total:
-        sys.exit(f"ERREUR : données incomplètes ({len(sk)}/{sk_total} patineurs, {len(gk)}/{gk_total} gardiens)")
+        print(f"Saison {sid} : données incomplètes ({len(sk)}/{sk_total} patineurs, {len(gk)}/{gk_total} gardiens)")
+        return None
+    return sk, gk
+
+
+def main(path, today=None):
+    data = json.load(open(path))
+    players = data["players"]
+    got = None
+    cands = season_candidates(today)
+    for i, sid in enumerate(cands):
+        if i and season_label(sid) != data.get("season"):
+            break  # repli sur l'ancienne saison seulement si le site y est encore (jamais de retour en arrière)
+        got = load_season(sid)
+        if got:
+            break
+    if not got:
+        sys.exit("ERREUR : aucune saison avec des données complètes (" + ", ".join(cands) + ")")
+    sk, gk = got
+    label = season_label(sid)
+    if data.get("season") != label:
+        # changement de saison : tout le monde repart à zéro (les joueurs sans match restent à 0)
+        print(f"Nouvelle saison détectée : {data.get('season')} -> {label} ; compteurs remis à zéro")
+        for p in players:
+            p["pts"] = 0; p["gp"] = 0; p["g"] = 0; p["a"] = 0
+        data["hist"] = {}
+        data["season"] = label
 
     api = {}  # nhl id -> fiche
     for r in sk:

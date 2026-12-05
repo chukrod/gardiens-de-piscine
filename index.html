@@ -140,9 +140,18 @@ input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);
 <script src="firebase-shim.js"></script>
 <script>
 'use strict';
-var DEF={name:'Gardiens de piscine',cap:104,maxPlayers:30,maxTeams:13,maxDrops:2,deadline:'2027-03-01T15:00:00-05:00',keepers:8,keeperDeadline:'2027-08-15T23:59:00-04:00',tradesOpen:true,rosterOpen:true,requireApproval:false};
+var DEF={name:'Gardiens de piscine',cap:104,maxPlayers:30,maxTeams:13,maxDrops:2,deadline:'2027-03-01T15:00:00-05:00',keepers:8,keeperDeadline:'2027-08-15T23:59:00-04:00',seasonStart:'2026-09-29',seasonEnd:'2027-04-16',tradesOpen:true,rosterOpen:true,requireApproval:false};
 var LIM={F:10,D:4,G:1};
-var WEEKS=["2026-09-29","2026-10-05","2026-10-12","2026-10-19","2026-10-26","2026-11-02","2026-11-09","2026-11-16","2026-11-23","2026-11-30","2026-12-07","2026-12-14","2026-12-21","2026-12-28","2027-01-04","2027-01-11","2027-01-18","2027-01-25","2027-02-01","2027-02-08","2027-02-15","2027-02-22","2027-03-01","2027-03-08","2027-03-15","2027-03-22","2027-03-29","2027-04-05"];
+var WEEKS=[];
+/* Semaines du pool : la date de début, puis chaque lundi jusqu'à la fin de la saison (dates saisies dans Bettman). Mis à jour sur place. */
+function buildWeeks(start,end){
+  var out=[],ok=/^\d{4}-\d{2}-\d{2}$/;if(!ok.test(start||'')||!ok.test(end||'')||start>end)return false;
+  var d=new Date(start+'T12:00:00');out.push(start);d.setDate(d.getDate()+1);
+  while(d.getDay()!==1)d.setDate(d.getDate()+1);
+  while(ymd(d)<=end){out.push(ymd(d));d.setDate(d.getDate()+7);}
+  WEEKS.length=0;out.forEach(function(w){WEEKS.push(w);});return true;
+}
+buildWeeks(DEF.seasonStart,DEF.seasonEnd);
 var STL={DTD:'J-à-J',OUT:'Absent',IR:'RB',LT:'RBLD',MIN:'Mineures'},STT={DTD:'Day-to-day',OUT:'Absent au prochain match',IR:'Réserve des blessés',LT:'Blessé longue durée',MIN:'Dans les mineures'};
 var S={sd:{},archive:{seasons:[]},games:[],locks:{},hist:{},upd:'',cfg:Object.assign({},DEF),catalog:new Map(),meta:{updated:'',season:''},ov:{cap:{},sal:{},col:{}},teams:new Map(),rosters:new Map(),rx:new Map(),draft:{},picks:{o:{},n:{}},trades:[],log:[]};
 var me={id:null,tid:null,admin:false,canWrite:true};
@@ -607,7 +616,8 @@ function listCheck(list,pid,tid){
   if(sumSal(list)+(p?p.s:0)>capOf(tid)+1e-6)return 'Dépasserait le plafond salarial ('+money(capOf(tid))+').';
   return '';
 }
-function gainOf(r,id){var p=S.catalog.get(id);if(!p)return 0;var b=r.p0[id];return p.pts-(b==null?p.pts:b);}
+function seasonPending(){return !!S.meta.season&&S.meta.season!==seasonLabel();}
+function gainOf(r,id){var p=S.catalog.get(id);if(!p)return 0;if(seasonPending())return 0;var b=r.p0[id];return p.pts-(b==null?p.pts:b);}
 /* points de la semaine : base Fantrax pour la semaine du 30 nov. (début de semaine), ensuite calcul par instantanés quotidiens */
 var WK0={'2026-11-30':{'7ahxvyudmpb6chw3':366.5,'qrd2dr84mpb6chw3':346.5,'k31ly0bwmpb6chw3':332.5,'nc36o7wrmpb6chw3':336.5,'3zbatxjempb6chw3':325,'fz0cic61mpb6chw3':307,'fgonan41mpb6chw3':305.5,'fmjttx2zmpb6chw3':282.5,'flfmjns8mpb6chw3':281,'qohz32kdmpb6chw3':276,'n8lf5me9mpb6chw3':270,'hv5twhximpb6chw3':266,'23rdgkmympb6chw3':246.5}};
 var WB={},WBok=false;
@@ -764,6 +774,7 @@ function bar(used,cap){
   return h('div',{class:'cap'+(used>cap+1e-6?' over':'')},h('i',{style:'width:'+pct+'%'}));
 }
 function noTeamBanner(){
+  if(seasonPending())return h('div',{class:'banner'},'🏒 ',L('La nouvelle saison de la LNH ('+S.meta.season+') est commencée. Les points sont gelés jusqu\'à ce que le commissaire démarre la saison du pool.','The new NHL season ('+S.meta.season+') has started. Points are frozen until the commissioner starts the pool season.'));
   if(S.teams.has(me.tid)||!me.canWrite)return null;
   var free=[];S.teams.forEach(function(t,id){if(!t.ownerId)free.push(id);});
   var claim=free.length?h('div',{class:'row',style:'margin:8px 0'},
@@ -1210,6 +1221,10 @@ function vBettman(){
     h('div',{class:'row'},
       h('label',null,'Nom du pool',f.name=h('input',{type:'text',value:S.cfg.name,maxlength:50})),
       num('cap','Plafond salarial actif par défaut (M$)',S.cfg.cap,0.1),num('maxPlayers','Joueurs par équipe',S.cfg.maxPlayers),num('maxTeams','Nombre d\'équipes',S.cfg.maxTeams),num('maxDrops','Libérations max par équipe (saison)',S.cfg.maxDrops),h('label',null,'Date limite des transactions (date de la LNH)',f.deadline=h('input',{type:'date',value:(S.cfg.deadline||'').slice(0,10),style:'width:160px'}))),
+    h('div',{class:'row',style:'margin-top:8px'},
+      h('label',null,'Début de la saison (1re semaine)',f.seasonStart=h('input',{type:'date',value:S.cfg.seasonStart||'',style:'width:160px'})),
+      h('label',null,'Fin de la saison régulière',f.seasonEnd=h('input',{type:'date',value:S.cfg.seasonEnd||'',style:'width:160px'}))),
+    h('p',{class:'mute',style:'font-size:12px;margin:6px 0 0'},'Le calendrier des semaines (S1, S2…) est généré à partir de ces deux dates : la première semaine commence à la date de début, les suivantes chaque lundi jusqu\'à la fin de la saison. Mets de préférence un lundi comme début, pour que le verrouillage des alignements soit exact.'),
     h('p',{class:'mute',style:'font-size:12px;margin:6px 0 0'},'Date limite des échanges de la LNH (15 h, heure de Toronto). Elle change chaque année : mets-la à jour ici quand la LNH l\'annonce. Après cette date, les échanges, ajouts et libérations sont fermés pour les gérants ; ils peuvent toujours déplacer leurs joueurs entre l\'alignement actif et le banc.'),
     h('div',{class:'row',style:'margin-top:10px'},
       chk('rosterOpen','Ajouts / libérations ouverts',S.cfg.rosterOpen),
@@ -1218,7 +1233,9 @@ function vBettman(){
       h('button',{class:'btn',disabled:busy,onclick:function(){
         act(function(){
           var c=Object.assign({},S.cfg,{name:f.name.value.trim()||DEF.name,cap:parseFloat(f.cap.value)||DEF.cap,maxPlayers:parseInt(f.maxPlayers.value,10)||DEF.maxPlayers,maxTeams:parseInt(f.maxTeams.value,10)||DEF.maxTeams,maxDrops:(function(v){return isNaN(v)?DEF.maxDrops:v;})(parseInt(f.maxDrops.value,10)),deadline:/^\d{4}-\d{2}-\d{2}$/.test(f.deadline.value)?f.deadline.value+'T15:00:00'+torOff(f.deadline.value):DEF.deadline,
-            rosterOpen:f.rosterOpen.checked,tradesOpen:f.tradesOpen.checked,requireApproval:f.requireApproval.checked});
+            rosterOpen:f.rosterOpen.checked,tradesOpen:f.tradesOpen.checked,requireApproval:f.requireApproval.checked,
+            seasonStart:f.seasonStart.value||DEF.seasonStart,seasonEnd:f.seasonEnd.value||DEF.seasonEnd});
+          if(!buildWeeks(c.seasonStart,c.seasonEnd))throw new Error('La date de fin doit être après la date de début.');
           return db.doc('config/main').set(c);
         },'Paramètres enregistrés.');
       }},'Enregistrer')));
@@ -1332,7 +1349,7 @@ function vBettman(){
     }},armed==='imp'?'Confirmer l\'écrasement':'Importer les équipes'));
   var dy=dYear();
   var dysel=h('select',{onchange:function(e){ui.dy=+e.target.value;ui.dslot=null;render();}},[2027,2028].map(function(v){return h('option',{value:v,selected:v===dy},String(v));}));
-  return h('div',null,cfgCard,releaseCard(),newSeasonCard(),seasonImportCard(),tradeAdminCard(),
+  return h('div',null,cfgCard,releaseCard(),backupCard(),newSeasonCard(),seasonImportCard(),tradeAdminCard(),
     h('div',{class:'card'},h('h2',null,L('Repêchage : année','Draft: year')),h('label',null,L('Année du repêchage','Draft year'),dysel),h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Pour choisir un autre choix que le prochain, clique sur « Choisir » dans l\'onglet Repêchage.','To pick a slot other than the next one, use the select button in the Draft tab.'))),
     draftAdminCards(dy),ovCard,imp,src,assign,teamsCard);
 }
@@ -1604,7 +1621,7 @@ function seasonImportCard(){
     sd.label?h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Dernier import : saison '+sd.label+' ('+Object.keys(sd.sal||{}).length+' salaires, '+Object.keys(sd.proj||{}).length+' projections) le '+new Date(sd.at).toLocaleString(loc())+'.','Last import: season '+sd.label+' ('+Object.keys(sd.sal||{}).length+' salaries, '+Object.keys(sd.proj||{}).length+' projections) on '+new Date(sd.at).toLocaleString(loc())+'.')):null,
     sd.label?h('button',{class:'btn sec sm',disabled:busy,onclick:function(){act(function(){return db.doc('config/season_data').set({});},L('Import effacé (salaires d\'origine rétablis).','Import cleared (original salaries restored).'));}},L('Effacer l\'import','Clear import')):null);
 }
-function startSeason(newLabel){
+function startSeason(newLabel,dt){
   var cur=seasonLabel(),prev=(S.archive&&S.archive.seasons)||[],rows=[];
   S.teams.forEach(function(t,id){var st=teamStat(id);
     var gp=Math.max(0,st.act.reduce(function(a,i){var p=S.catalog.get(i);return a+(p&&p.gp?p.gp:0);},0)+gpOffOf(id));
@@ -1613,10 +1630,70 @@ function startSeason(newLabel){
   var tasks=[function(){return db.doc('config/archive').set({seasons:prev.concat([{label:cur,at:new Date().toISOString(),rows:rows}])});}];
   S.teams.forEach(function(t,id){tasks.push(function(){var r=rxd(id),p0={};r.ids.forEach(function(i){p0[i]=0;});
     return db.doc('rosters/'+id).set({ids:r.ids,act:r.act,bank:0,bk:{F:0,D:0,G:0},p0:p0,cw:'',cn:0,dr:0,wk:'',plan:{},fx:1,f2:1});});});
-  tasks.push(function(){return db.doc('config/main').set(Object.assign({},S.cfg,{season:newLabel,keeperReleased:null,keeperReleasedAt:null,deadline:bumpYear(S.cfg.deadline),keeperDeadline:bumpYear(S.cfg.keeperDeadline)}));});
+  tasks.push(function(){return db.doc('config/main').set(Object.assign({},S.cfg,{season:newLabel,keeperReleased:null,keeperReleasedAt:null,deadline:dt.deadline+'T15:00:00'+torOff(dt.deadline),keeperDeadline:dt.keeper+'T23:59:00'+torOff(dt.keeper),seasonStart:dt.start,seasonEnd:dt.end}));});
   tasks.push(function(){return logTx('season','','Nouvelle saison '+newLabel+' : points remis à zéro, saison '+cur+' archivée.');});
   return tasks.reduce(function(p,t){return p.then(t);},Promise.resolve());
 }
+
+/* ---------- sauvegarde / restauration (JSON) ---------- */
+var BK_COLS=['config','overrides','teams','rosters','picks','trades','draft','log'];
+var BK={file:null,info:null,err:'',step:0};
+function exportBackup(){
+  return Promise.all(BK_COLS.map(function(c){return db.collection(c).get();})).then(function(snaps){
+    var docs={},n=0;
+    snaps.forEach(function(sn,i){sn.docs.forEach(function(d){docs[BK_COLS[i]+'/'+d.id]=d.data();n++;});});
+    var out={format:'gardiens-de-piscine-backup',v:1,at:new Date().toISOString(),season:seasonLabel(),count:n,docs:docs};
+    var blob=new Blob([JSON.stringify(out)],{type:'application/json'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sauvegarde-pool-'+ymd(new Date())+'.json';
+    document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);
+    return n;
+  });
+}
+function backupCheck(txt){
+  var j;try{j=JSON.parse(txt);}catch(e){return {err:L('Ce fichier n\'est pas un JSON valide.','This file is not valid JSON.')};}
+  if(!j||j.format!=='gardiens-de-piscine-backup'||!j.docs||typeof j.docs!=='object')return {err:L('Ce n\'est pas une sauvegarde de ce site.','This is not a backup of this site.')};
+  var keys=Object.keys(j.docs),bad=keys.filter(function(k){var m=/^([a-z]+)\/([^\/]+)$/.exec(k);return !m||BK_COLS.indexOf(m[1])<0||!j.docs[k]||typeof j.docs[k]!=='object';});
+  if(bad.length)return {err:L('Sauvegarde invalide (chemins inattendus : '+bad.slice(0,3).join(', ')+').','Invalid backup (unexpected paths: '+bad.slice(0,3).join(', ')+').')};
+  if(!keys.length||!j.docs['config/main']||!j.docs['teams/'+(Object.keys(j.docs).filter(function(k){return k.indexOf('teams/')===0;})[0]||'').slice(6)])return {err:L('Sauvegarde incomplète (réglages ou équipes manquants).','Incomplete backup (settings or teams missing).')};
+  return {j:j,n:keys.length};
+}
+function restoreBackup(j){
+  var keys=Object.keys(j.docs).filter(function(k){return k.indexOf('log/')!==0;}),i=0; /* le journal est en ajout seulement (règles Firebase) : conservé tel quel */
+  function chunk(){
+    var part=keys.slice(i,i+20);if(!part.length)return Promise.resolve();i+=20;
+    return Promise.all(part.map(function(k){return db.doc(k).set(j.docs[k]);})).then(chunk);
+  }
+  return chunk().then(function(){return logTx('restore','',L('Restauration de la sauvegarde du '+j.at+' ('+keys.length+' documents).','Restored backup from '+j.at+' ('+keys.length+' documents).'));});
+}
+function backupCard(){
+  var step=BK.step;
+  var file=h('input',{type:'file',accept:'.json,application/json',onchange:function(e){
+    var f=e.target.files[0];BK.step=0;armed=null;if(!f){BK.info=null;BK.err='';render();return;}
+    var fr=new FileReader();fr.onload=function(){var r=backupCheck(fr.result);BK.err=r.err||'';BK.info=r.err?null:r;render();};fr.readAsText(f);}});
+  var inf=BK.info;
+  return h('div',{class:'card'},h('h2',null,L('Sauvegarde et restauration','Backup and restore')),
+    h('p',{style:'margin:0 0 8px;font-size:14px'},L('Télécharge un fichier avec toutes les données du pool (équipes, alignements, échanges, repêchage, réglages, journal). Une sauvegarde est aussi téléchargée automatiquement avant « Nouvelle saison ». Garde ces fichiers dans un endroit sûr (courriel, nuage).','Download a file with all pool data (teams, lineups, trades, draft, settings, log). A backup is also downloaded automatically before "New season". Keep these files somewhere safe.')),
+    h('div',{class:'row',style:'margin-bottom:10px'},h('button',{class:'btn',disabled:busy,onclick:function(){act(function(){return exportBackup().then(function(n){return logTx('backup','',L('Sauvegarde téléchargée ('+n+' documents).','Backup downloaded ('+n+' documents).'));});},L('Sauvegarde téléchargée.','Backup downloaded.'));}},L('Télécharger une sauvegarde','Download a backup'))),
+    h('p',{style:'margin:0 0 6px;font-size:14px'},h('b',null,L('Restaurer','Restore')),L(' : remplace les données actuelles par celles du fichier (les documents créés après la sauvegarde ne sont pas supprimés ; le journal est conservé tel quel).',': replaces current data with the file (documents created after the backup are not deleted; the log is kept as is).')),
+    h('div',{class:'row'},h('label',null,L('Fichier de sauvegarde','Backup file'),file)),
+    BK.err?h('p',{class:'bad'},BK.err):null,
+    inf?h('div',null,
+      h('p',{style:'font-size:14px'},L('Sauvegarde du '+new Date(inf.j.at).toLocaleString(loc())+' · saison '+inf.j.season+' · '+inf.n+' documents.','Backup from '+new Date(inf.j.at).toLocaleString(loc())+' · season '+inf.j.season+' · '+inf.n+' documents.')),
+      h('div',{class:'row'},
+        h('button',{class:'btn '+(step?'red':'sec'),disabled:busy,onclick:function(){
+          if(step===0){BK.step=1;toast(L('Confirmation 1/2 : clique encore pour continuer.','Confirmation 1/2: click again to continue.'));render();return;}
+          if(step===1){BK.step=2;toast(L('Confirmation 2/2 : ça écrase les données actuelles.','Confirmation 2/2: this overwrites current data.'));render();return;}
+          act(function(){return exportBackup().then(function(){return restoreBackup(inf.j);}).then(function(){BK.step=0;BK.info=null;});},L('Sauvegarde restaurée (une copie des données d\'avant a été téléchargée).','Backup restored (a copy of the previous data was downloaded).'));
+        }},step===0?L('Restaurer cette sauvegarde','Restore this backup'):step===1?L('Confirmer (1/2)','Confirm (1/2)'):L('Confirmer définitivement (2/2)','Confirm for good (2/2)')),
+        step?h('button',{class:'btn sec',onclick:function(){BK.step=0;render();}},L('Annuler','Cancel')):null)):null);
+}
+var NSD={};
+function addDays(d,n){var x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return ymd(x);}
+function nsDefaults(){
+  var c=S.cfg;return {start:NSD.start||addDays(c.seasonStart||DEF.seasonStart,364),end:NSD.end||bumpYear(c.seasonEnd||DEF.seasonEnd),
+    deadline:NSD.deadline||bumpYear((c.deadline||DEF.deadline).slice(0,10)),keeper:NSD.keeper||bumpYear((c.keeperDeadline||DEF.keeperDeadline).slice(0,10))};
+}
+function nsValid(d){var ok=/^\d{4}-\d{2}-\d{2}$/;return ok.test(d.start)&&ok.test(d.end)&&ok.test(d.deadline)&&ok.test(d.keeper)&&d.start<d.end;}
 function newSeasonCard(){
   var cur=seasonLabel(),ready=!!S.meta.season&&S.meta.season!==cur,nl=nextSeasonLabel(cur);
   var step=armed==='ns1'?1:armed==='ns2'?2:0;
@@ -1625,13 +1702,16 @@ function newSeasonCard(){
     h('ul',{style:'margin:0 0 8px 18px;padding:0;font-size:14px'},
       h('li',null,L('archive le classement final (consultable dans le sélecteur de saison);','archives the final standings (viewable in the season selector);')),
       h('li',null,L('remet à zéro les points et les libérations de chaque équipe (les joueurs gardés restent);','resets every team\'s points and drops (kept players stay);')),
-      h('li',null,L('prépare la prochaine date limite des keepers et des échanges (+1 an, à ajuster).','moves the keeper and trade deadlines forward one year (adjust as needed).'))),
+      h('li',null,L('applique les dates ci-dessous (calendrier des semaines, date limite des échanges et des keepers).','applies the dates below (week calendar, trade and keeper deadlines).'))),
+    (function(){var d=nsDefaults();function dt(k,label){return h('label',null,label,h('input',{type:'date',value:d[k],'data-live':'1',style:'width:160px',oninput:function(e){NSD[k]=e.target.value;}}));}
+      return h('div',{class:'row',style:'margin-bottom:8px'},dt('start',L('Début de la saison','Season start')),dt('end',L('Fin de la saison régulière','Regular season end')),dt('deadline',L('Date limite des échanges','Trade deadline')),dt('keeper',L('Date limite des keepers','Keeper deadline')));})(),
     ready?null:h('p',{class:'mute',style:'font-size:12px'},L('Disponible quand les données de la nouvelle saison de la LNH seront chargées sur le site (données actuelles : '+(S.meta.season||'?')+').','Available once the new NHL season data is loaded on the site (current data: '+(S.meta.season||'?')+').')),
     h('div',{class:'row'},
       h('button',{class:'btn '+(step?'red':'sec'),disabled:busy||!ready,onclick:function(){
         if(step===0){armed='ns1';toast(L('Confirmation 1/2 : clique encore pour continuer.','Confirmation 1/2: click again to continue.'));render();return;}
         if(step===1){armed='ns2';toast(L('Confirmation 2/2 : dernière chance, ça remet tous les points à zéro.','Confirmation 2/2: last chance, this resets all points to zero.'));render();return;}
-        act(function(){return startSeason(nl);},L('Nouvelle saison '+nl+' démarrée.','New season '+nl+' started.'));
+        var dt=nsDefaults();if(!nsValid(dt)){toast(L('Vérifie les dates (la fin doit être après le début).','Check the dates (end must be after start).'),true);armed=null;render();return;}
+        act(function(){return exportBackup().then(function(){return startSeason(nl,dt);}).then(function(){NSD={};});},L('Nouvelle saison '+nl+' démarrée.','New season '+nl+' started.'));
       }},step===0?L('Démarrer la saison '+nl,'Start season '+nl):step===1?L('Confirmer (1/2)','Confirm (1/2)'):L('Confirmer définitivement (2/2)','Confirm for good (2/2)')),
       step?h('button',{class:'btn sec',onclick:function(){armed=null;render();}},L('Annuler','Cancel')):null));
 }
@@ -1765,7 +1845,7 @@ async function init(){
   me.tid=safeId(me.id);
   me.admin=!!((await user.canEdit())||(await user.isOwner()));
   var w=await user.can('data.write'); me.canWrite=w!==false;
-  sub(db.doc('config/main'),function(s){S.cfg=Object.assign({},DEF,s.exists?s.data():{});if(S.cfg.deadline==='2027-03-01T23:59:00-05:00')S.cfg.deadline=DEF.deadline;});
+  sub(db.doc('config/main'),function(s){S.cfg=Object.assign({},DEF,s.exists?s.data():{});if(S.cfg.deadline==='2027-03-01T23:59:00-05:00')S.cfg.deadline=DEF.deadline;if(!buildWeeks(S.cfg.seasonStart,S.cfg.seasonEnd))buildWeeks(DEF.seasonStart,DEF.seasonEnd);});
   loadCatalog();
   /* rafraîchissement automatique : points et blessures toutes les 3 minutes (onglet visible) et au retour sur l'onglet */
   setInterval(function(){if(!document.hidden)loadCatalog();},3*60*1000);

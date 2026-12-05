@@ -129,11 +129,42 @@ def update_hist(data, today):
 SCHED = "https://api-web.nhle.com/v1/schedule/"
 
 
-def week_starts():
-    """Débuts de semaine du site (même liste que WEEKS dans index.html)."""
-    out = ["2026-09-29"]
-    d = datetime.date(2026, 10, 5)
-    while d <= datetime.date(2027, 4, 12):
+FS_CFG = "https://firestore.googleapis.com/v1/projects/pool-gardien-de-piscine/databases/(default)/documents/config/main"
+
+
+def fetch_cfg(fetch=None):
+    """Dates de saison saisies par le commissaire (config/main, lecture publique). {} si inaccessible."""
+    try:
+        j = (fetch or maj_lnh.get)(FS_CFG)
+        f = j.get("fields", {})
+        return {k: f[k]["stringValue"] for k in ("seasonStart", "seasonEnd") if k in f and "stringValue" in f[k]}
+    except Exception as e:
+        print("Config du site inaccessible, semaines déduites de la date :", e)
+        return {}
+
+
+def week_starts(today=None, cfg=None):
+    """Débuts de semaine du site (même règle que WEEKS dans index.html : date de début, puis chaque lundi jusqu'à la fin).
+    Sans dates du commissaire : tous les lundis de -6 à +4 semaines autour d'aujourd'hui."""
+    cfg = cfg or {}
+    one = datetime.timedelta(days=1)
+    try:
+        start = datetime.date.fromisoformat(cfg["seasonStart"]); end = datetime.date.fromisoformat(cfg["seasonEnd"])
+        out = [start.isoformat()]
+        d = start + one
+        while d.weekday() != 0:
+            d += one
+        while d <= end:
+            out.append(d.isoformat()); d += datetime.timedelta(days=7)
+        return out
+    except (KeyError, ValueError):
+        pass
+    t = today or today_toronto()
+    d = t - datetime.timedelta(days=42)
+    while d.weekday() != 0:
+        d += one
+    out = []
+    while d <= t + datetime.timedelta(days=28):
         out.append(d.isoformat()); d += datetime.timedelta(days=7)
     return out
 
@@ -156,9 +187,9 @@ def first_game(week, fetch=None):
     return best
 
 
-def update_locks(data, today, fetch=None):
-    ws = week_starts()
-    cur = [w for w in ws if w <= today.isoformat()][-1]
+def update_locks(data, today, fetch=None, cfg=None):
+    ws = week_starts(today, cfg)
+    cur = ([w for w in ws if w <= today.isoformat()] or [ws[0]])[-1]
     locks = data.setdefault("locks", {})
     now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     for w in ws[ws.index(cur): ws.index(cur) + 3]:
@@ -212,7 +243,7 @@ def main():
     except Exception as e:
         print("Blessures : ESPN inaccessible, statuts laissés tels quels :", e)
     update_hist(data, today)
-    update_locks(data, today)
+    update_locks(data, today, cfg=fetch_cfg())
     update_games(data, today)
     # n'écrit que si quelque chose a vraiment changé (évite ~100 commits inutiles par jour)
     prev = json.loads(orig)
