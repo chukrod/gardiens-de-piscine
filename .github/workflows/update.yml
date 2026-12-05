@@ -1,8 +1,10 @@
 name: Mise à jour des points
 on:
   schedule:
-    # Toute la journée : toutes les 15 minutes (minutes 7, 22, 37, 52)
-    - cron: "7-59/15 * * * *"
+    # Soirée des matchs (17 h/18 h à 23 h 59 à Toronto, selon l'heure d'été) : toutes les 10 minutes
+    - cron: "3-59/10 22-23,0-4 * * *"
+    # Reste de la journée : toutes les 30 minutes
+    - cron: "7,37 5-21 * * *"
   workflow_dispatch: {}
 permissions:
   contents: write

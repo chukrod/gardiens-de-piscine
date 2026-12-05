@@ -206,6 +206,72 @@ def update_locks(data, today, fetch=None, cfg=None):
     print("Verrous :", {k: locks[k] for k in sorted(locks)[-3:]})
 
 
+def monday_of(d):
+    return d - datetime.timedelta(days=d.weekday())
+
+
+def update_sched(data, today, fetch=None, nweeks=4):
+    """Matchs par équipe pour la semaine courante et les 3 suivantes (lundi -> dimanche) : {lundi: {ÉQUIPE: [[date, adversaire], ...]}}."""
+    fetch = fetch or maj_lnh.get
+    sched = data.get("sched") or {}
+    m0 = monday_of(today)
+    for k in range(nweeks):
+        mon = (m0 + datetime.timedelta(days=7 * k)).isoformat()
+        try:
+            j = fetch(SCHED + mon)
+        except Exception as e:
+            print("Calendrier", mon, ": inaccessible, valeur précédente conservée :", e)
+            continue
+        wk, end = {}, (m0 + datetime.timedelta(days=7 * k + 6)).isoformat()
+        for day in j.get("gameWeek", []):
+            for g in day.get("games", []):
+                if g.get("gameType") not in (2, 3) or not (mon <= day.get("date", "") <= end):
+                    continue
+                a, h = g["awayTeam"]["abbrev"], g["homeTeam"]["abbrev"]
+                wk.setdefault(a, []).append([day["date"], h])
+                wk.setdefault(h, []).append([day["date"], a])
+        sched[mon] = wk
+    for k in [k for k in sched if k < m0.isoformat()]:
+        del sched[k]
+    data["sched"] = sched
+    print("Calendrier publié :", {k: sum(len(v) for v in w.values()) // 2 for k, w in sorted(sched.items())})
+
+
+TEAMS_FALLBACK = "ANA BOS BUF CAR CBJ CGY CHI COL DAL DET EDM FLA LAK MIN MTL NJD NSH NYI NYR OTT PHI PIT SEA SJS STL TBL TOR UTA VAN VGK WPG WSH".split()
+
+
+def update_teams(data, fetch=None):
+    """Équipe actuelle de chaque joueur selon l'alignement officiel de chaque équipe (change dès la transaction)."""
+    fetch = fetch or maj_lnh.get
+    try:
+        codes = [t["teamAbbrev"]["default"] for t in fetch("https://api-web.nhle.com/v1/standings/now")["standings"]]
+    except Exception:
+        codes = []
+    if len(codes) < 30:
+        codes = TEAMS_FALLBACK
+    owner, ok = {}, 0
+    for c in codes:
+        try:
+            r = fetch(f"https://api-web.nhle.com/v1/roster/{c}/current")
+        except Exception as e:
+            print("Alignement", c, ": inaccessible :", e)
+            continue
+        n = 0
+        for grp in ("forwards", "defensemen", "goalies"):
+            for x in r.get(grp, []):
+                owner[x["id"]] = c; n += 1
+        ok += n > 15
+    if ok < len(codes) - 1 or len(owner) < 600:
+        print(f"Alignements : {ok}/{len(codes)} équipes lues, {len(owner)} joueurs : équipes laissées telles quelles")
+        return
+    moved = []
+    for p in data["players"]:
+        c = owner.get(p.get("nhl"))
+        if c and p.get("t") != c:
+            moved.append((p["n"], p.get("t"), c)); p["t"] = c
+    print("Changements d'équipe :", moved[:10], "(" + str(len(moved)) + ")")
+
+
 def update_games(data, today, fetch=None):
     """Matchs LNH (id, équipes, date) pour les liens vers nhl.com de l'onglet « En direct »."""
     fetch = fetch or maj_lnh.get
@@ -245,6 +311,8 @@ def main():
     update_hist(data, today)
     update_locks(data, today, cfg=fetch_cfg())
     update_games(data, today)
+    update_teams(data)
+    update_sched(data, today)
     # n'écrit que si quelque chose a vraiment changé (évite ~100 commits inutiles par jour)
     prev = json.loads(orig)
     prev_cmp = {k: v for k, v in prev.items() if k != "updated"}
