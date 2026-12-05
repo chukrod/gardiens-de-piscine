@@ -1,0 +1,33 @@
+name: Derniers matchs des joueurs
+on:
+  schedule:
+    # 3 fois par jour (UTC) : après les matchs de l'Est, après ceux de l'Ouest, et le matin
+    - cron: "30 3 * * *"
+    - cron: "10 7 * * *"
+    - cron: "20 11 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: gamelog
+  cancel-in-progress: false
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Lire les 5 derniers matchs
+        run: python3 gamelog.py players.json gamelog.json
+      - name: Publier si changé
+        run: |
+          git config user.name "pool-bot"
+          git config user.email "pool-bot@users.noreply.github.com"
+          git add gamelog.json
+          git diff --cached --quiet && echo "Rien à publier" && exit 0
+          git commit -m "Derniers matchs $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4; do git pull --rebase -q && git push && exit 0; sleep 5; done
+          exit 1
