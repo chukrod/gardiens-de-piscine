@@ -1349,7 +1349,7 @@ function vBettman(){
     }},armed==='imp'?'Confirmer l\'écrasement':'Importer les équipes'));
   var dy=dYear();
   var dysel=h('select',{onchange:function(e){ui.dy=+e.target.value;ui.dslot=null;render();}},[2027,2028].map(function(v){return h('option',{value:v,selected:v===dy},String(v));}));
-  return h('div',null,cfgCard,releaseCard(),backupCard(),newSeasonCard(),seasonImportCard(),tradeAdminCard(),
+  return h('div',null,botCard(),cfgCard,releaseCard(),backupCard(),newSeasonCard(),seasonImportCard(),tradeAdminCard(),
     h('div',{class:'card'},h('h2',null,L('Repêchage : année','Draft: year')),h('label',null,L('Année du repêchage','Draft year'),dysel),h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Pour choisir un autre choix que le prochain, clique sur « Choisir » dans l\'onglet Repêchage.','To pick a slot other than the next one, use the select button in the Draft tab.'))),
     draftAdminCards(dy),ovCard,imp,src,assign,teamsCard);
 }
@@ -1372,7 +1372,7 @@ function render(){
   ss.value=ui.season;ss.style.display=(HIST||(S.archive.seasons||[]).length)?'':'none';
   var nav=document.getElementById('nav');nav.textContent='';nav.style.display=ui.season==='cur'?'':'none';
   TABS.filter(function(t){return t[0]!=='bettman'||me.admin;}).forEach(function(t){
-    nav.append(h('button',{'aria-current':ui.tab===t[0],onclick:function(){go(t[0]);}},t[1],t[0]==='echanges'&&incoming?h('span',{class:'badge'},incoming):null));
+    nav.append(h('button',{'aria-current':ui.tab===t[0],onclick:function(){go(t[0]);}},t[1],t[0]==='echanges'&&incoming?h('span',{class:'badge'},incoming):null,t[0]==='bettman'&&me.admin&&botState().late?h('span',{class:'badge',title:'Le robot de mise à jour semble arrêté'},'!'):null));
   });
   var my=S.teams.get(me.tid);
   var lb=document.getElementById('lang');lb.textContent=LANG==='en'?'FR':'EN';lb.title=LANG==='en'?'Passer en français':'Switch to English';document.documentElement.lang=loc();
@@ -1636,6 +1636,30 @@ function startSeason(newLabel,dt){
 }
 
 /* ---------- sauvegarde / restauration (JSON) ---------- */
+/* ---------- état du robot de mise à jour ---------- */
+function botState(){
+  var keys=Object.keys(S.hist||{}).sort(),last=keys.length?keys[keys.length-1]:'';
+  var today=ymd(new Date());
+  var ref=addDays(today,-1); /* le robot ajoute une entrée par jour : s'il n'en a pas ajouté hier ou aujourd'hui, il est arrêté */
+  var late=!!S.catalog.size&&(!last||last<ref);
+  var inSeason=!S.cfg.seasonStart||!S.cfg.seasonEnd||(today>=addDays(S.cfg.seasonStart,-14)&&today<=addDays(S.cfg.seasonEnd,14));
+  return {last:last,late:late&&inSeason,lateAny:late,upd:S.meta.updated};
+}
+function botCard(){
+  var b=botState();
+  var days=b.last?Math.round((new Date(ymd(new Date())+'T12:00:00')-new Date(b.last+'T12:00:00'))/864e5):null;
+  return h('div',{class:'card',style:b.late?'border-color:#c0392b;border-width:2px':''},h('h2',null,L('Robot de mise à jour','Update bot')),
+    b.late?h('p',{class:'bad',style:'font-weight:700;margin:0 0 6px'},'⚠ '+L('Le robot semble arrêté : dernière mise à jour des points le '+(b.last||'?')+(days!=null?' (il y a '+days+' jours)':'')+'. Les points ne sont plus à jour.','The bot seems stopped: last points update on '+(b.last||'?')+(days!=null?' ('+days+' days ago)':'')+'. Points are out of date.')):
+      h('p',{class:'ok',style:'margin:0 0 6px'},'✓ '+L('Le robot fonctionne : dernière mise à jour des points le '+(b.last||'?')+'.','The bot is running: last points update on '+(b.last||'?')+'.')),
+    b.late?h('div',{style:'font-size:13px'},
+      h('p',{style:'margin:0 0 4px'},L('À faire :','To do:')),
+      h('ol',{style:'margin:0 0 6px 18px;padding:0'},
+        h('li',null,L('Ouvre l\'onglet « Actions » du dépôt GitHub (chukrod/gardiens-de-piscine).','Open the "Actions" tab of the GitHub repo (chukrod/gardiens-de-piscine).')),
+        h('li',null,L('Si un message dit que le workflow est désactivé (inactivité), clique « Enable workflow ».','If a message says the workflow is disabled (inactivity), click "Enable workflow".')),
+        h('li',null,L('Sinon, ouvre la dernière exécution en rouge pour lire l\'erreur, puis clique « Run workflow » pour relancer.','Otherwise open the latest red run to read the error, then click "Run workflow" to retry.'))),
+      h('a',{class:'btn sec sm',href:'https://github.com/chukrod/gardiens-de-piscine/actions',target:'_blank',rel:'noopener'},L('Ouvrir GitHub Actions','Open GitHub Actions'))):
+      h('p',{class:'mute',style:'font-size:12px;margin:0'},L('Dernier fichier publié : '+(b.upd?new Date(b.upd).toLocaleString(loc()):'—')+'. Une alerte rouge apparaît ici (et un « ! » sur l\'onglet Bettman) si le robot manque une journée pendant la saison.','Last file published: '+(b.upd?new Date(b.upd).toLocaleString(loc()):'—')+'. A red alert shows here (and a "!" on the Bettman tab) if the bot misses a day during the season.')));
+}
 var BK_COLS=['config','overrides','teams','rosters','picks','trades','draft','log'];
 var BK={file:null,info:null,err:'',step:0};
 function exportBackup(){
