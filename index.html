@@ -799,6 +799,32 @@ function noTeamBanner(){
         },'Équipe créée !');
       }},'Créer une nouvelle équipe')):(free.length?null:h('div',null,'Le pool est complet ('+S.cfg.maxTeams+' équipes).')));
 }
+function gamesCompareCard(rows){
+  var mons=Object.keys(S.sched||{}).sort();if(!mons.length||!rows.length)return null;
+  var mon=mons.indexOf(ui.cw)>=0?ui.cw:(mons.indexOf(mondayOf(wkNow()))>=0?mondayOf(wkNow()):mons[0]);
+  var wkKey=WEEKS.filter(function(w){return mondayOf(w)===mon;})[0],cur=wkNow(),future=wkKey&&wkKey>cur;
+  var wk=S.sched[mon]||{},today=ymd(new Date());
+  var days=[0,1,2,3,4,5,6].map(function(i){return addDays(mon,i);});
+  var dl=LANG==='en'?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+  var data=rows.map(function(r){
+    var ids=future?effPlan(r.st.r,wkKey):r.st.act,per=days.map(function(){return 0;});
+    ids.forEach(function(id){var p=S.catalog.get(id);if(!p)return;(wk[p.t]||[]).forEach(function(g){var k=days.indexOf(g[0]);if(k>=0)per[k]++;});});
+    return {r:r,per:per,tot:per.reduce(function(a,b){return a+b;},0)};
+  });
+  var maxD=days.map(function(_,k){return Math.max.apply(null,data.map(function(x){return x.per[k];}));}),maxT=Math.max.apply(null,data.map(function(x){return x.tot;}));
+  data.sort(function(a,b){return b.tot-a.tot;});
+  var sel=h('select',{style:'font-weight:700;color:var(--ink)',onchange:function(e){ui.cw=e.target.value;render();}},mons.map(function(m){return h('option',{value:m,selected:m===mon},new Date(m+'T12:00:00').toLocaleDateString(loc(),{day:'numeric',month:'short'})+(m===mondayOf(wkNow())?(LANG==='en'?' (current)':' (en cours)'):''));}));
+  return h('div',{class:'card'},h('h2',null,L('Matchs par jour (joueurs actifs)','Games per day (active players)')),
+    h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},L('Semaine du ','Week of '),sel)),
+    h('div',{class:'scroll'},h('table',null,
+      h('thead',null,h('tr',null,h('th',null,L('Équipe','Team')),days.map(function(d,k){return h('th',{class:'n',title:d},dl[k]);}),h('th',{class:'n'},'Total'))),
+      h('tbody',null,data.map(function(x){
+        return h('tr',{class:(x.r.id===me.tid?'me':'')},h('td',{style:'box-shadow:inset 5px 0 0 '+tcol(x.r.id)},dot(x.r.id),h('strong',null,x.r.t.name)),
+          x.per.map(function(v,k){var top=v>0&&v===maxD[k];return h('td',{class:'n',style:(days[k]<today?'opacity:.5;':'')+(top?'font-weight:700;color:#facc15':'')},v||'·');}),
+          h('td',{class:'n',style:x.tot===maxT?'font-weight:700;color:#facc15':'font-weight:700'},x.tot));
+      })))),
+    h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Nombre de joueurs actifs de chaque équipe qui jouent chaque jour'+(future?' (selon l\'alignement prévu pour cette semaine)':'')+'. En jaune : le plus élevé du jour et de la semaine.','Number of each team\'s active players who play each day'+(future?' (based on the planned lineup for that week)':'')+'. Yellow: highest for the day and the week.')));
+}
 function vStand(){
   var rows=[];S.teams.forEach(function(t,id){var st=teamStat(id);rows.push({id:id,t:t,st:st});});
   rows.sort(function(a,b){return b.st.pts-a.st.pts||a.st.sal-b.st.sal;});
@@ -843,7 +869,7 @@ function vStand(){
     h('div',{class:'card'},h('h2',null,'Classement'),
       rows.length?h('div',{class:'scroll'},h('table',null,
         h('thead',null,h('tr',null,h('th',{class:'n'},'#'),h('th',null,'Équipe'),h('th',{class:'n'},'Pts sem.'),h('th',{class:'ctr'},'Pts total'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Pts A'),h('th',{class:'n'},'Pts D'),h('th',{class:'n'},'Pts G'),h('th',{class:'n'},'MJ'),h('th',{class:'n'},'Marge'))),
-        h('tbody',null,body))):h('div',{class:'empty'},'Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Bettman.')),wkCard);
+        h('tbody',null,body))):h('div',{class:'empty'},'Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Bettman.')),gamesCompareCard(rows),wkCard);
 }
 function vRos(L){
   function blk(st,tt){
