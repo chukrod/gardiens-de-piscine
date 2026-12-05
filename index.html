@@ -127,7 +127,7 @@ input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);
 </head>
 <body>
 <header>
-  <div id="topR"><select id="season" aria-label="Saison"></select><button id="auth" type="button">Connexion Google</button><button id="lang" type="button">EN</button></div>
+  <div id="topR"><select id="season" aria-label="Saison"></select><button id="auth" type="button">Connexion</button><button id="lang" type="button">EN</button></div>
   <div id="hRow"><img id="hLogo" src="logo-header.png" alt="" width="64" height="64"><h1 id="hTitle">Pool de hockey</h1></div>
   <div class="sub" id="hSub"></div>
   <nav id="nav"></nav>
@@ -187,7 +187,7 @@ var D_EN={'En direct':'Live','Aucun match pour cette soirée.':'No games for thi
 'Cette page doit être ouverte dans Claude.':'This page must be opened in Claude.',
 'Connecte-toi à Claude avec le compte invité au pool pour voir cette page.':'Sign in to Claude with the account invited to the pool to see this page.',
 'Impossible d\'identifier ton compte.':'Unable to identify your account.',
-'Mode lecture : connecte-toi avec Google (bouton en haut) pour participer.':'Read-only mode: sign in with Google (button at the top) to take part.',
+'Mode lecture : connecte-toi (bouton en haut) pour participer.':'Read-only mode: sign in (button at the top) to take part.',
 'Tu as un accès en lecture seule.':'You have read-only access.',
 'Tu as un accès en lecture seule : demande au commissaire de te donner le rôle « Contributeur » pour participer.':'You have read-only access: ask the commissioner to give you the "Contributor" role to take part.',
 'Proposer un échange':'Propose a trade','Avec l\'équipe':'With team','Tu donnes':'You give','Tu reçois':'You receive','Les joueurs reçus arrivent au banc.':'Received players go to the bench.',
@@ -1362,7 +1362,7 @@ function render(){
   document.getElementById('hSub').textContent='';
   var v=document.getElementById('view');v.textContent='';
   if(loadErr){v.append(h('div',{class:'banner'},loadErr));}
-  if(!me.canWrite)v.append(h('div',{class:'banner'},window.POOL_AUTH&&window.POOL_AUTH.signedIn?'Tu as un accès en lecture seule.':'Mode lecture : connecte-toi avec Google (bouton en haut) pour participer.'));
+  if(!me.canWrite)v.append(h('div',{class:'banner'},window.POOL_AUTH&&window.POOL_AUTH.signedIn?'Tu as un accès en lecture seule.':'Mode lecture : connecte-toi (bouton en haut) pour participer.'));
   if(me.admin&&DUPS.length)v.append(h('div',{class:'banner'},'⚠ Joueur(s) présent(s) dans deux équipes : '+DUPS.map(pname).join(', ')+'. Libère-les dans une des deux équipes (onglet Alignement).'));
   if(/^a\d+$/.test(ui.season)){v.append(vArchive(+ui.season.slice(1)));return;}
   if(ui.season!=='cur'&&HIST){v.append(vSeason(+ui.season));return;}
@@ -1756,7 +1756,7 @@ async function init(){
   var t=location.hash.slice(1);if(TABS.some(function(x){return x[0]===t;}))ui.tab=t;
   if(!window.claude||!window.claude.use){document.getElementById('view').textContent='Configuration Firebase manquante : remplis le fichier firebase-config.js (voir LISEZMOI.md).';return;}
   await window.POOL_AUTH.ready;
-  var ab=document.getElementById('auth');ab.textContent=window.POOL_AUTH.signedIn?(window.POOL_AUTH.name||'Déconnexion')+' ✕':'Connexion Google';ab.title=window.POOL_AUTH.signedIn?'Se déconnecter':'Se connecter avec Google';ab.onclick=function(){if(window.POOL_AUTH.signedIn)window.POOL_AUTH.signOut();else window.POOL_AUTH.signIn();};
+  var ab=document.getElementById('auth');ab.textContent=window.POOL_AUTH.signedIn?(window.POOL_AUTH.name||'Déconnexion')+' ✕':(LANG==='en'?'Sign in':'Connexion');ab.title=window.POOL_AUTH.signedIn?(LANG==='en'?'Sign out':'Se déconnecter'):(LANG==='en'?'Sign in':'Se connecter');ab.onclick=function(){if(window.POOL_AUTH.signedIn)window.POOL_AUTH.signOut();else window.POOL_AUTH.signIn();};
   db=await window.claude.use('db');
   var user=await window.claude.use('user');
   if(!db||!user){document.getElementById('view').replaceChildren(h('div',{class:'card empty'},'Connecte-toi à Claude avec le compte invité au pool pour voir cette page.'));return;}
