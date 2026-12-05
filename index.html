@@ -1587,7 +1587,7 @@ function vLive(){
       return h('div',{class:'lvr',style:o.r&&o.r.pts>0?'':'opacity:.78'},h('span',{class:'nm'},h('b',null,o.p.n),' ',h('span',{class:'gm2'},o.p.t+(stt?' · '+stt:''))),h('span',{class:'gm2'},det),h('span',{class:'pp'},o.r?r1(o.r.pts):'—'));
     });
     return h('div',{class:'card',style:'border-left:5px solid '+tcol(x.id)},
-      h('div',{class:'lvh'},h('span',{class:'mute'},String(i+1)),dot(x.id),h('strong',{style:'font-size:16px'},x.t.name),h('span',{class:'gm2'},LANG==='en'?x.n+(x.n===1?' player':' players')+' tonight':x.n+' joueur'+(x.n>1?'s':'')+' ce soir'),h('span',{class:'lvt'},'+'+r1(x.tot))),
+      h('div',{class:'lvh'},h('span',{class:'mute'},String(i+1)),dot(x.id),h('strong',{style:'font-size:16px'},x.t.name),h('span',{class:'lvt'},'+'+r1(x.tot))),
       lines.length?lines:h('div',{class:'lvz'},tr('Aucun joueur actif ne joue ce soir.')));
   });
   return h('div',null,
