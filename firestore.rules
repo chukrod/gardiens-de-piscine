@@ -7,7 +7,7 @@ service cloud.firestore {
     }
     /* REMPLACE par le(s) courriel(s) Google du ou des commissaires (en minuscules). */
     function commissaire() {
-      return connecte() && request.auth.token.email.lower() in ['charlesrodrigue@live.ca'];
+      return connecte() && request.auth.token.email.lower() in ['charlesrodrigue@live.ca','michael.lapointe63@gmail.com'];
     }
 
     /* Tout le monde peut lire (le site est public). */
