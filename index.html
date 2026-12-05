@@ -980,7 +980,7 @@ function openPlayer(id){
   draw();
   if(!GLD)loadGl(function(){if(document.getElementById('pcard')===ov)draw();});
 }
-function nameCell(p,id){return h('span',null,p?h('a',{href:((p.nhl||NHLID[p.id])?'https://www.nhl.com/player/'+(p.nhl||NHLID[p.id]):'https://www.hockey-reference.com/search/search.fcgi?search='+encodeURIComponent(p.n)),target:'_blank',rel:'noopener noreferrer',class:'plink',title:tr('Fiche du joueur'),onclick:function(e){if(e.ctrlKey||e.metaKey||e.shiftKey||e.button===1)return;e.preventDefault();openPlayer(id);}},p.n):'Joueur retiré ('+id+')',stBadge(p));}
+function nameCell(p,id){return h('span',null,p?h('a',{href:'#',class:'plink',role:'button',title:tr('Fiche du joueur'),onclick:function(e){e.preventDefault();openPlayer(id);}},p.n):'Joueur retiré ('+id+')',stBadge(p));}
 function vTeam(){
   var ids=[];S.teams.forEach(function(_,id){ids.push(id);});
   var tid=ui.team&&S.teams.has(ui.team)?ui.team:(S.teams.has(me.tid)?me.tid:ids[0]);
