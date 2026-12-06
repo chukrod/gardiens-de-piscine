@@ -24,6 +24,7 @@ header{position:relative;background:var(--accent);color:var(--accent-ink);paddin
 @media(max-width:699px){#hLogo{width:52px;height:52px}}
 #season{background:rgba(255,255,255,.14);color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:3px 6px;font-weight:700;font-size:13px;cursor:pointer;max-width:100%}
 #season option{color:#000}
+select option{background:var(--card);color:var(--ink)}
 .champ{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.champ>div{flex:1 1 180px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.champ small{display:block;opacity:.7;font-size:12px}
 header h1{margin:0;font-size:19px;letter-spacing:.3px;text-transform:uppercase}
 header .sub{font-size:12px;opacity:.75;margin:2px 0 10px}
@@ -1054,7 +1055,7 @@ function vTeam(){
     return h('div',{class:'card'},h('h2',null,'Choix de repêchage'),rows,h('p',{class:'mute',style:'font-size:12px;margin:0'},'Les choix reçus en échange sont surlignés. Ils s\'échangent dans l\'onglet Transactions.'));
   }
   return h('div',null,noTeamBanner(),deadlineBanner(),
-    h('div',{class:'card',style:'border-top:5px solid '+tcol(tid)},h('h2',{style:'display:flex;align-items:center;font-size:26px;text-transform:none;letter-spacing:.3px;color:var(--ink)'},dot(tid,true),h('select',{'aria-label':L('Voir une équipe','View a team'),style:'font-size:inherit;font-weight:inherit;letter-spacing:inherit;color:inherit;background:transparent;border:0;box-shadow:none;outline:0;padding:0 4px;margin:0;min-width:0;max-width:100%;flex:1;cursor:pointer;text-overflow:ellipsis',onchange:function(e){ui.team=e.target.value;render();}},ids.map(function(id){return h('option',{value:id,selected:id===tid},S.teams.get(id).name+(id===me.tid?(LANG==='en'?' (me)':' (moi)'):''));}))),
+    h('div',{class:'card',style:'border-top:5px solid '+tcol(tid)},h('h2',{style:'display:flex;align-items:center;font-size:26px;text-transform:none;letter-spacing:.3px;color:var(--ink)'},dot(tid,true),h('select',{'aria-label':L('Voir une équipe','View a team'),style:'font-size:inherit;font-weight:inherit;letter-spacing:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:0;min-width:0;max-width:100%;flex:1;cursor:pointer;text-overflow:ellipsis',onchange:function(e){ui.team=e.target.value;render();}},ids.map(function(id){return h('option',{value:id,selected:id===tid},S.teams.get(id).name+(id===me.tid?(LANG==='en'?' (me)':' (moi)'):''));}))),
       h('div',{class:'row',style:'justify-content:space-between'},
         h('div',{class:'kpis'},
           h('div',null,h('b',null,r1(st.pts)),h('span',null,'FPts')),
