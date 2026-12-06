@@ -1,0 +1,16 @@
+{
+ "saison": "2026-27",
+ "date": "2026-12-06T15:40+00:00",
+ "joueurs_pool": 886,
+ "avec_contrat": 881,
+ "sans_contrat_0": 5,
+ "contrats_capwages": 1485,
+ "sans_contrat": [
+  "Egor Chinakhov",
+  "Jonas Johansson",
+  "Ilya Lyubushkin",
+  "Emil Martinsen Lilleberg",
+  "James Reimer"
+ ],
+ "capwages_hors_pool": 604
+}
