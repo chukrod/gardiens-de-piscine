@@ -1007,7 +1007,7 @@ function vTeam(){
   if(!tid)return h('div',null,noTeamBanner(),h('div',{class:'card empty'},'Aucune équipe pour l\'instant.'));
   var t=S.teams.get(tid),st=teamStat(tid),canE0=canEditRoster(tid)&&rosterOpen();
   var cur=wkNow(),wsel=(ui.week&&ui.week>=cur&&WEEKS.indexOf(ui.week)>=0)?ui.week:cur,planMode=wsel!==cur;
-  var lk=!planMode&&lineupLocked(),canE=canE0&&!lk;
+  var lk=!planMode&&lineupLocked(),canE=canE0&&!lk;var lkAdm=!planMode&&me.admin&&Date.now()>=lockAt(wkNow());
   var A=planMode?effPlan(st.r,wsel):st.act;
   var cnt={F:0,D:0,G:0};A.forEach(function(i){cnt[grpOf(S.catalog.get(i))]++;});
   var salA=sumSal(A);
@@ -1067,7 +1067,7 @@ function vTeam(){
       h('div',{class:'mute'},'Gérant : '+(t.manager||(t.ownerId?'—':'équipe non réclamée')))),
     h('div',{class:'card'},h('h2',null,planMode?'Alignement prévu — '+wkLabel(wsel):'Alignement actif'),
       h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Semaine ',wsl),h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Période ',perSel(true)),
-        planMode?h('span',{class:'mute'},'Cet alignement s\'appliquera au début de la semaine (et aux suivantes sans plan). Actifs : '+A.length+'/15 · '+money(salA)+' / '+money(capOf(tid))):(lk&&canEditRoster(tid))?h('span',{class:'bad'},'🔒 '+tr('Alignement verrouillé depuis le début des matchs de la semaine')+' ('+lockLabel()+'). '+tr('Tu peux préparer les semaines suivantes.')):h('span',{class:'mute'},(!planMode&&canEditRoster(tid)?tr('Verrouillage : ')+lockLabel()+tr(' (premier match de la semaine). '):'')+tr('Modifications immédiates. Choisis une semaine à venir pour préparer ton alignement d\'avance.'))),
+        planMode?h('span',{class:'mute'},'Cet alignement s\'appliquera au début de la semaine (et aux suivantes sans plan). Actifs : '+A.length+'/15 · '+money(salA)+' / '+money(capOf(tid))):lkAdm?h('span',{class:'bad'},'🔒 '+L('Alignement verrouillé pour les gérants depuis ','Lineup locked for managers since ')+lockLabel()+L(' — tu peux quand même le modifier en tant que commissaire.',' — you can still edit it as commissioner.')):(lk&&canEditRoster(tid))?h('span',{class:'bad'},'🔒 '+tr('Alignement verrouillé depuis le début des matchs de la semaine')+' ('+lockLabel()+'). '+tr('Tu peux préparer les semaines suivantes.')):h('span',{class:'mute'},(!planMode&&canEditRoster(tid)?tr('Verrouillage : ')+lockLabel()+tr(' (premier match de la semaine). '):'')+tr('Modifications immédiates. Choisis une semaine à venir pour préparer ton alignement d\'avance.'))),
       lvToggle(),
       A.length?h('div',{class:'scroll'},h('table',null,head(),
         h('tbody',null,grp('Attaquants ('+cnt.F+'/'+LIM.F+')',ofG(A,'F'),true),grp('Défenseurs ('+cnt.D+'/'+LIM.D+')',ofG(A,'D'),true),grp('Gardien ('+cnt.G+'/'+LIM.G+')',ofG(A,'G'),true)))):h('div',{class:'empty'},'Aucun joueur actif.'),
