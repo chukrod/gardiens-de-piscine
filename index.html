@@ -118,6 +118,33 @@ textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,monospace;fo
 .tlogo.big{width:56px;height:56px;margin:0 12px 0 0;vertical-align:middle;border-radius:8px}
 .ptsc,tr.grp td.ptsc{color:#c99700 !important;font-weight:800}
 .dnext td{background:rgba(255,214,10,.22)}
+#dboard{position:fixed;inset:0;z-index:900;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:1.2vh 1.2vw;box-sizing:border-box;overflow:hidden}
+#dboard .dh{display:flex;align-items:center;gap:2vw;flex-wrap:wrap;margin-bottom:1vh}
+#dboard .dh h1{margin:0;font-size:clamp(18px,2.4vw,40px)}
+#dboard .dh .dnx{font-size:clamp(14px,1.6vw,26px);flex:1}
+#dboard .dg{flex:1;min-height:0;display:grid;grid-auto-flow:column;gap:.35vw}
+#dboard .dcol{display:contents}
+#dboard .dr{font-weight:800;text-align:center;font-size:clamp(11px,1.15vw,20px);padding:.4vh 0;border-bottom:2px solid var(--hi)}
+#dboard .dc{min-height:0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.1vh;padding:.2vh .4vw;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:clamp(9px,.95vw,17px);line-height:1.15;overflow:hidden}
+#dboard .dc .dt{display:flex;align-items:center;gap:.3vw;color:var(--mute);font-size:.82em;white-space:nowrap}
+#dboard .dc .dt .tlogo{width:1.5em;height:1.5em;margin:0}
+#dboard .dc .dt .tbadge{min-width:0;margin:0;padding:0 .35em;font-size:.9em}
+#dboard .dc .dp{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dboard .dc.empty .dp{color:var(--mute);font-weight:400}
+#dboard .dc.dnx2{border-color:#facc15;background:rgba(250,204,21,.18);animation:dpulse 1.6s ease-in-out infinite}
+#dboard .dc.dlast{border-color:#facc15;box-shadow:0 0 0 2px #facc15,0 0 18px 4px rgba(250,204,21,.65);background:rgba(250,204,21,.14)}
+@keyframes dpulse{0%,100%{box-shadow:0 0 0 0 rgba(250,204,21,.0)}50%{box-shadow:0 0 14px 3px rgba(250,204,21,.7)}}
+#dann{position:fixed;inset:0;z-index:950;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);animation:dfade .35s ease-out;cursor:pointer}
+#dann .dbox{background:var(--card);color:var(--ink);border:3px solid #facc15;border-radius:18px;padding:4vh 4vw;text-align:center;max-width:86vw;box-shadow:0 0 60px 10px rgba(250,204,21,.55);animation:dpop .55s cubic-bezier(.2,1.4,.4,1)}
+#dann .dk{font-size:clamp(14px,1.8vw,30px);color:var(--mute);letter-spacing:.12em;text-transform:uppercase}
+#dann .dtm{font-size:clamp(20px,3vw,52px);font-weight:800;margin:1.5vh 0;display:flex;align-items:center;justify-content:center;gap:1vw}
+#dann .dtm .tlogo{width:1.6em;height:1.6em;margin:0}
+#dann .dtm .tbadge{font-size:.5em;padding:.25em .7em;margin:0}
+#dann .dsub .pos{font-size:.8em}
+#dann .dpl{font-size:clamp(28px,6vw,110px);font-weight:900;line-height:1.05;color:#facc15;text-shadow:0 0 24px rgba(250,204,21,.45)}
+#dann .dsub{font-size:clamp(14px,2vw,34px);margin-top:1.5vh;color:var(--mute)}
+@keyframes dfade{from{opacity:0}to{opacity:1}}
+@keyframes dpop{0%{transform:scale(.4) rotate(-4deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
 .ctr{text-align:center}
 .cdot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(128,128,128,.55)}
 #topR{position:absolute;right:14px;top:12px;display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;max-width:calc(100% - 28px);z-index:2}
@@ -513,6 +540,57 @@ function draftAdminCards(y){
   }
   return cards;
 }
+var DB={lastAt:undefined,ann:null,tm:null};
+function dbClose(){ui.dboard=false;DB.lastAt=undefined;DB.ann=null;document.body.style.overflow='';var o=document.getElementById('dboard');if(o)o.remove();var a=document.getElementById('dann');if(a)a.remove();}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ui.dboard)dbClose();});
+function drawBoard(){
+  var old=document.getElementById('dboard');
+  if(!ui.dboard||!me.admin||!S.catalog.size){if(old)old.remove();var oa=document.getElementById('dann');if(oa)oa.remove();document.body.style.overflow='';return;}
+  var y=dYear(),slots=dSlots(y),nxt=dNext(y),done=0,total=0,latest=null;
+  slots.forEach(function(row){row.forEach(function(x){total++;if(x.sel){done++;if(!latest||String(x.sel.at||'')>String(latest.sel.at||''))latest=x;}});});
+  var lat=latest?String(latest.sel.at||''):'';
+  if(DB.lastAt===undefined)DB.lastAt=lat;
+  else if(lat>DB.lastAt){DB.lastAt=lat;DB.ann={key:latest.key,until:Date.now()+9000};clearTimeout(DB.tm);DB.tm=setTimeout(function(){DB.ann=null;drawBoard();},9100);}
+  else if(lat<DB.lastAt)DB.lastAt=lat;
+  var prevScroll=old?old.scrollTop:0;
+  var ov=h('div',{id:'dboard'});
+  var cols=slots.length;
+  ov.append(h('div',{class:'dh'},h('h1',null,L('Repêchage ','Draft ')+y+' · '+S.cfg.name),
+    h('div',{class:'dnx'},nxt?[L('Au tour de : ','On the clock: '),dot(nxt.owner),h('strong',null,tname(nxt.owner)),h('span',{class:'mute'},L('  · ronde '+nxt.r+' · choix #'+nxt.n,'  · round '+nxt.r+' · pick #'+nxt.n))]:h('strong',null,L('Repêchage terminé !','Draft complete!'))),
+    h('span',{class:'mute',style:'font-size:clamp(12px,1.3vw,22px)'},done+'/'+total),
+    h('button',{class:'btn sec',onclick:dbClose},'✕ '+L('Quitter','Exit'))));
+  var grid=h('div',{class:'dg',style:'grid-template-columns:repeat('+cols+',minmax(0,1fr));grid-template-rows:auto repeat('+(slots[0]?slots[0].length:1)+',minmax(0,1fr))'});
+  slots.forEach(function(row,ri){
+    var col=h('div',{class:'dcol'},h('div',{class:'dr'},L('Ronde ','Round ')+(ri+1)));
+    row.forEach(function(x){
+      var p=x.sel?S.catalog.get(x.sel.pid):null,isNext=nxt&&nxt.key===x.key,isLast=latest&&latest.key===x.key;
+      col.append(h('div',{class:'dc'+(x.sel?'':' empty')+(isNext?' dnx2':'')+(isLast?' dlast':'')},
+        h('div',{class:'dt'},h('span',null,'#'+x.n),dot(x.owner),x.owner!==x.orig?h('span',null,'('+(logoOf(x.orig)||onm(x.orig))+')'):null),
+        h('div',{class:'dp'},x.sel?(p?p.n:pname(x.sel.pid)):(isNext?'⏱':'—'))));
+    });
+    grid.append(col);
+  });
+  ov.append(grid);
+  if(old)old.replaceWith(ov);else document.body.append(ov);
+  document.body.style.overflow='hidden';
+  var oa2=document.getElementById('dann');
+  if(DB.ann&&Date.now()<DB.ann.until){
+    var ax=null;slots.forEach(function(row){row.forEach(function(x){if(x.key===DB.ann.key)ax=x;});});
+    if(ax&&ax.sel){
+      var ap=S.catalog.get(ax.sel.pid);
+      var keep=oa2&&oa2.getAttribute('data-k')===DB.ann.key;
+      if(!keep){
+        if(oa2)oa2.remove();
+        var an=h('div',{id:'dann','data-k':DB.ann.key,onclick:function(){DB.ann=null;an.remove();}},h('div',{class:'dbox'},
+          h('div',{class:'dk'},L('Ronde '+ax.r+' · Choix #'+ax.n,'Round '+ax.r+' · Pick #'+ax.n)),
+          h('div',{class:'dtm'},dot(ax.owner),tname(ax.owner),L(' repêche',' selects')),
+          h('div',{class:'dpl'},ap?ap.n:pname(ax.sel.pid)),
+          h('div',{class:'dsub'},ap?[posBadge(ap.pos),' ',ap.t]:null)));
+        document.body.append(an);
+      }
+    }
+  }else if(oa2)oa2.remove();
+}
 function vDraft(){
   var y=dYear(),slots=dSlots(y),nxt=dNext(y),ord=dOrder(y),d=dDoc(y);
   var done=0,total=0;slots.forEach(function(row){row.forEach(function(x){total++;if(x.sel)done++;});});
@@ -539,7 +617,7 @@ function vDraft(){
   return h('div',null,noTeamBanner(),
     h('div',{class:'card'},h('h2',null,'Repêchage '+y),
       h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;color:var(--mute)'},'Année ',yearSel),h('label',{style:'font-size:12px;color:var(--mute)'},'Ronde ',rsel),
-        h('span',{class:'mute'},done+'/'+total+' choix faits')),
+        h('span',{class:'mute'},done+'/'+total+' choix faits'),me.admin?h('button',{class:'btn sec sm',onclick:function(){ui.dboard=true;DB.lastAt=undefined;render();}},'📺 '+L('Mode écran','Screen mode')):null),
       nxt?h('div',null,'Prochain choix : ',h('strong',null,'ronde '+nxt.r+' · #'+nxt.n),' — ',dot(nxt.owner),h('strong',null,tname(nxt.owner)),nxt.owner!==nxt.orig?h('span',{class:'mute'},' (choix de '+onm(nxt.orig)+')'):null):h('div',{class:'ok'},'Repêchage terminé.'),
       h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Les choix échangés dans l\'onglet Transactions sont déjà pris en compte : la colonne « Équipe qui repêche » montre le propriétaire actuel du choix.')),
     cards,board);
@@ -1483,6 +1561,7 @@ function render(){
   if(a&&a.closest&&a.closest('#view')&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type!=='checkbox'))){deferred=true;return;}
   deferred=false;
   derive();
+  try{drawBoard();}catch(e){}
   document.getElementById('hTitle').textContent=S.cfg.name;
   document.title=S.cfg.name;
   var incoming=S.trades.filter(function(t){return t.status==='pending'&&t.to===me.tid;}).length+(me.admin?S.trades.filter(function(t){return t.status==='review';}).length:0);
