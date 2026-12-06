@@ -129,6 +129,8 @@ textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,monospace;fo
 #dboard .dc .dt{display:flex;align-items:center;gap:.3vw;color:var(--mute);font-size:.82em;white-space:nowrap}
 #dboard .dc .dt .tlogo{width:1.5em;height:1.5em;margin:0}
 #dboard .dc .dt .tbadge{min-width:0;margin:0;padding:0 .35em;font-size:.9em}
+#dboard .dc .dt .dtn{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+#dboard .dc .dt .dvia{flex:none}
 #dboard .dc .dp{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #dboard .dc.empty .dp{color:var(--mute);font-weight:400}
 #dboard .dc.dnx2{border-color:#facc15;background:rgba(250,204,21,.18);animation:dpulse 1.6s ease-in-out infinite}
@@ -543,6 +545,7 @@ function draftAdminCards(y){
 var DB={lastAt:undefined,ann:null,tm:null};
 function dbClose(){ui.dboard=false;DB.lastAt=undefined;DB.ann=null;document.body.style.overflow='';var o=document.getElementById('dboard');if(o)o.remove();var a=document.getElementById('dann');if(a)a.remove();}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ui.dboard)dbClose();});
+function dShort(n){n=String(n||'');var i=n.indexOf(' ');if(i<0)return n;var f=n.slice(0,i),r=n.slice(i+1);return (f.indexOf('.')>=0?f:f.charAt(0)+'.')+' '+r;}
 function drawBoard(){
   var old=document.getElementById('dboard');
   if(!ui.dboard||!me.admin||!S.catalog.size){if(old)old.remove();var oa=document.getElementById('dann');if(oa)oa.remove();document.body.style.overflow='';return;}
@@ -565,8 +568,8 @@ function drawBoard(){
     row.forEach(function(x){
       var p=x.sel?S.catalog.get(x.sel.pid):null,isNext=nxt&&nxt.key===x.key,isLast=latest&&latest.key===x.key;
       col.append(h('div',{class:'dc'+(x.sel?'':' empty')+(isNext?' dnx2':'')+(isLast?' dlast':'')},
-        h('div',{class:'dt'},h('span',null,'#'+x.n),dot(x.owner),x.owner!==x.orig?h('span',null,'('+(logoOf(x.orig)||onm(x.orig))+')'):null),
-        h('div',{class:'dp'},x.sel?(p?p.n:pname(x.sel.pid)):(isNext?'⏱':'—'))));
+        h('div',{class:'dt'},h('span',null,'#'+x.n),dot(x.owner),h('span',{class:'dtn'},tname(x.owner)),x.owner!==x.orig?h('span',{class:'dvia'},'('+(logoOf(x.orig)||onm(x.orig))+')'):null),
+        h('div',{class:'dp'},x.sel?dShort(p?p.n:pname(x.sel.pid)):(isNext?'⏱':'—'))));
     });
     grid.append(col);
   });
