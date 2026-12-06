@@ -966,7 +966,7 @@ function dayPts(tid){
 }
 function vStand(){
   if(ui.ldOff)ui.ldOff=0;
-  if(ui.season==='cur'&&(!LV.try0||Date.now()-LV.try0>60000||LV.want!==viewDate()))loadLive();
+  if(ui.season==='cur'&&(!LV.try0||Date.now()-LV.try0>60000||activeNames().size!==LV.nn||LV.want!==viewDate()))loadLive();
   var rows=[];S.teams.forEach(function(t,id){var st=teamStat(id);rows.push({id:id,t:t,st:st,dp:dayPts(id)});});
   rows.sort(function(a,b){return (b.st.pts+b.dp)-(a.st.pts+a.dp)||a.st.sal-b.st.sal;});
   var rank=0,prev=null,lead=rows.length?rows[0].st.pts+rows[0].dp:0;
