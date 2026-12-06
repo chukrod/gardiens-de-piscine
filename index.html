@@ -1609,7 +1609,7 @@ function vLive(){
   return h('div',null,
     h('div',{class:'card'},h('h2',null,nLive?h('span',null,h('span',{class:'livedot'}),L('En direct — ','Live — '),LANG==='en'?nLive+(nLive>1?' games in progress':' game in progress'):nLive+(nLive>1?' matchs en cours':' match en cours')):L('Soirée du ','Tonight, ')+(LV.date?LV.date.slice(0,4)+'-'+LV.date.slice(4,6)+'-'+LV.date.slice(6):'')),
       h('div',{class:'lvg'},strip),
-    ),
+      h('p',{class:'mute',style:'font-size:12px;margin:0;padding:0 14px 12px'},L("Source : ESPN, actualisé automatiquement","Source: ESPN, updated automatically")+(LV.ts?L(' · dernière mise à jour ',' · last update ')+new Date(LV.ts).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'')+L(". Ces points s'ajoutent au classement quand la LNH publie ses statistiques officielles.",". These points are added to the standings when the NHL publishes its official stats."))),
     LV.err?h('div',{class:'banner'},LV.err):null,
     cards);
 }
