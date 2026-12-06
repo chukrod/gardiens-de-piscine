@@ -1654,7 +1654,7 @@ function nhlUrl(a,hm,dt){
 }
 function nrm(x){return String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\./g,'').replace(/[^a-z ]/g,' ').replace(/\b(jr|sr|ii|iii)\b/g,'').replace(/\s+/g,' ').trim();}
 function eveDate(){
-  var d=new Date(Date.now()-6*3600*1000),p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+  var d=new Date(Date.now()-10*3600*1000),p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
   return p.replace(/-/g,'');
 }
 function toiSec(x){var m=/^(\d+):(\d+)$/.exec(x||'');return m?(+m[1])*60+(+m[2]):0;}
