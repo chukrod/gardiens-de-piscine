@@ -72,19 +72,47 @@ def cap_hit(p, season):
     return best
 
 
+def expiry(p):
+    """(dernière saison du contrat, statut à l'échéance) sur l'ensemble des contrats du joueur."""
+    best = None
+    for c in p.get("contracts") or []:
+        for d in c.get("details") or []:
+            se = d.get("season")
+            if se and (best is None or se > best[0]):
+                best = (se, c.get("expiryStatus") or "")
+    return best
+
+
+def lookup(table, p):
+    """Cherche un joueur du pool dans {nom normalisé: [(équipe, nom, ...)]} : nom exact, sinon variante de prénom."""
+    c = table.get(norm(p["n"]), [])
+    if len(c) > 1:
+        c = [x for x in c if x[0] == p.get("t")] or c
+    if not c:
+        ln = norm(p["n"].split(" ", 1)[-1]); ini = norm(p["n"])[:1]
+        c = [x for v in table.values() for x in v if x[0] == p.get("t") and norm(x[1].split(" ", 1)[-1]) == ln and norm(x[1])[:1] == ini]
+        if len(c) != 1:
+            c = []
+    return c[0] if c else None
+
+
 def main(players_path, out_csv, season=None):
     season = season or target_season()
     found = {}  # norm(nom) -> liste de (équipe, pos, nom, salaire)
+    allc = {}   # norm(nom) -> liste de (équipe, nom, dernière saison, statut)
     nteams = 0
     for slug, ab in TEAMS.items():
         data = fetch(slug)
         nteams += 1
         for p in players_of(data):
+            nm = p["name"]
+            nm = (nm.split(", ", 1)[1] + " " + nm.split(", ", 1)[0]) if ", " in nm else nm
+            ex = expiry(p)
+            if ex:
+                allc.setdefault(norm(nm), []).append((ab, nm, ex[0], ex[1]))
             sal = cap_hit(p, season)
             if sal is None:
                 continue
-            nm = p["name"]
-            nm = (nm.split(", ", 1)[1] + " " + nm.split(", ", 1)[0]) if ", " in nm else nm
             found.setdefault(norm(nm), []).append((ab, p.get("pos") or "", nm, sal))
         time.sleep(1.0)
     if nteams < 32:
@@ -116,6 +144,13 @@ def main(players_path, out_csv, season=None):
             sal = 0.0
             fa.append(p["n"])
         lines.append(";".join([p["n"], p.get("t", ""), p["pos"], str(round(sal, 3)).replace(".", ","), "", "", "", ""]))
+    cts = {}
+    for p in pool:
+        m = lookup(allc, p)
+        if m:
+            cts[p["id"]] = [m[2], m[3]]
+    json.dump({"date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="minutes"), "c": cts},
+              open(out_csv.rsplit("/", 1)[0] + "/contrats.json" if "/" in out_csv else "contrats.json", "w"), ensure_ascii=False, separators=(",", ":"))
     unknown = sorted({v[0][2] for k, v in found.items() if k not in used})
     open(out_csv, "w", encoding="utf-8-sig", newline="").write("\r\n".join(lines) + "\r\n")
     meta = {"saison": season, "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="minutes"),

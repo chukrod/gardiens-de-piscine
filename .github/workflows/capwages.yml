@@ -29,7 +29,7 @@ jobs:
         run: |
           git config user.name "pool-bot"
           git config user.email "pool-bot@users.noreply.github.com"
-          git add salaires_capwages.csv salaires_capwages.json
+          git add salaires_capwages.csv salaires_capwages.json contrats.json
           git diff --cached --quiet && echo "Rien à publier" && exit 0
           git commit -m "Salaires CapWages $(date -u +%Y-%m-%d)"
           for i in 1 2 3 4; do git pull --rebase -q && git push && exit 0; sleep 5; done
