@@ -1065,7 +1065,7 @@ function vTeam(){
 function filteredPlayers(){
   var q=slug(ui.q).replace(/-/g,''),arr=[];
   S.catalog.forEach(function(p){
-    if(ui.pos&&p.pos!==ui.pos)return;
+    if(ui.pos&&grpOf(p)!==ui.pos)return;
     if(ui.nhl&&p.t!==ui.nhl)return;
     if(ui.inj==='sain'&&p.st)return;
     if(ui.inj==='bless'&&!(p.st&&p.st!=='MIN'))return;
@@ -1086,7 +1086,7 @@ function filteredPlayers(){
 }
 function sth(label,key,cls){
   var on=ui.sort===key,arrow=on?(ui.sd==='asc'?' ▲':' ▼'):'';
-  return h('th',{class:cls+' srt',title:'Cliquer pour trier (croissant / décroissant)',onclick:function(){if(ui.sort===key)ui.sd=ui.sd==='asc'?'desc':'asc';else{ui.sort=key;ui.sd='desc';}ui.limit=100;render();}},label+arrow);
+  return h('th',{class:cls+' srt',title:tr('Cliquer pour trier (croissant / décroissant)'),onclick:function(){if(ui.sort===key)ui.sd=ui.sd==='asc'?'desc':'asc';else{ui.sort=key;ui.sd='desc';}ui.limit=100;render();}},tr(label)+arrow);
 }
 function addDialog(p){
   var st=teamStat(me.tid),lk=lineupLocked();
@@ -1149,12 +1149,11 @@ function vPlayers(){
       h('div',{class:'row',style:'margin-bottom:12px'},
         h('label',null,'Recherche',search),
         sel('Pool','status',[opt('libres','Libres',ui.status),opt('pris','Pris',ui.status),opt('tous','Tous',ui.status)]),
-        sel('Position','pos',[opt('','Toutes',ui.pos)].concat(Object.keys(poss).sort().map(function(p){return opt(p,p,ui.pos);}))),
+        sel('Position','pos',[opt('','Toutes',ui.pos),opt('F','F',ui.pos),opt('D','D',ui.pos),opt('G','G',ui.pos)]),
         sel('Équipe LNH','nhl',[opt('','Toutes',ui.nhl)].concat(Object.keys(nhls).sort().map(function(p){return opt(p,p,ui.nhl);}))),
-        sel('Statut','inj',[opt('','Tous',ui.inj),opt('sain','En santé',ui.inj),opt('bless','Blessés',ui.inj),opt('min','Mineures',ui.inj)]),
         sel('Période','per',[opt('all','Saison',ui.per),opt('7','7 derniers jours',ui.per),opt('14','14 derniers jours',ui.per),opt('30','30 derniers jours',ui.per)]),
-        ui.lv==='g'&&Object.keys(S.sched||{}).length?sel(L('Matchs de la semaine du','Games for week of'),'sw',Object.keys(S.sched).sort().map(function(m){return opt(m,new Date(m+'T12:00:00').toLocaleDateString(loc(),{day:'numeric',month:'short'}),ui.sw||mondayOf(wkNow()));})):null,
-        sel('Trier par','sort',[opt('pts','Points',ui.sort),opt('ppg','Points par match',ui.sort),opt('g','Buts',ui.sort),opt('a','Passes',ui.sort),opt('sal','Salaire ↓',ui.sort),opt('sal-asc','Salaire ↑',ui.sort),opt('nom','Nom',ui.sort)])),
+        ui.lv==='g'&&Object.keys(S.sched||{}).length?sel(L('Matchs de la semaine du','Games for week of'),'sw',Object.keys(S.sched).sort().map(function(m){return opt(m,new Date(m+'T12:00:00').toLocaleDateString(loc(),{day:'numeric',month:'short'}),ui.sw||mondayOf(wkNow()));})):null
+      ),
       lvToggle(),
       host));
 }
