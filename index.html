@@ -530,7 +530,7 @@ function vDraft(){
           var p=x.sel?S.catalog.get(x.sel.pid):null,isNext=nxt&&nxt.key===x.key;
           return h('tr',{class:(x.owner===me.tid?'me':'')+(isNext?' dnext':'')},
             h('td',{class:'n'},x.n),
-            h('td',null,dot(x.owner),h('strong',null,tname(x.owner)),x.owner!==x.orig?h('span',{class:'mute',style:'margin-left:6px;font-size:12px'},'(via '+onm(x.orig)+')'):null),
+            h('td',null,dot(x.owner),h('strong',null,tname(x.owner)),x.owner!==x.orig?h('span',{class:'mute',style:'margin-left:6px;font-size:12px'},'(via '+(logoOf(x.orig)||onm(x.orig))+')'):null),
             h('td',null,x.sel?(p?nameCell(p,x.sel.pid):pname(x.sel.pid)):(isNext?h('span',{class:'ok'},'⏱ Au tour de cette équipe'):h('span',{class:'mute'},'—'))),
             h('td',null,p?posBadge(p.pos):''),h('td',{class:'mute'},p?p.t:''),
             me.admin?h('td',{class:'n'},x.sel?h('button',{class:'btn sec sm',disabled:busy,onclick:function(){undoDraft(y,x);}},'Annuler'):h('button',{class:'btn sec sm',disabled:busy,onclick:function(){ui.dslot=x.key;ui.dq='';go('bettman');window.scrollTo(0,0);}},'Choisir')):null);
