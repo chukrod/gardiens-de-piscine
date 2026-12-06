@@ -8,13 +8,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0d2b52">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("poolTheme")==="light"?"light":"dark");}catch(e){document.documentElement.setAttribute("data-theme","dark");}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gardiens">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
 :root{--bg:#eef1f5;--card:#fff;--ink:#1b2430;--mute:#69768a;--line:#dde3ea;--accent:#0d2b52;--accent-ink:#fff;--hi:#00a19b;--red:#c8102e;--ok:#12805c;--ice:#e9f6f5;--warn:#fff4e0;--head:#f5f7fa}
-@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#131c2e;--ink:#e6ecf5;--mute:#8d9bb2;--line:#243049;--accent:#0a1830;--accent-ink:#fff;--hi:#27c9c0;--red:#ff6177;--ok:#4cc38a;--ice:#14303a;--warn:#3a2f17;--head:#182339}}
+:root[data-theme=dark]{--bg:#0b1220;--card:#131c2e;--ink:#e6ecf5;--mute:#8d9bb2;--line:#243049;--accent:#0a1830;--accent-ink:#fff;--hi:#27c9c0;--red:#ff6177;--ok:#4cc38a;--ice:#14303a;--warn:#3a2f17;--head:#182339;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{position:relative;background:var(--accent);color:var(--accent-ink);padding:12px 16px 0;border-bottom:3px solid var(--hi)}
@@ -53,7 +54,7 @@ tr.click{cursor:pointer}
 tr.click:hover td{background:var(--ice)!important}
 .pos{display:inline-block;min-width:26px;text-align:center;padding:1px 5px;border-radius:3px;font-size:11px;font-weight:700;background:#dbe7f5;color:#17335c}
 .pos.D{background:#dff3e6;color:#145a32}.pos.G{background:#fde8c8;color:#7a4a00}
-@media (prefers-color-scheme:dark){.pos{background:#233a5e;color:#cfe0f7}.pos.D{background:#1c4631;color:#bfe9d0}}
+:root[data-theme=dark] .pos{background:#233a5e;color:#cfe0f7}:root[data-theme=dark] .pos.D{background:#1c4631;color:#bfe9d0}
 button,select,input,textarea{font:inherit;color:inherit}
 .btn{background:var(--hi);color:#04201f;border:0;border-radius:4px;padding:6px 12px;font-weight:700;cursor:pointer}
 .btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
@@ -66,7 +67,7 @@ th.srt:hover{text-decoration:underline}
 .btn.xs{padding:0 6px;font-size:11px;line-height:17px;margin:0 6px;white-space:nowrap}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 input[type=text],input[type=number],input[type=search],input[type=date],input[type=datetime-local],input[type=time],input[type=email],input[type=password],select,textarea{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 8px;max-width:100%}
-input[type=text],input[type=number],input[type=search],input[type=date],input[type=datetime-local],input[type=time],input[type=email],input[type=password],select,textarea{color:var(--ink)}@media (prefers-color-scheme:dark){input[type=date],input[type=datetime-local],input[type=time]{color-scheme:dark}}select{font-weight:700}
+input[type=text],input[type=number],input[type=search],input[type=date],input[type=datetime-local],input[type=time],input[type=email],input[type=password],select,textarea{color:var(--ink)}select{font-weight:700}
 textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .row label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--ink)}
@@ -1443,7 +1444,14 @@ function statusCard(){
     ids.length?h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,h('th',null,'Équipe'),h('th',{class:'n'},'Libérations (saison)'),me.admin?h('th',null,'Libérations utilisées'):null)),h('tbody',null,rows))):h('div',{class:'empty'},'Aucune équipe.'),
     h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Chaque équipe peut libérer '+S.cfg.maxDrops+' joueurs par saison.'));
 }
-function vAdmin(){return h('div',null,logoCard(),keepersCard(),adjSalCard(),statusCard());}
+function themeCard(){
+  var cur=document.documentElement.getAttribute('data-theme')==='light'?'light':'dark';
+  function setT(t){try{localStorage.setItem('poolTheme',t);}catch(e){}document.documentElement.setAttribute('data-theme',t);render();}
+  return h('div',{class:'card'},h('h2',null,L('Apparence','Appearance')),
+    h('div',{class:'row'},h('button',{class:'btn '+(cur==='dark'?'':'sec'),onclick:function(){setT('dark');}},'🌙 '+L('Sombre','Dark')),h('button',{class:'btn '+(cur==='light'?'':'sec'),onclick:function(){setT('light');}},'☀️ '+L('Clair','Light'))),
+    h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Le mode sombre est le réglage par défaut. Ton choix est gardé sur cet appareil seulement.','Dark mode is the default. Your choice is saved on this device only.')));
+}
+function vAdmin(){return h('div',null,themeCard(),logoCard(),keepersCard(),adjSalCard(),statusCard());}
 function vBettman(){
   if(!me.admin)return h('div',{class:'empty'},'Réservé au commissaire.');
   var f={};
