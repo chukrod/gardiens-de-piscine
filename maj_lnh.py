@@ -183,6 +183,26 @@ def main(path, today=None):
         players.append(dict(id=pid, n=e["n"], t=t, pos=e["pos"], s=0.85, est=1, pts=e["pts"], gp=e["gp"], g=e["g"], a=e["a"], nhl=e["nhl"]))
         added.append(e["n"])
 
+    # recrues (isRookie de l'API) : champ rk=1, sans effet si l'API échoue
+    try:
+        rk = set()
+        for kind in ("skater", "goalie"):
+            rows, start = [], 0
+            while True:
+                d = get(f"{BASE}{kind}/summary?limit=100&start={start}&sort=%5B%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D&cayenneExp=seasonId={sid}%20and%20gameTypeId=2%20and%20isRookie=1")
+                rows += d["data"]; start += 100
+                if start >= d["total"]:
+                    break
+            rk |= {(kind == "goalie", r["playerId"]) for r in rows}
+        for p in players:
+            if (p["pos"] == "G", p.get("nhl")) in rk:
+                p["rk"] = 1
+            else:
+                p.pop("rk", None)
+        print(f"Recrues : {len(rk)} dans l'API")
+    except Exception as ex:
+        print("Recrues non mises à jour :", ex)
+
     json.dump(data, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
     print(f"OK : {len(sk)} patineurs + {len(gk)} gardiens LNH ; {matched} joueurs du pool appariés, {changed} modifiés, "
           f"{len(added)} ajoutés {added[:10]}, {len(unmatched)} sans match dans l'API (0 match cette saison ?) {unmatched[:15]}")

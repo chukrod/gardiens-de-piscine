@@ -827,6 +827,20 @@ function gamesCompareCard(rows){
       })))),
     h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Nombre de joueurs actifs de chaque équipe qui jouent chaque jour'+(future?' (selon l\'alignement prévu pour cette semaine)':'')+'. En jaune : le plus élevé du jour et de la semaine.','Number of each team\'s active players who play each day'+(future?' (based on the planned lineup for that week)':'')+'. Yellow: highest for the day and the week.')));
 }
+function leadersCard(){
+  var cats=[['G',L('Gardien','Goalie'),function(p){return p.pos==='G';}],['D',L('Défenseur','Defenseman'),function(p){return p.pos==='D';}],['F',L('Attaquant','Forward'),function(p){return p.pos!=='D'&&p.pos!=='G';}],['R',L('Recrue','Rookie'),function(p){return !!p.rk;}]];
+  var all=[];S.rosters.forEach(function(ids,tid){if(!S.teams.has(tid))return;ids.forEach(function(i){var p=S.catalog.get(i);if(p)all.push({p:p,tid:tid});});});
+  if(!all.length)return null;
+  function ln(n){var a=String(n).split(' ');return a.length>1?a.slice(1).join(' '):n;}
+  return h('div',{class:'card'},h('h2',null,L('Meneurs par catégorie','Category leaders')),
+    h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px'},cats.map(function(c){
+      var top=all.filter(function(x){return c[2](x.p);}).sort(function(a,b){return (b.p.pts||0)-(a.p.pts||0);}).slice(0,3);
+      return h('div',null,h('div',{style:'font-weight:700;margin-bottom:4px'},c[1]),
+        h('table',null,h('tbody',null,top.map(function(x){
+          return h('tr',{class:x.tid===me.tid?'me':''},h('td',{style:'width:34px'},dot(x.tid)),h('td',null,ln(x.p.n)),h('td',{class:'n'},h('strong',null,r1(x.p.pts||0))));
+        }))));
+    })));
+}
 function vStand(){
   var rows=[];S.teams.forEach(function(t,id){var st=teamStat(id);rows.push({id:id,t:t,st:st});});
   rows.sort(function(a,b){return b.st.pts-a.st.pts||a.st.sal-b.st.sal;});
@@ -871,7 +885,7 @@ function vStand(){
     h('div',{class:'card'},h('h2',null,'Classement'),
       rows.length?h('div',{class:'scroll'},h('table',null,
         h('thead',null,h('tr',null,h('th',{class:'n'},'#'),h('th',null,'Équipe'),h('th',{class:'n'},'Pts sem.'),h('th',{class:'ctr'},'Pts total'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Pts A'),h('th',{class:'n'},'Pts D'),h('th',{class:'n'},'Pts G'),h('th',{class:'n'},'MJ'),h('th',{class:'n'},'Marge'))),
-        h('tbody',null,body))):h('div',{class:'empty'},'Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Bettman.')),gamesCompareCard(rows),wkCard);
+        h('tbody',null,body))):h('div',{class:'empty'},'Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Bettman.')),leadersCard(),gamesCompareCard(rows),wkCard);
 }
 function vRos(L){
   function blk(st,tt){
