@@ -406,7 +406,8 @@ function money(n){return LANG==='en'?'$'+nf.format(n)+'M':nf.format(n)+' M$';}
 function tname(id){var t=S.teams.get(id);return t?t.name:tr('(équipe supprimée)');}
 
 /* ---------- repêchage ---------- */
-function dYear(){return ui.dy||2027;}
+function pickYears(l){var m=/^(\d{4})-(\d{2})$/.exec(l||(S.cfg&&S.cfg.season)||'2026-27');var a=m?+m[1]+1:2027;return [a,a+1];}
+function dYear(){var ys=pickYears();return ys.indexOf(ui.dy)>=0?ui.dy:ys[0];}
 function dDoc(y){return (S.draft&&S.draft['y'+y])||{};}
 function dRounds(y){var m=0;Object.keys(S.picks.o||{}).forEach(function(k){var x=/^y(\d+)_r(\d+)_/.exec(k);if(x&&+x[1]===y&&+x[2]>m)m=+x[2];});return m||11;}
 function dStandOrder(){
@@ -515,7 +516,7 @@ function draftAdminCards(y){
 function vDraft(){
   var y=dYear(),slots=dSlots(y),nxt=dNext(y),ord=dOrder(y),d=dDoc(y);
   var done=0,total=0;slots.forEach(function(row){row.forEach(function(x){total++;if(x.sel)done++;});});
-  var yearSel=h('select',{onchange:function(e){ui.dy=+e.target.value;ui.dslot=null;render();}},[2027,2028].map(function(v){return h('option',{value:v,selected:v===y},String(v));}));
+  var yearSel=h('select',{onchange:function(e){ui.dy=+e.target.value;ui.dslot=null;render();}},pickYears().map(function(v){return h('option',{value:v,selected:v===y},String(v));}));
   var rsel=h('select',{onchange:function(e){ui.dr=e.target.value;render();}},[h('option',{value:'',selected:!ui.dr},'Toutes les rondes')].concat(slots.map(function(row,i){return h('option',{value:i+1,selected:String(ui.dr)===String(i+1)},'Ronde '+(i+1));})));
   var cards=[];
   /* tableau par ronde */
@@ -586,7 +587,7 @@ function pkPickList(owner,set){
     }));
   }));
 }
-function pkOwned(tid){var a=[];Object.keys(S.picks.o||{}).forEach(function(k){if(S.picks.o[k]===tid)a.push(k);});
+function pkOwned(tid){var a=[],ys=pickYears();Object.keys(S.picks.o||{}).forEach(function(k){var m=/^y(\d+)_/.exec(k);if(S.picks.o[k]===tid&&m&&ys.indexOf(+m[1])>=0)a.push(k);});
   return a.sort(function(x,y){var a1=/y(\d+)_r(\d+)/.exec(x),b1=/y(\d+)_r(\d+)/.exec(y);return (a1[1]-b1[1])||(a1[2]-b1[2]);});}
 function stBadge(p){return p&&p.st?h('span',{class:'st st-'+p.st,title:tr(STT[p.st]||'')+(p.si?' — '+p.si:'')},STL[p.st]||p.st):null;}
 function fmt(v){return v==null?'—':inf.format(v);}
@@ -1046,7 +1047,7 @@ function vTeam(){
   function head(){return h('thead',null,h('tr',null,h('th',null,'Pos'),h('th',null,'Joueur'),h('th'),h('th',null,'LNH'),ui.lv==='g'?h('th',{title:L('Matchs de la semaine (jour et adversaire)','Games this week (day and opponent)')},gmHead()):null,h('th',{class:'n ptsc'},ptsHead()),ui.lv==='g'?null:[h('th',{class:'n'},'MJ'),h('th',{class:'n'},'B'),h('th',{class:'n'},'A'),h('th',{class:'n'},'Pts/MJ')],h('th',{class:'n'},'Salaire'),h('th',{class:'ctr',title:tr('Joueur gardé pour la saison prochaine')},'Keeper'),h('th')));}
   var picks=pkOwned(tid);
   function pkCard(){
-    var rows=[2027,2028].map(function(y){
+    var rows=pickYears().map(function(y){
       var mine=picks.filter(function(k){return k.indexOf('y'+y+'_')===0;});
       return h('div',{class:'pkgrp'},h('div',{class:'pkyr'},'Repêchage '+y+' ('+mine.length+')'),h('div',null,mine.length?mine.map(function(k){
         var m=/_r(\d+)_(.+)$/.exec(k);return h('span',{class:'pk'+(m[2]!==tid?' acq':''),title:pkLabel(k,true)},'R'+m[1]+(m[2]!==tid?' ('+onm(m[2])+')':''));
@@ -1459,7 +1460,7 @@ function vBettman(){
       },'Équipes importées.');
     }},armed==='imp'?'Confirmer l\'écrasement':'Importer les équipes'));
   var dy=dYear();
-  var dysel=h('select',{onchange:function(e){ui.dy=+e.target.value;ui.dslot=null;render();}},[2027,2028].map(function(v){return h('option',{value:v,selected:v===dy},String(v));}));
+  var dysel=h('select',{onchange:function(e){ui.dy=+e.target.value;ui.dslot=null;render();}},pickYears().map(function(v){return h('option',{value:v,selected:v===dy},String(v));}));
   return h('div',null,botCard(),cfgCard,releaseCard(),lineupImportCard(),backupCard(),newSeasonCard(),seasonImportCard(),tradeAdminCard(),
     h('div',{class:'card'},h('h2',null,L('Repêchage : année','Draft: year')),h('label',null,L('Année du repêchage','Draft year'),dysel),h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Pour choisir un autre choix que le prochain, clique sur « Choisir » dans l\'onglet Repêchage.','To pick a slot other than the next one, use the select button in the Draft tab.'))),
     draftAdminCards(dy),ovCard,imp,src,assign,teamsCard);
@@ -1755,6 +1756,9 @@ function startSeason(newLabel,dt){
   var tasks=[function(){return db.doc('config/archive').set({seasons:prev.concat([{label:cur,at:new Date().toISOString(),rows:rows}])});}];
   S.teams.forEach(function(t,id){tasks.push(function(){var r=rxd(id),p0={};r.ids.forEach(function(i){p0[i]=0;});
     return db.doc('rosters/'+id).set({ids:r.ids,act:r.act,bank:0,bk:{F:0,D:0,G:0},p0:p0,cw:'',cn:0,dr:0,wk:'',plan:{},fx:1,f2:1});});});
+  tasks.push(function(){var ys=pickYears(newLabel),o=Object.assign({},S.picks.o||{}),n=Object.assign({},S.picks.n||{}),prevY=pickYears(cur),R=dRounds(prevY[prevY.length-1])||dRounds(prevY[0]);
+    S.teams.forEach(function(t,id){n[id]=t.name;ys.forEach(function(y){for(var r=1;r<=R;r++){var k='y'+y+'_r'+r+'_'+id;if(!(k in o))o[k]=id;}});});
+    return db.doc('picks/main').set({o:o,n:n});});
   tasks.push(function(){return db.doc('config/main').set(Object.assign({},S.cfg,{season:newLabel,keeperReleased:null,keeperReleasedAt:null,deadline:dt.deadline+'T15:00:00'+torOff(dt.deadline),keeperDeadline:dt.keeper+'T23:59:00'+torOff(dt.keeper),seasonStart:dt.start,seasonEnd:dt.end}));});
   tasks.push(function(){return logTx('season','','Nouvelle saison '+newLabel+' : points remis à zéro, saison '+cur+' archivée.');});
   return tasks.reduce(function(p,t){return p.then(t);},Promise.resolve());
