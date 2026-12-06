@@ -971,6 +971,12 @@ function openPlayer(id){
     var ss=GLD&&GLD.s&&GLD.s[String(nid)];
     if(isG&&ss&&ss.w!=null){kp[1]=[L('Victoires','Wins'),ss.w];kp[2]=[L('Blanchissages','Shutouts'),ss.so];}
     if(!isG&&ss){kp.splice(4,0,[L('Tirs (par MJ)','SOG (per GP)'),ss.sog+' ('+(ss.gp?(ss.sog/ss.gp).toFixed(1):'—')+')'],[L('TOI PP / MJ','PP TOI / GP'),ss.ppt!=null?mmss(ss.ppt):'—'],[L('Pts PP','PP pts'),ss.ppp]);}
+    if(window.matchMedia('(max-width:700px)').matches||window.matchMedia('(display-mode:standalone)').matches){
+      var hide=[L('Tirs (par MJ)','SOG (per GP)'),L('Pts PP','PP pts')];
+      kp=kp.filter(function(k){return hide.indexOf(k[0])<0;});
+      var pgI=kp.map(function(k){return k[0];}).indexOf(L('Pts/MJ','Pts/GP')),plI=kp.map(function(k){return k[0];}).indexOf(L('Pts pool','Pool pts'));
+      if(pgI>=0&&plI>=0&&pgI!==plI+1){var mv=kp.splice(pgI,1)[0];kp.splice(plI+1,0,mv);}
+    }
     var rows=GLD&&GLD.p&&GLD.p[String(nid)];
     var tbl;
     if(!GLD)tbl=h('p',{class:'mute'},L('Chargement…','Loading…'));
