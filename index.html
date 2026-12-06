@@ -159,7 +159,7 @@ var S={sd:{},archive:{seasons:[]},games:[],locks:{},hist:{},upd:'',cfg:Object.as
 var me={id:null,tid:null,admin:false,canWrite:true};
 var db=null,busy=false,armed=null,deferred=false,pointerDown=false,toastT=null,OWN=new Map(),DUPS=[],loadErr='';
 var HIST=null;
-var ui={season:'cur',sTeam:'',week:null,givePk:new Set(),getPk:new Set(),inj:'',tab:'classement',team:null,q:'',pos:'',nhl:'',status:'libres',sort:'pts',limit:100,give:new Set(),get:new Set(),ca:'',cb:'',cg:new Set(),cr:new Set(),cgp:new Set(),crp:new Set(),to:'',note:'',importMsg:'',assignQ:'',assignTeam:'',ovQ:'',per:'all',sd:'desc',dy:2027,dr:'',dq:'',dslot:null};
+var ui={season:'cur',sTeam:'',week:null,givePk:new Set(),getPk:new Set(),inj:'',tab:'classement',team:null,q:'',pos:'',nhl:'',status:'libres',sort:'pts',page:1,give:new Set(),get:new Set(),ca:'',cb:'',cg:new Set(),cr:new Set(),cgp:new Set(),crp:new Set(),to:'',note:'',importMsg:'',assignQ:'',assignTeam:'',ovQ:'',per:'all',sd:'desc',dy:2027,dr:'',dq:'',dslot:null};
 var TABS=[['classement','Classement'],['equipes','Alignement'],['direct','En direct'],['joueurs','Joueurs'],['echanges','Transactions'],['repechage','Repêchage'],['commissaire','Ligue'],['bettman','Bettman']];
 
 
@@ -1086,7 +1086,7 @@ function filteredPlayers(){
 }
 function sth(label,key,cls){
   var on=ui.sort===key,arrow=on?(ui.sd==='asc'?' ▲':' ▼'):'';
-  return h('th',{class:cls+' srt',title:tr('Cliquer pour trier (croissant / décroissant)'),onclick:function(){if(ui.sort===key)ui.sd=ui.sd==='asc'?'desc':'asc';else{ui.sort=key;ui.sd='desc';}ui.limit=100;render();}},tr(label)+arrow);
+  return h('th',{class:cls+' srt',title:tr('Cliquer pour trier (croissant / décroissant)'),onclick:function(){if(ui.sort===key)ui.sd=ui.sd==='asc'?'desc':'asc';else{ui.sort=key;ui.sd='desc';}ui.page=1;render();}},tr(label)+arrow);
 }
 function addDialog(p){
   var st=teamStat(me.tid),lk=lineupLocked();
@@ -1117,7 +1117,7 @@ function addDialog(p){
 }
 function playersBody(host){
   host.textContent='';var pa=projActive();
-  var arr=filteredPlayers(),shown=arr.slice(0,ui.limit);
+  var PER=30,arr=filteredPlayers(),pages=Math.max(1,Math.ceil(arr.length/PER));if(!(ui.page>=1))ui.page=1;if(ui.page>pages)ui.page=pages;var shown=arr.slice((ui.page-1)*PER,ui.page*PER);
   var mine=S.teams.has(me.tid)&&me.canWrite;
   if(!S.catalog.size){host.append(h('div',{class:'empty'},'La liste des joueurs n\'est pas chargée.'));return;}
   var tb=shown.map(function(p){
@@ -1127,20 +1127,25 @@ function playersBody(host){
     return h('tr',null,h('td',null,posBadge(p.pos)),h('td',null,nameCell(p,p.id)),h('td',{class:'mute'},p.t),ui.lv==='g'?h('td',null,gmCells(p,mondayOf(ui.sw||wkNow()))):null,h('td',{class:'n ptsc',title:wdTitle(p)},inf.format(ptsOf(p))),ui.lv==='g'?null:[h('td',{class:'n'},p.gp),h('td',{class:'n'},fmt(p.g)),h('td',{class:'n'},fmt(p.a)),h('td',{class:'n'},ppg(p)),pa?projCells(p):null],h('td',{class:'n'},salCell(p)),
       h('td',null,own?h('span',{class:own===me.tid?'ok':'mute'},dot(own),tname(own)):h('span',{class:'ok'},'Libre')),h('td',null,btn));
   });
-  host.append(h('div',{class:'mute',style:'margin-bottom:6px;font-size:13px'},arr.length+' joueur(s)'),
+  function go2(n){ui.page=Math.min(pages,Math.max(1,n));playersBody(host);var c=host.getBoundingClientRect();window.scrollTo({top:window.scrollY+c.top-70,behavior:'smooth'});}
+  var pager=pages>1?h('div',{style:'display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 4px;flex-wrap:wrap'},
+    h('button',{class:'btn sec sm',disabled:ui.page<=1,onclick:function(){go2(ui.page-1);}},'‹ '+L('Précédent','Previous')),
+    h('span',{style:'font-size:13px;font-weight:700'},L('Page ','Page ')+ui.page+' / '+pages),
+    h('button',{class:'btn sec sm',disabled:ui.page>=pages,onclick:function(){go2(ui.page+1);}},L('Suivant','Next')+' ›')):'';
+  host.append(h('div',{style:'display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px'},h('span',{class:'mute',style:'font-size:13px'},arr.length+' joueur(s)'),lvToggle(true)),
     h('div',{class:'scroll'},h('table',null,
       h('thead',null,h('tr',null,h('th',null,'Pos'),h('th',null,'Joueur'),h('th',null,'LNH'),ui.lv==='g'?h('th',{title:L('Matchs de la semaine (jour et adversaire)','Games this week (day and opponent)')},gmHead()):null,sth(ptsHead(),'pts','n ptsc'),ui.lv==='g'?null:[sth('MJ','gp','n'),sth('B','g','n'),sth('A','a','n'),sth('Pts/MJ','ppg','n'),pa?projHead():null],h('th',{class:'n'},'Salaire'),h('th',null,'Pool'),h('th'))),
       h('tbody',null,tb))),
-    arr.length>shown.length?h('p',null,h('button',{class:'btn sec',onclick:function(){ui.limit+=100;playersBody(host);}},'Afficher plus')):'');
+    pager);
 }
 function vPlayers(){
   var poss={},nhls={};
   S.catalog.forEach(function(p){if(p.pos)poss[p.pos]=1;if(p.t)nhls[p.t]=1;});
   var host=h('div');
   function opt(v,l,cur){return h('option',{value:v,selected:v===cur},l);}
-  var search=h('input',{type:'search',placeholder:'Nom du joueur…',value:ui.q,'data-live':'1',oninput:function(e){ui.q=e.target.value;ui.limit=100;playersBody(host);}});
+  var search=h('input',{type:'search',placeholder:'Nom du joueur…',value:ui.q,'data-live':'1',oninput:function(e){ui.q=e.target.value;ui.page=1;playersBody(host);}});
   function sel(label,key,opts){
-    return h('label',null,label,h('select',{onchange:function(e){ui[key]=e.target.value;if(key==='sort')ui.sd='desc';ui.limit=100;render();}},opts));
+    return h('label',null,label,h('select',{onchange:function(e){ui[key]=e.target.value;if(key==='sort')ui.sd='desc';ui.page=1;render();}},opts));
   }
   playersBody(host);
   return h('div',null,noTeamBanner(),
@@ -1154,7 +1159,6 @@ function vPlayers(){
         sel('Période','per',[opt('all','Saison',ui.per),opt('7','7 derniers jours',ui.per),opt('14','14 derniers jours',ui.per),opt('30','30 derniers jours',ui.per)]),
         ui.lv==='g'&&Object.keys(S.sched||{}).length?sel(L('Matchs de la semaine du','Games for week of'),'sw',Object.keys(S.sched).sort().map(function(m){return opt(m,new Date(m+'T12:00:00').toLocaleDateString(loc(),{day:'numeric',month:'short'}),ui.sw||mondayOf(wkNow()));})):null
       ),
-      lvToggle(),
       host));
 }
 function tradeLine(ids,pk){var a=ids.map(function(id){var p=S.catalog.get(id);return pname(id)+(p?' ('+money(p.s)+', '+p.pts+' pts)':'');}).concat((pk||[]).map(function(k){return (LANG==='en'?'pick ':'choix ')+pkLabel(k,true);}));return a.join(' · ')||'—';}
@@ -1801,9 +1805,9 @@ function lineupImportCard(){
 /* ---------- sauvegarde / restauration (JSON) ---------- */
 /* ---------- grille des matchs de la semaine (jour + adversaire) ---------- */
 function mondayOf(w){var d=new Date(w+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d);}
-function lvToggle(){
+function lvToggle(inline){
   function b(v,label){var on=(ui.lv==='g')===(v==='g');return h('button',{class:'btn sm '+(on?'':'sec'),'aria-pressed':on?'true':'false',onclick:function(){if(!on){ui.lv=v;render();}}},label);}
-  return h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin:8px 0'},b('s',L('Statistiques','Statistics')),b('g',L('Matchs de la semaine','Games this week')));
+  return h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin:'+(inline?'0':'8px 0')},b('s',L('Statistiques','Statistics')),b('g',L('Matchs de la semaine','Games this week')));
 }
 function gmHead(){var ds=LANG==='en'?['M','T','W','T','F','S','S']:['L','M','M','J','V','S','D'];return h('span',{class:'gmh'},ds.map(function(x){return h('i',null,x);}));}
 function gmCells(p,mon){
