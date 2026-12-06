@@ -817,7 +817,7 @@ function gamesCompareCard(rows){
   data.sort(function(a,b){return b.tot-a.tot;});
   var sel=h('select',{style:'font-weight:700;color:var(--ink)',onchange:function(e){ui.cw=e.target.value;render();}},mons.map(function(m){return h('option',{value:m,selected:m===mon},new Date(m+'T12:00:00').toLocaleDateString(loc(),{day:'numeric',month:'short'})+(m===mondayOf(wkNow())?(LANG==='en'?' (current)':' (en cours)'):''));}));
   return h('div',{class:'card'},h('h2',null,L('Matchs par jour (joueurs actifs)','Games per day (active players)')),
-    h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},L('Semaine du ','Week of '),sel)),
+    h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'flex-direction:row;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--ink)'},L('Semaine du','Week of'),sel)),
     h('div',{class:'scroll'},h('table',null,
       h('thead',null,h('tr',null,h('th',null,L('Équipe','Team')),days.map(function(d,k){return h('th',{class:'n',title:d},dl[k]);}),h('th',{class:'n'},'Total'))),
       h('tbody',null,data.map(function(x){
@@ -866,7 +866,7 @@ function vStand(){
       return a&&a[i-1]!=null?a[i-1]:null;};
     var top={};for(var wi=1;wi<=ncol;wi++){var mx=-1;rows.forEach(function(r){var v=val(r.id,wi);if(v!=null&&v>mx)mx=v;});top[wi]=mx;}
     var hd=[h('th',null,'Équipe')];
-    for(var wj=1;wj<=ncol;wj++)hd.push(h('th',{class:'n',title:wj===ci?tr('Semaine en cours'):(WKS.labels[wj-1]||wkLabel(WEEKS[wj-1]))},'S'+wj+(wj===ci?'*':'')));
+    for(var wj=1;wj<=ncol;wj++)hd.push(h('th',{class:'n',title:wj===ci?tr('Semaine en cours'):(WKS.labels[wj-1]||wkLabel(WEEKS[wj-1]))},(LANG==='en'?'W':'S')+wj+(wj===ci?'*':'')));
     hd.push(h('th',{class:'n',title:tr('Moyenne des semaines terminées')},tr('Moy.')));
     var wbody=rows.map(function(r){
       var cells=[h('td',{style:'box-shadow:inset 5px 0 0 '+tcol(r.id)},dot(r.id),h('strong',null,r.t.name))],sum=0,n=0;
