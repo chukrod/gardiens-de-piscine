@@ -1741,7 +1741,14 @@ function seasonImportCard(){
     h('p',{style:'margin:0 0 8px;font-size:14px'},L('Un seul fichier : salaires de la nouvelle saison et, au choix, buts / passes / matchs / pts par match projetés (utiles seulement jusqu\'au début de la saison).','One file: next season\'s salaries and, optionally, projected goals / assists / games / points per game (only shown until the season starts).')),
     h('div',{class:'row',style:'margin-bottom:8px'},
       h('a',{class:'btn sec',href:'gabarit-saison.csv',download:'gabarit-saison.csv'},L('Télécharger le gabarit','Download the template')),
-      h('button',{class:'btn sec',onclick:exportCurrentCsv},L('Exporter la liste actuelle','Export the current list'))),
+      h('button',{class:'btn sec',onclick:exportCurrentCsv},L('Exporter la liste actuelle','Export the current list')),
+      h('button',{class:'btn sec',disabled:busy,onclick:function(){
+        fetch('salaires_capwages.csv?'+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('absent');return r.text();}).then(function(t){
+          IMP.res=csvAnalyse(t);return fetch('salaires_capwages.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});
+        }).then(function(m){if(m&&m.saison)IMP.lab=m.saison;if(m)IMP.cw=m;toast(L('Relevé CapWages chargé : vérifie puis clique « Enregistrer l\'import ».','CapWages data loaded: check it, then click “Save import”.'));render();})
+        .catch(function(){toast(L('Aucun relevé CapWages disponible pour l\'instant (il est pris le 15 juillet, août et septembre).','No CapWages data available yet (taken on July, August and September 15).'),true);});
+      }},L('Charger le dernier relevé CapWages','Load the latest CapWages data'))),
+    IMP.cw?h('p',{class:'mute',style:'font-size:12px;margin:0 0 8px'},L('Relevé CapWages : saison '+IMP.cw.saison+', pris le '+String(IMP.cw.date).slice(0,10)+' · '+IMP.cw.avec_contrat+' joueurs avec contrat, '+IMP.cw.sans_contrat_0+' sans contrat (mis à 0 $, agents libres).','CapWages data: season '+IMP.cw.saison+', taken '+String(IMP.cw.date).slice(0,10)+' · '+IMP.cw.avec_contrat+' players with a contract, '+IMP.cw.sans_contrat_0+' without (set to $0, free agents).')):null,
     h('div',{class:'row',style:'margin-bottom:8px'},h('label',null,L('Nom de la saison','Season name'),lab),h('label',null,L('Fichier CSV','CSV file'),file)),
     out,
     sd.label?h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Dernier import : saison '+sd.label+' ('+Object.keys(sd.sal||{}).length+' salaires, '+Object.keys(sd.proj||{}).length+' projections) le '+new Date(sd.at).toLocaleString(loc())+'.','Last import: season '+sd.label+' ('+Object.keys(sd.sal||{}).length+' salaries, '+Object.keys(sd.proj||{}).length+' projections) on '+new Date(sd.at).toLocaleString(loc())+'.')):null,

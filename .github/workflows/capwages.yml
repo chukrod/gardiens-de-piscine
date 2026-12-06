@@ -1,0 +1,36 @@
+name: Salaires CapWages
+on:
+  schedule:
+    # le 15 juillet, le 15 août et le 15 septembre, à 12 h UTC (8 h à Toronto)
+    - cron: "0 12 15 7,8,9 *"
+  workflow_dispatch:
+    inputs:
+      saison:
+        description: "Saison à relever (ex. 2027-28). Vide = la saison qui commence cet automne."
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: capwages
+  cancel-in-progress: false
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Lire les salaires sur CapWages
+        run: python3 capwages.py players.json salaires_capwages.csv ${{ github.event.inputs.saison }}
+      - name: Publier si changé
+        run: |
+          git config user.name "pool-bot"
+          git config user.email "pool-bot@users.noreply.github.com"
+          git add salaires_capwages.csv salaires_capwages.json
+          git diff --cached --quiet && echo "Rien à publier" && exit 0
+          git commit -m "Salaires CapWages $(date -u +%Y-%m-%d)"
+          for i in 1 2 3 4; do git pull --rebase -q && git push && exit 0; sleep 5; done
+          exit 1
