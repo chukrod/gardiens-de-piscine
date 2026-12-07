@@ -1626,6 +1626,10 @@ function vBettman(){
     res.forEach(function(p){ovHost.append(line(p));});
     var adj=[];S.catalog.forEach(function(p){if(p.ovs)adj.push(p);});
     ovHost.append(h('h3',null,'Salaires ajustés'));
+    if(adj.length)ovHost.append(h('button',{class:'btn red sm',style:'margin-bottom:8px',disabled:busy,onclick:function(){
+      if(armed!=='ovall'){armed='ovall';render();return;}
+      act(function(){var n=ovCopy();n.sal={};return saveOv(n).then(function(){return logTx('admin','',adj.length+' salaire(s) ajusté(s) rétabli(s)');});},'Salaires rétablis.');
+    }},armed==='ovall'?tr('Confirmer : rétablir '+adj.length+' salaire(s)'):tr('Tout rétablir ('+adj.length+')')));
     if(!adj.length)ovHost.append(h('div',{class:'mute'},'Aucun salaire ajusté.'));
     adj.sort(function(a,b){return a.n.localeCompare(b.n);}).forEach(function(p){ovHost.append(line(p));});
   }
