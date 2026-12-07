@@ -2170,19 +2170,24 @@ function vArchive(i){
 }
 var ADJSAL=[['william-nylander',11.5],['alexander-nikishin',3.65],['owen-power',8.35],['filip-hronek',7.25],['brock-nelson',7.5],['elias-pettersson',11.6],['alex-laferriere',4.1],['tomas-hertl',6.75],['erik-karlsson',10],['jake-guentzel',9],['sidney-crosby',8.7],['seth-jones',7],['jack-eichel',13.5]];
 function adjSalCard(){
+  var y=seasonLabel(),ret=[];
+  S.teams.forEach(function(_,tid){rtOf(tid).o.forEach(function(e){if(e.y===y)ret.push({tid:tid,e:e});});});
   var rows=ADJSAL.map(function(a){var p=S.catalog.get(a[0]);return p?{p:p,cw:a[1]}:null;}).filter(Boolean);
-  if(!rows.length)return null;
-  rows.sort(function(x,y){return x.p.n.localeCompare(y.p.n);});
-  return h('div',{class:'card'},h('h2',null,L('Salaires ajustés (échanges salariaux)','Adjusted salaries (salary swaps)')),
-    (function(){var td=rows.filter(function(r){return Math.abs(r.p.s-r.cw)>0.0005;});
-      return td.length?h('p',null,h('button',{class:'btn red sm',disabled:busy,onclick:function(){
-        if(armed!=='adjall'){armed='adjall';render();return;}
-        act(function(){var n=ovCopy();td.forEach(function(r){n.sal[r.p.id]=r.cw;});return saveOv(n).then(function(){return logTx('admin','',L(td.length+' salaires remis au cap hit LNH',td.length+' salaries reset to NHL cap hit'));});},L('Salaires remis au cap hit LNH.','Salaries reset to NHL cap hit.'));
-      }},armed==='adjall'?L('Confirmer : remettre '+td.length+' salaires au cap hit LNH','Confirm: reset '+td.length+' salaries to NHL cap hit'):L('Tout rétablir au cap hit LNH ('+td.length+')','Reset all to NHL cap hit ('+td.length+')'))):h('p',{class:'mute'},L('Tous les salaires sont au cap hit LNH.','All salaries are at NHL cap hit.'));})(),
-    h('div',{class:'scroll'},h('table',null,
+  rows.sort(function(x,y2){return x.p.n.localeCompare(y2.p.n);});
+  ret.sort(function(x,y2){return tname(x.tid).localeCompare(tname(y2.tid))||pname(x.e.p).localeCompare(pname(y2.e.p));});
+  return h('div',{class:'card'},h('h2',null,L('Salaires retenus et salaires ajustés','Retained salaries and adjusted salaries')),
+    h('h3',null,L('Salaires retenus (cette saison)','Retained salaries (this season)')),
+    ret.length?h('div',{class:'scroll'},h('table',null,
+      h('thead',null,h('tr',null,h('th',null,L('Joueur','Player')),h('th',null,L('Équipe qui retient','Retaining team')),h('th',null,L('Équipe actuelle','Current team')),h('th',{class:'n'},L('Salaire retenu','Retained')),h('th',{class:'n'},L('Salaire du pool','Pool salary')))),
+      h('tbody',null,ret.map(function(r){var p=S.catalog.get(r.e.p),o=OWN.get(r.e.p);
+        return h('tr',null,h('td',null,pname(r.e.p),p?h('span',{class:'mute',style:'margin-left:6px;font-size:12px'},p.t):null),h('td',null,tname(r.tid)),h('td',null,o?tname(o):'—'),h('td',{class:'n'},money(r.e.a)),h('td',{class:'n'},p?money(p.s):'—'));}))))
+      :h('div',{class:'mute'},L('Aucune retenue cette saison.','No retained salary this season.')),
+    h('h3',{style:'margin-top:14px'},L('Salaires ajustés (échanges salariaux)','Adjusted salaries (salary swaps)')),
+    rows.length?h('div',{class:'scroll'},h('table',null,
       h('thead',null,h('tr',null,h('th',null,L('Joueur','Player')),h('th',null,L('Équipe du pool','Pool team')),h('th',{class:'n'},L('Salaire du pool','Pool salary')),h('th',{class:'n'},L('Cap hit LNH','NHL cap hit')),h('th',{class:'n'},L('Écart','Diff.')))),
       h('tbody',null,rows.map(function(r){var o=OWN.get(r.p.id),d=r.p.s-r.cw;
-        return h('tr',null,h('td',null,r.p.n,h('span',{class:'mute',style:'margin-left:6px;font-size:12px'},r.p.t)),h('td',null,o?tname(o):'—'),h('td',{class:'n'},money(r.p.s)),h('td',{class:'n'},money(r.cw)),h('td',{class:'n '+(d<0?'bad':'')},(d>0?'+':d<0?'−':'')+money(Math.abs(d))));})))));
+        return h('tr',null,h('td',null,r.p.n,h('span',{class:'mute',style:'margin-left:6px;font-size:12px'},r.p.t)),h('td',null,o?tname(o):'—'),h('td',{class:'n'},money(r.p.s)),h('td',{class:'n'},money(r.cw)),h('td',{class:'n '+(d<0?'bad':'')},(d>0?'+':d<0?'−':'')+money(Math.abs(d))));}))))
+      :h('div',{class:'mute'},L('Aucun salaire ajusté.','No adjusted salary.')));
 }
 function releaseCard(){
   var gaps=keeperGaps(),done=S.cfg.keeperReleased===S.cfg.keeperDeadline,past=Date.now()>Date.parse(S.cfg.keeperDeadline);
