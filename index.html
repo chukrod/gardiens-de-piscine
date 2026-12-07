@@ -2274,7 +2274,7 @@ function captureBase(){
 }
 function loadWeeks(){loadBases();fetch('weeks.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){WKS=d;sched();}).catch(function(){});}
 function loadHist(){fetch('history.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){HIST=d;sched();}).catch(function(){});}
-function logTx(kind,tid,text){return db.collection('log').add({kind:kind,tid:tid,text:text,at:new Date().toISOString()}).catch(function(){});}
+function logTx(kind,tid,text){if(kind==='lineup')return Promise.resolve();return db.collection('log').add({kind:kind,tid:tid,text:text,at:new Date().toISOString()}).catch(function(){});}
 function sub(ref,fn){
   var timer=setTimeout(function(){loadErr='Connexion lente : les données peuvent ne pas être à jour.';sched();},10000);
   ref.onSnapshot(function(s){clearTimeout(timer);if(loadErr.indexOf('Connexion')===0)loadErr='';fn(s);sched();},function(e){clearTimeout(timer);loadErr='Impossible de lire les données ('+errMsg(e)+').';sched();});
@@ -2299,7 +2299,7 @@ async function init(){
   setInterval(liveTick,15000);
   pollLiveFlag();setInterval(pollLiveFlag,90000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-lastLoad>60*1000)loadCatalog();});
-  sub(db.collection('log').orderBy('at','desc').limit(80),function(s){S.log=s.docs.map(function(d){return d.data();});});
+  sub(db.collection('log').orderBy('at','desc').limit(80),function(s){S.log=s.docs.map(function(d){return d.data();}).filter(function(e){return e.kind!=='lineup';});});
   sub(db.collection('teams'),function(s){TEAMS_LOADED=true;S.teams=new Map();s.docs.forEach(function(d){S.teams.set(d.id,d.data());});});
   sub(db.collection('rosters'),function(s){S.rosters=new Map();S.rx=new Map();s.docs.forEach(function(d){var x=d.data()||{};S.rosters.set(d.id,x.ids||[]);S.rx.set(d.id,x);});});
   sub(db.collection('draft'),function(s){S.draft={};s.docs.forEach(function(d){S.draft[d.id]=d.data();});});
