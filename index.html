@@ -2175,6 +2175,11 @@ function adjSalCard(){
   if(!rows.length)return null;
   rows.sort(function(x,y){return x.p.n.localeCompare(y.p.n);});
   return h('div',{class:'card'},h('h2',null,L('Salaires ajustés (échanges salariaux)','Adjusted salaries (salary swaps)')),
+    (function(){var td=rows.filter(function(r){return Math.abs(r.p.s-r.cw)>0.0005;});
+      return td.length?h('p',null,h('button',{class:'btn red sm',disabled:busy,onclick:function(){
+        if(armed!=='adjall'){armed='adjall';render();return;}
+        act(function(){var n=ovCopy();td.forEach(function(r){n.sal[r.p.id]=r.cw;});return saveOv(n).then(function(){return logTx('admin','',L(td.length+' salaires remis au cap hit LNH',td.length+' salaries reset to NHL cap hit'));});},L('Salaires remis au cap hit LNH.','Salaries reset to NHL cap hit.'));
+      }},armed==='adjall'?L('Confirmer : remettre '+td.length+' salaires au cap hit LNH','Confirm: reset '+td.length+' salaries to NHL cap hit'):L('Tout rétablir au cap hit LNH ('+td.length+')','Reset all to NHL cap hit ('+td.length+')'))):h('p',{class:'mute'},L('Tous les salaires sont au cap hit LNH.','All salaries are at NHL cap hit.'));})(),
     h('div',{class:'scroll'},h('table',null,
       h('thead',null,h('tr',null,h('th',null,L('Joueur','Player')),h('th',null,L('Équipe du pool','Pool team')),h('th',{class:'n'},L('Salaire du pool','Pool salary')),h('th',{class:'n'},L('Cap hit LNH','NHL cap hit')),h('th',{class:'n'},L('Écart','Diff.')))),
       h('tbody',null,rows.map(function(r){var o=OWN.get(r.p.id),d=r.p.s-r.cw;
