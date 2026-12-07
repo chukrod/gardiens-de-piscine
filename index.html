@@ -197,13 +197,13 @@ var S={sd:{},archive:{seasons:[]},games:[],locks:{},hist:{},upd:'',cfg:Object.as
 var me={id:null,tid:null,admin:false,canWrite:true};
 var db=null,busy=false,armed=null,deferred=false,pointerDown=false,toastT=null,OWN=new Map(),DUPS=[],loadErr='';
 var HIST=null;
-var ui={season:'cur',sTeam:'',week:null,givePk:new Set(),getPk:new Set(),inj:'',tab:'classement',team:null,q:'',pos:'',nhl:'',status:'libres',sort:'pts',page:1,give:new Set(),get:new Set(),ca:'',cb:'',cg:new Set(),cr:new Set(),cgp:new Set(),crp:new Set(),to:'',note:'',importMsg:'',assignQ:'',assignTeam:'',ovQ:'',per:'all',sd:'desc',dy:2027,dr:'',dq:'',dslot:null};
+var ui={season:'cur',sTeam:'',week:null,givePk:new Set(),getPk:new Set(),inj:'',tab:'classement',team:null,q:'',pos:'',nhl:'',status:'libres',sort:'pts',page:1,give:new Set(),get:new Set(),ret:{},ca:'',cb:'',cg:new Set(),cr:new Set(),cgp:new Set(),crp:new Set(),to:'',note:'',importMsg:'',assignQ:'',assignTeam:'',ovQ:'',per:'all',sd:'desc',dy:2027,dr:'',dq:'',dslot:null};
 var TABS=[['classement','Classement'],['equipes','Alignement'],['direct','En direct'],['joueurs','Joueurs'],['echanges','Transactions'],['repechage','Repêchage'],['commissaire','Ligue'],['bettman','Bettman']];
 
 
 /* ---------- langue ---------- */
 var LANG='fr';try{LANG=localStorage.getItem('poolLang')==='en'?'en':'fr';}catch(e){}
-var D_EN={'Fiche du joueur':'Player card','En direct':'Live','Aucun match pour cette soirée.':'No games for this evening.','Chargement…':'Loading…','Aucun joueur actif ne joue ce soir.':'No active player plays tonight.','Keepers : date limite et libération':'Keepers: deadline and release','Date limite des transactions (date de la LNH)':'Transaction deadline (NHL date)','Date limite des keepers':'Keeper deadline','Libérer les non-gardés maintenant':'Release non-keepers now','Aucun joueur actif ne joue ce soir.':'No active player plays tonight.','Alignement illégal':'Illegal lineup','Échange conclu — alignement ajusté':'Trade completed — lineup adjusted','Keepers':'Keepers','Keeper':'Keeper','Joueur gardé pour la saison prochaine':'Player kept for next season','Keeper : joueur gardé pour la saison prochaine':'Keeper: player kept for next season','La date limite des keepers est passée.':'The keeper deadline has passed.','Maximum de keepers atteint : ':'Keeper limit reached: ','. Décoche un joueur d\'abord.':'. Uncheck a player first.','Keeper ajouté.':'Keeper added.','Keeper retiré.':'Keeper removed.','Keepers : coche jusqu\'à ':'Keepers: check up to ',' joueurs à garder (actifs ou au banc). Date limite : ':' players to keep (active or bench). Deadline: ','Les autres joueurs seront libérés avant le prochain repêchage.':'All other players will be released before the next draft.','Chaque gérant garde ':'Each manager keeps ',' joueurs. Date limite : ':' players. Deadline: ','Les autres joueurs sont libérés pour le repêchage.':'All other players are released for the draft.','Joueurs gardés':'Players kept','Alignement verrouillé depuis le début des matchs de la semaine':'Lineup locked since the start of this week\'s games','Tu peux préparer les semaines suivantes.':'You can plan upcoming weeks.','Verrouillage : ':'Locks: ',' (premier match de la semaine). ':' (first game of the week). ','Historique par semaine':'Weekly history','Semaine en cours':'Current week','Moyenne des semaines terminées':'Average of completed weeks','Moy.':'Avg',
+var D_EN={'Salaire déjà retenu cette année : aucune autre retenue possible.':'Salary already retained this year: no further retention possible.','Salaire retenu (maximum 50 %, valable pour cette année seulement)':'Retained salary (max 50%, valid for this year only)','Fiche du joueur':'Player card','En direct':'Live','Aucun match pour cette soirée.':'No games for this evening.','Chargement…':'Loading…','Aucun joueur actif ne joue ce soir.':'No active player plays tonight.','Keepers : date limite et libération':'Keepers: deadline and release','Date limite des transactions (date de la LNH)':'Transaction deadline (NHL date)','Date limite des keepers':'Keeper deadline','Libérer les non-gardés maintenant':'Release non-keepers now','Aucun joueur actif ne joue ce soir.':'No active player plays tonight.','Alignement illégal':'Illegal lineup','Échange conclu — alignement ajusté':'Trade completed — lineup adjusted','Keepers':'Keepers','Keeper':'Keeper','Joueur gardé pour la saison prochaine':'Player kept for next season','Keeper : joueur gardé pour la saison prochaine':'Keeper: player kept for next season','La date limite des keepers est passée.':'The keeper deadline has passed.','Maximum de keepers atteint : ':'Keeper limit reached: ','. Décoche un joueur d\'abord.':'. Uncheck a player first.','Keeper ajouté.':'Keeper added.','Keeper retiré.':'Keeper removed.','Keepers : coche jusqu\'à ':'Keepers: check up to ',' joueurs à garder (actifs ou au banc). Date limite : ':' players to keep (active or bench). Deadline: ','Les autres joueurs seront libérés avant le prochain repêchage.':'All other players will be released before the next draft.','Chaque gérant garde ':'Each manager keeps ',' joueurs. Date limite : ':' players. Deadline: ','Les autres joueurs sont libérés pour le repêchage.':'All other players are released for the draft.','Joueurs gardés':'Players kept','Alignement verrouillé depuis le début des matchs de la semaine':'Lineup locked since the start of this week\'s games','Tu peux préparer les semaines suivantes.':'You can plan upcoming weeks.','Verrouillage : ':'Locks: ',' (premier match de la semaine). ':' (first game of the week). ','Historique par semaine':'Weekly history','Semaine en cours':'Current week','Moyenne des semaines terminées':'Average of completed weeks','Moy.':'Avg',
 'Points de chaque équipe par semaine (lundi au dimanche). Le meilleur pointage de chaque semaine est en jaune. * = semaine en cours (se met à jour automatiquement). Semaines 1 à 9 : données Fantrax.':'Each team\'s points per week (Monday to Sunday). The best score of each week is in yellow. * = current week (updates automatically). Weeks 1 to 9: Fantrax data.',
 'Alignements':'Lineups','Actifs':'Active','Banc':'Bench',
 'Saison':'Season','Classement final':'Final standings','Palmarès':'Hall of fame','Titres':'Titles','Saisons':'Seasons','Pts A+D':'Skater PTS','Buts A+D':'Skater G','Retour à la saison actuelle':'Back to current season','← Retour à la saison actuelle':'← Back to current season','🏆 Champion':'🏆 Champion','2e':'2nd','3e':'3rd','Meilleur pointage':'Highest score','Plus bas pointage':'Lowest score','Saison introuvable.':'Season not found.',
@@ -657,6 +657,26 @@ function vDraft(){
 }
 
 function pname(id){var p=S.catalog.get(id);return p?p.n:tr('Joueur retiré ('+id+')');}
+/* salaire retenu (échanges) : 'o' = retenu par cette équipe (compte au plafond), 'i' = rabais sur un joueur reçu ; valable pour la saison courante seulement */
+function rtOf(tid){var r=S.rx.get(tid)||{},t=r.rt||{};return {o:t.o||[],i:t.i||[]};}
+function tAdj(tid,ids,rt){rt=rt||rtOf(tid);var y=seasonLabel(),a=0;rt.o.forEach(function(e){if(e.y===y)a+=e.a;});rt.i.forEach(function(e){if(e.y===y&&ids.indexOf(e.p)>=0)a-=e.a;});return a;}
+function salOf(tid,ids,rt){return sumSal(ids)+tAdj(tid,ids,rt);}
+function retained(pid){var y=seasonLabel(),f=null;S.rx.forEach(function(r){((r.rt&&r.rt.o)||[]).forEach(function(e){if(e.p===pid&&e.y===y)f=e;});});return f;}
+function tradeRt(a,b,give,get,ret){
+  ret=ret||{};var y=seasonLabel(),errs=[],ra=rtOf(a),rb=rtOf(b);
+  var R={};R[a]={o:ra.o.filter(function(e){return e.y===y;}),i:ra.i.filter(function(e){return e.y===y;})};
+  R[b]={o:rb.o.filter(function(e){return e.y===y;}),i:rb.i.filter(function(e){return e.y===y;})};
+  function side(x,yv,ids){ids.forEach(function(pid){
+    var p=S.catalog.get(pid),pct=+ret[pid]||0,ex=R[x].i.filter(function(e){return e.p===pid;})[0];
+    if(ex){R[x].i=R[x].i.filter(function(e){return e.p!==pid;});R[yv].i.push(ex);if(pct>0)errs.push(pname(pid)+' : salaire déjà retenu cette année, aucune autre retenue possible.');return;}
+    if(pct<=0)return;
+    if(pct>50||!isFinite(pct)){errs.push(pname(pid)+' : la retenue maximale est de 50 %.');return;}
+    if(retained(pid)){errs.push(pname(pid)+' : salaire déjà retenu cette année, aucune autre retenue possible.');return;}
+    var amt=Math.round((p?p.s:0)*pct*10)/1000;
+    R[x].o.push({p:pid,a:amt,y:y,t:yv});R[yv].i.push({p:pid,a:amt,y:y});});}
+  side(a,b,give);side(b,a,get);
+  return {a:R[a],b:R[b],errs:errs};
+}
 function sumSal(ids){return ids.reduce(function(t,i){var p=S.catalog.get(i);return t+(p?p.s:0);},0);}
 function ptsOf(p){if(!p)return 0;if(ui.per==='all')return p.pts;var v=p['w'+ui.per];return v==null?0:v;}
 function ptsHead(){return ui.per==='all'?'Pts':'Pts '+ui.per+' j';}
@@ -708,7 +728,7 @@ var SPLIT0={'7ahxvyudmpb6chw3':[250.5,103.5,23.5],'qrd2dr84mpb6chw3':[276.5,53,2
 function gpOffOf(id){return (S.cfg.season||'2026-27')==='2026-27'?(GPOFF[id]||0):0;}
 var GPOFF={"23rdgkmympb6chw3":22,"3zbatxjempb6chw3":21,"7ahxvyudmpb6chw3":12,"fgonan41mpb6chw3":-10,"flfmjns8mpb6chw3":15,"fmjttx2zmpb6chw3":4,"fz0cic61mpb6chw3":18,"hv5twhximpb6chw3":0,"k31ly0bwmpb6chw3":34,"n8lf5me9mpb6chw3":9,"nc36o7wrmpb6chw3":37,"qohz32kdmpb6chw3":27,"qrd2dr84mpb6chw3":-3};
 function splitOf(tid,bank){var v=SPLIT0[tid];if(!v||Math.abs(v[0]+v[1]+v[2]-bank)>0.05)return null;return {F:v[0],D:v[1],G:v[2]};}
-function rxd(tid){var r=S.rx.get(tid)||{};return {f2:!!r.f2,ids:r.ids||[],act:r.act||[],bank:+r.bank||0,p0:r.p0||{},cw:r.cw||'',cn:+r.cn||0,dr:+r.dr||0,bk:r.bk||splitOf(tid,+r.bank||0),wk:r.wk||'',plan:r.plan||{},fx:!!r.fx};}
+function rxd(tid){var r=S.rx.get(tid)||{};return {f2:!!r.f2,ids:r.ids||[],act:r.act||[],bank:+r.bank||0,p0:r.p0||{},cw:r.cw||'',cn:+r.cn||0,dr:+r.dr||0,bk:r.bk||splitOf(tid,+r.bank||0),wk:r.wk||'',plan:r.plan||{},fx:!!r.fx,rt:{o:(r.rt&&r.rt.o)||[],i:(r.rt&&r.rt.i)||[]}};}
 function effPlan(r,w){var best=null;Object.keys(r.plan).sort().forEach(function(k){if(k<=w)best=r.plan[k];});return (best||r.act).filter(function(i){return r.ids.indexOf(i)>=0;});}
 /* fenêtre d'avertissement bloquante (alignement illégal) */
 function popup(title,msg){
@@ -721,14 +741,14 @@ function popup(title,msg){
 function lineupIllegal(list,tid){
   var c={F:0,D:0,G:0};list.forEach(function(i){c[grpOf(S.catalog.get(i))]++;});
   if(c.F>LIM.F||c.D>LIM.D||c.G>LIM.G)return 'Trop de joueurs actifs à un poste (maximum '+LIM.F+' attaquants, '+LIM.D+' défenseurs, '+LIM.G+' gardien).';
-  var sal=sumSal(list);if(sal>capOf(tid)+1e-6)return 'Le salaire actif ('+money(sal)+') dépasse le plafond ('+money(capOf(tid))+').';
+  var sal=salOf(tid,list);if(sal>capOf(tid)+1e-6)return 'Le salaire actif ('+money(sal)+') dépasse le plafond ('+money(capOf(tid))+').';
   return '';
 }
 function listCheck(list,pid,tid){
   var p=S.catalog.get(pid),g=grpOf(p);if(list.indexOf(pid)>=0)return '';
   var c={F:0,D:0,G:0};list.forEach(function(i){c[grpOf(S.catalog.get(i))]++;});
   if(c[g]+1>LIM[g])return 'Maximum de '+LIM[g]+(g==='G'?' gardien':g==='D'?' défenseurs':' attaquants')+' actifs.';
-  if(sumSal(list)+(p?p.s:0)>capOf(tid)+1e-6)return 'Dépasserait le plafond salarial ('+money(capOf(tid))+').';
+  if(salOf(tid,list.concat([pid]))>capOf(tid)+1e-6)return 'Dépasserait le plafond salarial ('+money(capOf(tid))+').';
   return '';
 }
 function seasonPending(){return !!S.meta.season&&S.meta.season!==seasonLabel();}
@@ -781,7 +801,7 @@ function teamStat(tid){
   if(!r.fx&&FIXG[tid]){var fg=FIXG[tid];grp.F-=fg[0];grp.D-=fg[1];grp.G-=fg[2];g-=fg[0]+fg[1]+fg[2];}
   else if(!r.fx&&FIXOFF[tid])g-=fixGrp(grp,act.reduce(function(a,i){var k=grpOf(S.catalog.get(i));a[k]+=Math.max(0,gainOf(r,i));return a;},{F:0,D:0,G:0}),FIXOFF[tid]);
   if(!r.f2&&FIX2[tid]){var f2=FIX2[tid];grp.F-=f2[0];grp.D-=f2[1];grp.G-=f2[2];g-=f2[0]+f2[1]+f2[2];}
-  return {ids:r.ids,act:act,r:r,sal:sumSal(act),salAll:sumSal(r.ids),pts:grp.F+grp.D+grp.G,grp:grp,gain:g,n:r.ids.length,na:act.length,c:c};
+  return {ids:r.ids,act:act,r:r,sal:salOf(tid,act),salAll:salOf(tid,r.ids),pts:grp.F+grp.D+grp.G,grp:grp,gain:g,n:r.ids.length,na:act.length,c:c};
 }
 function weekKey(){return wkNow();}
 function dropBlocked(tid){return !me.admin&&tid===me.tid&&dropsLeft(tid)<=0;}
@@ -795,7 +815,7 @@ function pack(tid,ids,act,claim,wk,drop){
   if(claim)cn++;
   Object.keys(st.r.plan).forEach(function(w){if(w>=cur)plan[w]=st.r.plan[w].filter(function(i){return ids.indexOf(i)>=0;});});
   var bk={F:Math.round(st.grp.F*100)/100,D:Math.round(st.grp.D*100)/100,G:Math.round(st.grp.G*100)/100};
-  return {ids:ids,act:act.filter(function(i){return ids.indexOf(i)>=0;}),bank:Math.round((bk.F+bk.D+bk.G)*100)/100,bk:bk,p0:p0,cw:cw,cn:cn,dr:(st.r.dr||0)+(drop?1:0),fx:1,f2:1,wk:wk||st.r.wk||cur,plan:plan};
+  return {ids:ids,act:act.filter(function(i){return ids.indexOf(i)>=0;}),bank:Math.round((bk.F+bk.D+bk.G)*100)/100,bk:bk,p0:p0,cw:cw,cn:cn,dr:(st.r.dr||0)+(drop?1:0),fx:1,f2:1,wk:wk||st.r.wk||cur,plan:plan,rt:st.r.rt};
 }
 var rolling={};
 function rollover(){
@@ -843,7 +863,7 @@ function deadlineBanner(){
   return h('div',{class:'banner'},'⏰ ',L('Date limite des transactions (échanges, ajouts, libérations) : '+lab+' · '+(days<=1?'':'dans '),'Transaction deadline (trades, adds, drops): '+lab+' · '+(days<=1?'':'in ')),cnt,L('. Après cette date, tu pourras toujours déplacer tes joueurs entre l\'alignement actif et le banc.','. After that, you can still move your players between the active lineup and the bench.'));
 }
 function deadlinePassed(){return !me.admin&&S.cfg.deadline&&Date.now()>Date.parse(S.cfg.deadline);}
-function checkTrade(a,b,give,get,gpk,tpk){
+function checkTrade(a,b,give,get,gpk,tpk,ret){
   gpk=gpk||[];tpk=tpk||[];
   var errs=[],ra=S.rosters.get(a)||[],rb=S.rosters.get(b)||[];
   if(deadlinePassed())errs.push('La date limite des transactions est passée.');
@@ -853,25 +873,26 @@ function checkTrade(a,b,give,get,gpk,tpk){
   gpk.forEach(function(k){if(S.picks.o[k]!==a)errs.push('Le choix '+pkLabel(k,true)+' n\'appartient plus à '+tname(a)+'.');});
   tpk.forEach(function(k){if(S.picks.o[k]!==b)errs.push('Le choix '+pkLabel(k,true)+' n\'appartient plus à '+tname(b)+'.');});
   var sa=teamStat(a),sb=teamStat(b);
-  var aA={sal:sumSal(sa.act.filter(function(i){return give.indexOf(i)<0;})),n:ra.length-give.length+get.length};
-  var bA={sal:sumSal(sb.act.filter(function(i){return get.indexOf(i)<0;})),n:rb.length-get.length+give.length};
+  var rt=tradeRt(a,b,give,get,ret);rt.errs.forEach(function(e){errs.push(e);});
+  var aA={sal:salOf(a,sa.act.filter(function(i){return give.indexOf(i)<0;}),rt.a),n:ra.length-give.length+get.length};
+  var bA={sal:salOf(b,sb.act.filter(function(i){return get.indexOf(i)<0;}),rt.b),n:rb.length-get.length+give.length};
   if(aA.n>S.cfg.maxPlayers)errs.push(tname(a)+' dépasserait '+S.cfg.maxPlayers+' joueurs.');
   if(bA.n>S.cfg.maxPlayers)errs.push(tname(b)+' dépasserait '+S.cfg.maxPlayers+' joueurs.');
-  return {errs:errs,a:aA,b:bA};
+  return {errs:errs,a:aA,b:bA,rt:rt};
 }
 function applyTrade(t){
   var gpk=t.gpk||[],tpk=t.tpk||[];
-  var c=checkTrade(t.from,t.to,t.give,t.get,gpk,tpk);
+  var c=checkTrade(t.from,t.to,t.give,t.get,gpk,tpk,t.ret);
   if(c.errs.length)return Promise.reject(new Error(c.errs[0]));
   var sa=teamStat(t.from),sb=teamStat(t.to),chain=Promise.resolve();
   if(t.give.length||t.get.length){
     var na=sa.ids.filter(function(i){return t.give.indexOf(i)<0;}).concat(t.get);
     var nb=sb.ids.filter(function(i){return t.get.indexOf(i)<0;}).concat(t.give);
     var benched=[];
-    function subs(actOld,out,inc,tid){var used={},res=[],sal=sumSal(actOld.filter(function(i){return out.indexOf(i)<0;}));actOld.forEach(function(o){if(out.indexOf(o)<0)return;var g=grpOf(S.catalog.get(o));var m=inc.filter(function(i){return !used[i]&&grpOf(S.catalog.get(i))===g;})[0];if(!m)return;used[m]=1;var pm=S.catalog.get(m);if(sal+(pm?pm.s:0)<=capOf(tid)+1e-6){sal+=(pm?pm.s:0);res.push(m);}else benched.push(pname(m)+' ('+tname(tid)+')');});return res;}
+    function subs(actOld,out,inc,tid,rt){var used={},res=[],kept=actOld.filter(function(i){return out.indexOf(i)<0;});actOld.forEach(function(o){if(out.indexOf(o)<0)return;var g=grpOf(S.catalog.get(o));var m=inc.filter(function(i){return !used[i]&&grpOf(S.catalog.get(i))===g;})[0];if(!m)return;used[m]=1;if(salOf(tid,kept.concat(res,[m]),rt)<=capOf(tid)+1e-6){res.push(m);}else benched.push(pname(m)+' ('+tname(tid)+')');});return res;}
     var gA=sa.act.filter(function(i){return t.give.indexOf(i)<0;}),gB=sb.act.filter(function(i){return t.get.indexOf(i)<0;});
-    if(t.swap){gA=gA.concat(subs(sa.act,t.give,t.get,t.from));gB=gB.concat(subs(sb.act,t.get,t.give,t.to));}
-    var da=pack(t.from,na,gA),dbb=pack(t.to,nb,gB);
+    if(t.swap){gA=gA.concat(subs(sa.act,t.give,t.get,t.from,c.rt.a));gB=gB.concat(subs(sb.act,t.get,t.give,t.to,c.rt.b));}
+    var da=pack(t.from,na,gA),dbb=pack(t.to,nb,gB);da.rt=c.rt.a;dbb.rt=c.rt.b;
     chain=chain.then(function(){return db.doc('rosters/'+t.from).set(da);}).then(function(){return db.doc('rosters/'+t.to).set(dbb);});
   }
   if(gpk.length||tpk.length){
@@ -879,7 +900,7 @@ function applyTrade(t){
     var n=Object.assign({},S.picks.n||{});[t.from,t.to].forEach(function(id){n[id]=tname(id);});
     chain=chain.then(function(){return db.doc('picks/main').set({o:o,n:n});});
   }
-  return chain.then(function(){return logTx('trade',t.from,'Échange : '+tname(t.from)+' donne '+tradeLine(t.give,gpk)+' ⇄ '+tname(t.to)+' donne '+tradeLine(t.get,tpk));}).then(function(){if(benched.length)popup('Échange conclu — alignement ajusté','Pour respecter le plafond salarial, ces joueurs arrivent au banc : '+benched.join(', ')+'.');});
+  return chain.then(function(){return logTx('trade',t.from,'Échange : '+tname(t.from)+' donne '+tradeLine(t.give,gpk,t.ret)+' ⇄ '+tname(t.to)+' donne '+tradeLine(t.get,tpk,t.ret));}).then(function(){if(benched.length)popup('Échange conclu — alignement ajusté','Pour respecter le plafond salarial, ces joueurs arrivent au banc : '+benched.join(', ')+'.');});
 }
 function setTrade(t,status){return db.doc('trades/'+t.id).update({status:status,resolved:new Date().toISOString()});}
 
@@ -1145,13 +1166,13 @@ function vTeam(){
   var lk=!planMode&&lineupLocked(),canE=canE0&&!lk;var lkAdm=!planMode&&me.admin&&Date.now()>=lockAt(wkNow());
   var A=planMode?effPlan(st.r,wsel):st.act;
   var cnt={F:0,D:0,G:0};A.forEach(function(i){cnt[grpOf(S.catalog.get(i))]++;});
-  var salA=sumSal(A);
+  var salA=salOf(tid,A);
   var sel=h('select',{style:'font-weight:700;color:var(--ink)',onchange:function(e){ui.team=e.target.value;render();}},
     ids.map(function(id){return h('option',{value:id,selected:id===tid},S.teams.get(id).name+(id===me.tid?(LANG==='en'?' (me)':' (moi)'):''));}));
   var wsl=h('select',{style:'font-weight:700;color:var(--ink)',onchange:function(e){ui.week=e.target.value;render();}},
     WEEKS.filter(function(w){return w>=cur;}).map(function(w){return h('option',{value:w,selected:w===wsel},wkLabel(w)+(w===cur?(LANG==='en'?' (current)':' (en cours)'):''));}));
   function setAct(id,on){
-    if(on){var e0=listCheck(A,id,tid);if(e0){var pp=S.catalog.get(id);popup('Alignement illégal',e0+(/plafond/.test(e0)&&pp?' '+pp.n+' ('+money(pp.s)+') porterait ton salaire actif de '+money(sumSal(A))+' à '+money(sumSal(A)+pp.s)+'. Retire d\'abord un joueur actif ou choisis un joueur moins cher.':''));return;}}
+    if(on){var e0=listCheck(A,id,tid);if(e0){var pp=S.catalog.get(id);popup('Alignement illégal',e0+(/plafond/.test(e0)&&pp?' '+pp.n+' ('+money(pp.s)+') porterait ton salaire actif de '+money(salOf(tid,A))+' à '+money(salOf(tid,A.concat([id])))+'. Retire d\'abord un joueur actif ou choisis un joueur moins cher.':''));return;}}
     act(function(){
       var e=on?listCheck(A,id,tid):'';if(e)throw new Error(e);
       var nl=on?A.concat([id]):A.filter(function(i){return i!==id;});
@@ -1199,6 +1220,8 @@ function vTeam(){
           h('div',null,h('b',null,Math.max(0,dropsLeft(tid))+'/'+S.cfg.maxDrops),h('span',null,'Libérations (saison)'))),
         null),
       bar(st.sal,capOf(tid)),
+      (function(){var y=seasonLabel(),rt=rtOf(tid),out=rt.o.filter(function(e){return e.y===y;}),inn=rt.i.filter(function(e){return e.y===y&&st.ids.indexOf(e.p)>=0;});if(!out.length&&!inn.length)return null;
+        return h('div',{class:'mute',style:'font-size:12px;margin-top:4px'},L('Salaire retenu cette année','Retained salary this year')+' : '+out.map(function(e){return '+'+money(e.a)+' ('+pname(e.p)+')';}).concat(inn.map(function(e){return '−'+money(e.a)+' ('+pname(e.p)+')';})).join(' · '));})(),
       h('div',{class:'mute'},'Gérant : '+(t.manager||(t.ownerId?'—':'équipe non réclamée')))),
     h('div',{class:'card'},h('h2',null,planMode?'Alignement prévu — '+wkLabel(wsel):'Alignement actif'),
       h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Semaine ',wsl),h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Période ',perSel(true)),
@@ -1310,8 +1333,17 @@ function vPlayers(){
       ),
       host));
 }
-function tradeLine(ids,pk){var a=ids.map(function(id){var p=S.catalog.get(id);return pname(id)+(p?' ('+money(p.s)+', '+p.pts+' pts)':'');}).concat((pk||[]).map(function(k){return (LANG==='en'?'pick ':'choix ')+pkLabel(k,true);}));return a.join(' · ')||'—';}
+function tradeLine(ids,pk,ret){var a=ids.map(function(id){var p=S.catalog.get(id),pc=ret&&+ret[id]>0?+ret[id]:0;return pname(id)+(p?' ('+money(p.s)+', '+p.pts+' pts'+(pc?', '+L('retenue ','retained ')+pc+' % = '+money(Math.round(p.s*pc*10)/1000):'')+')':'');}).concat((pk||[]).map(function(k){return (LANG==='en'?'pick ':'choix ')+pkLabel(k,true);}));return a.join(' · ')||'—';}
 var STATUS={pending:'En attente de réponse',review:'En attente du commissaire',done:'Conclu',declined:'Refusé',cancelled:'Annulé',rejected:'Rejeté par le commissaire'};
+function retInput(id,set){
+  if(!set.has(id))return null;
+  var ex=retained(id);
+  if(ex)return h('span',{class:'mute',style:'font-size:12px;margin-left:6px',title:tr('Salaire déjà retenu cette année : aucune autre retenue possible.')},'🔒 '+L('déjà retenu','already retained'));
+  return h('span',{style:'margin-left:6px;white-space:nowrap',onclick:function(e){e.stopPropagation();}},
+    h('input',{type:'number',min:0,max:50,step:1,value:ui.ret[id]||'',placeholder:'0',style:'width:56px;padding:2px 4px',title:tr('Salaire retenu (maximum 50 %, valable pour cette année seulement)'),
+      oninput:function(e){var v=+e.target.value;if(v>0)ui.ret[id]=Math.min(100,v);else delete ui.ret[id];},onchange:function(){render();}}),h('span',{class:'mute',style:'font-size:12px'},' % '+L('retenu','retained')));
+}
+function retMap(ids){var o={};ids.forEach(function(i){if(+ui.ret[i]>0&&!retained(i))o[i]=+ui.ret[i];});return o;}
 function tradeAdminCard(){
   var adminForm=null;
   if(me.admin&&me.canWrite){
@@ -1322,12 +1354,12 @@ function tradeAdminCard(){
       var rA=S.rosters.get(ui.ca)||[],rB=S.rosters.get(ui.cb)||[];
       var cg=Array.from(ui.cg).filter(function(i){return rA.indexOf(i)>=0;}),cr=Array.from(ui.cr).filter(function(i){return rB.indexOf(i)>=0;});
       var cgpk=Array.from(ui.cgp).filter(function(k){return S.picks.o[k]===ui.ca;}),crpk=Array.from(ui.crp).filter(function(k){return S.picks.o[k]===ui.cb;});
-      var cc=((cg.length+cgpk.length)&&(cr.length+crpk.length))?checkTrade(ui.ca,ui.cb,cg,cr,cgpk,crpk):null;
+      var cret=retMap(cg.concat(cr));var cc=((cg.length+cgpk.length)&&(cr.length+crpk.length))?checkTrade(ui.ca,ui.cb,cg,cr,cgpk,crpk,cret):null;
       var plist=function(ids,set){
         return ids.slice().sort(function(a,b){return (S.catalog.get(b)?S.catalog.get(b).pts:0)-(S.catalog.get(a)?S.catalog.get(a).pts:0);}).map(function(id){
           var p=S.catalog.get(id);
           return h('label',{class:'pick'},h('input',{type:'checkbox',checked:set.has(id),onchange:function(e){if(e.target.checked)set.add(id);else set.delete(id);render();}}),
-            h('span',{class:'g'},p?p.n:pname(id),h('span',{class:'mute'},p?' · '+p.pos+' · '+p.t:'')),h('span',{class:'mute'},p?money(p.s)+' · '+p.pts+' pts':''));
+            h('span',{class:'g'},p?p.n:pname(id),h('span',{class:'mute'},p?' · '+p.pos+' · '+p.t:'')),h('span',{class:'mute'},p?money(p.s)+' · '+p.pts+' pts':''),retInput(id,set));
         });
       };
       var tsel=function(key,other,reset,rp){return h('select',{onchange:function(e){ui[key]=e.target.value;ui[reset]=new Set();ui[rp]=new Set();render();}},tids.map(function(id){return h('option',{value:id,selected:id===ui[key]},tname(id));}));};
@@ -1338,9 +1370,9 @@ function tradeAdminCard(){
           h('div',null,h('h3',null,h('label',null,'Équipe 2 donne ',tsel('cb','ca','cr','crp'))),plist(rB,ui.cr),pkPickList(ui.cb,ui.crp))),
         cc?h('div',{style:'margin-top:10px'},cc.errs.map(function(e){return h('div',{class:'bad'},'• '+e);})):h('p',{class:'mute'},'Choisis au moins un joueur ou un choix de chaque côté.'),
         h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn',disabled:busy||!cc||cc.errs.length>0,onclick:function(){
-          var t={from:ui.ca,to:ui.cb,give:cg,get:cr,gpk:cgpk,tpk:crpk,swap:true};
-          if(!confirm(tname(ui.ca)+' donne '+tradeLine(cg,cgpk)+'\n'+tname(ui.cb)+' donne '+tradeLine(cr,crpk)+'\n\nConclure cet échange ?'))return;
-          act(function(){return applyTrade(t).then(function(){ui.cg=new Set();ui.cr=new Set();ui.cgp=new Set();ui.crp=new Set();});},'Échange conclu !');
+          var t={from:ui.ca,to:ui.cb,give:cg,get:cr,gpk:cgpk,tpk:crpk,swap:true,ret:cret};
+          if(!confirm(tname(ui.ca)+' donne '+tradeLine(cg,cgpk,cret)+'\n'+tname(ui.cb)+' donne '+tradeLine(cr,crpk,cret)+'\n\nConclure cet échange ?'))return;
+          act(function(){return applyTrade(t).then(function(){ui.cg=new Set();ui.cr=new Set();ui.cgp=new Set();ui.crp=new Set();ui.ret={};});},'Échange conclu !');
         }},'Conclure l\'échange')));
     }
   }
@@ -1356,7 +1388,7 @@ function vTrades(){
     var give=Array.from(ui.give).filter(function(i){return mine.ids.indexOf(i)>=0;}),get=Array.from(ui.get).filter(function(i){return their.ids.indexOf(i)>=0;});
     var gpk=Array.from(ui.givePk).filter(function(k){return S.picks.o[k]===me.tid;}),tpk=Array.from(ui.getPk).filter(function(k){return S.picks.o[k]===ui.to;});
     var okSides=(give.length+gpk.length)>0&&(get.length+tpk.length)>0;
-    var chk=okSides?checkTrade(me.tid,ui.to,give,get,gpk,tpk):null;
+    var tret=retMap(give.concat(get));var chk=okSides?checkTrade(me.tid,ui.to,give,get,gpk,tpk,tret):null;
     var errs=chk?chk.errs.slice():[];
     if(!S.cfg.tradesOpen)errs.unshift('Les échanges sont fermés par le commissaire.');
     function picks(ids,set){
@@ -1365,7 +1397,7 @@ function vTrades(){
         var p=S.catalog.get(id);
         return h('label',{class:'pick'},h('input',{type:'checkbox',checked:set.has(id),onchange:function(e){if(e.target.checked)set.add(id);else set.delete(id);render();}}),
           h('span',{class:'g'},p?p.n:pname(id),stBadge(p),h('span',{class:'mute'},p?' · '+p.pos+' · '+p.t:'')),
-          h('span',{class:'mute'},p?money(p.s)+' · '+p.pts+' pts':''));
+          h('span',{class:'mute'},p?money(p.s)+' · '+p.pts+' pts':''),retInput(id,set));
       });
     }
     function pkPicks(owner,set){return pkPickList(owner,set);}
@@ -1387,14 +1419,14 @@ function vTrades(){
         h('button',{class:'btn',disabled:busy||!chk||errs.length>0,onclick:function(){
           act(function(){
             var id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-            return db.doc('trades/'+id).set({from:me.tid,to:ui.to,give:give,get:get,gpk:gpk,tpk:tpk,note:ui.note.trim(),status:'pending',created:new Date().toISOString()})
-              .then(function(){ui.give=new Set();ui.get=new Set();ui.givePk=new Set();ui.getPk=new Set();ui.note='';});
+            return db.doc('trades/'+id).set({from:me.tid,to:ui.to,give:give,get:get,gpk:gpk,tpk:tpk,ret:tret,note:ui.note.trim(),status:'pending',created:new Date().toISOString()})
+              .then(function(){ui.give=new Set();ui.get=new Set();ui.givePk=new Set();ui.getPk=new Set();ui.ret={};ui.note='';});
           },'Proposition envoyée.');
         }},'Envoyer la proposition')));
   }
   var trs=S.trades.slice();
   function card(t){
-    var c=(t.status==='pending'||t.status==='review')?checkTrade(t.from,t.to,t.give,t.get,t.gpk,t.tpk):{errs:[]};
+    var c=(t.status==='pending'||t.status==='review')?checkTrade(t.from,t.to,t.give,t.get,t.gpk,t.tpk,t.ret):{errs:[]};
     var btns=[];
     if(t.status==='pending'&&t.to===me.tid&&me.canWrite){
       btns.push(h('button',{class:'btn sm',disabled:busy||c.errs.length>0||!S.cfg.tradesOpen,onclick:function(){
@@ -1414,8 +1446,8 @@ function vTrades(){
     return h('div',{class:'trade'},
       h('div',{class:'row',style:'justify-content:space-between;margin-bottom:4px'},
         h('strong',null,dot(t.from),tname(t.from)+' ⇄ ',dot(t.to),tname(t.to)),h('span',{class:'tag'},STATUS[t.status]||t.status)),
-      h('div',null,h('span',{class:'mute'},tname(t.from)+' donne : '),tradeLine(t.give,t.gpk)),
-      h('div',null,h('span',{class:'mute'},tname(t.to)+' donne : '),tradeLine(t.get,t.tpk)),
+      h('div',null,h('span',{class:'mute'},tname(t.from)+' donne : '),tradeLine(t.give,t.gpk,t.ret)),
+      h('div',null,h('span',{class:'mute'},tname(t.to)+' donne : '),tradeLine(t.get,t.tpk,t.ret)),
       t.note?h('div',{class:'mute'},'« '+t.note+' »'):null,
       c.errs.length?h('div',{class:'bad',style:'font-size:13px'},'⚠ '+c.errs[0]):null,
       h('div',{class:'mute',style:'font-size:12px'},new Date(t.created).toLocaleString(loc())),
