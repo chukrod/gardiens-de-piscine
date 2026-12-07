@@ -1636,7 +1636,6 @@ function vBettman(){
   ovBody();
   var ovCard=h('div',{class:'card'},h('h2',null,'Ajustements du commissaire (jusqu\'à la fin de la saison)'),
     h('p',{class:'mute',style:'font-size:13px'},'Le plafond et les salaires ajustés s\'appliquent au classement, aux alignements et aux échanges jusqu\'à ce que tu les rétablisses.'),
-    h('h3',null,'Plafond et couleur par équipe'),capRows,
     h('h3',null,'Salaire d\'un joueur'),
     h('div',{class:'row',style:'margin-bottom:8px'},h('label',null,'Joueur (au moins 2 lettres)',h('input',{type:'search',value:ui.ovQ,'data-live':'1',oninput:function(e){ui.ovQ=e.target.value;ovBody();}}))),
     ovHost);
