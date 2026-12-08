@@ -1690,9 +1690,18 @@ function vBettman(){
     }},armed==='imp'?'Confirmer l\'écrasement':'Importer les équipes'));
   var dy=dYear();
   var dysel=h('select',{onchange:function(e){ui.dy=+e.target.value;ui.dslot=null;render();}},pickYears().map(function(v){return h('option',{value:v,selected:v===dy},String(v));}));
-  return h('div',null,botCard(),retainCard(),cfgCard,releaseCard(),lineupImportCard(),backupCard(),newSeasonCard(),seasonImportCard(),tradeAdminCard(),
-    h('div',{class:'card'},h('h2',null,L('Repêchage : année','Draft: year')),h('label',null,L('Année du repêchage','Draft year'),dysel),h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Pour choisir un autre choix que le prochain, clique sur « Choisir » dans l\'onglet Repêchage.','To pick a slot other than the next one, use the select button in the Draft tab.'))),
-    draftAdminCards(dy),ovCard,src,assign,teamsCard);
+  var drCard=h('div',{class:'card'},h('h2',null,L('Repêchage : année','Draft: year')),h('label',null,L('Année du repêchage','Draft year'),dysel),h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Pour choisir un autre choix que le prochain, clique sur « Choisir » dans l\'onglet Repêchage.','To pick a slot other than the next one, use the select button in the Draft tab.')));
+  var SUB=[
+    ['ligue',L('Ligue','League'),[cfgCard,src,botCard()]],
+    ['equipes',L('Équipes et joueurs','Teams & players'),[teamsCard,assign,ovCard]],
+    ['echanges',L('Échanges','Trades'),[tradeAdminCard(),retainCard()]],
+    ['repechage',L('Repêchage et keepers','Draft & keepers'),[drCard,draftAdminCards(dy),releaseCard()]],
+    ['saison',L('Saison et données','Season & data'),[newSeasonCard(),seasonImportCard(),backupCard(),lineupImportCard()]]
+  ];
+  var cur=SUB.filter(function(s){return s[0]===ui.bsub;})[0]||SUB[0];
+  var bar=h('div',{class:'row',style:'margin-bottom:12px;gap:6px;flex-wrap:wrap'},SUB.map(function(s){
+    return h('button',{class:'btn'+(s===cur?'':' sec'),'aria-pressed':s===cur?'true':'false',onclick:function(){ui.bsub=s[0];render();}},s[1]);}));
+  return h('div',null,bar,cur[2]);
 }
 
 /* ---------- affichage ---------- */
