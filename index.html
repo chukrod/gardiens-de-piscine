@@ -662,10 +662,11 @@ function rtOf(tid){var r=S.rx.get(tid)||{},t=r.rt||{};return {o:t.o||[],i:t.i||[
 function tAdj(tid,ids,rt){rt=rt||rtOf(tid);var y=seasonLabel(),a=0;rt.o.forEach(function(e){if(e.y===y)a+=e.a;});rt.i.forEach(function(e){if(e.y===y&&ids.indexOf(e.p)>=0)a-=e.a;});return a;}
 function salOf(tid,ids,rt){return sumSal(ids)+tAdj(tid,ids,rt);}
 function retained(pid){var y=seasonLabel(),f=null;S.rx.forEach(function(r){((r.rt&&r.rt.o)||[]).forEach(function(e){if(e.p===pid&&e.y===y)f=e;});});return f;}
-function tradeRt(a,b,give,get,ret){
-  ret=ret||{};var y=seasonLabel(),errs=[],ra=rtOf(a),rb=rtOf(b);
-  var R={};R[a]={o:ra.o.filter(function(e){return e.y===y;}),i:ra.i.filter(function(e){return e.y===y;})};
-  R[b]={o:rb.o.filter(function(e){return e.y===y;}),i:rb.i.filter(function(e){return e.y===y;})};
+function tradeRt(a,b,give,get,ret,strip){
+  ret=ret||{};strip=strip||[];var y=seasonLabel(),errs=[],ra=rtOf(a),rb=rtOf(b);
+  function keep(e){return e.y===y&&strip.indexOf(e.p)<0;}
+  var R={};R[a]={o:ra.o.filter(keep),i:ra.i.filter(keep)};
+  R[b]={o:rb.o.filter(keep),i:rb.i.filter(keep)};
   function side(x,yv,ids){ids.forEach(function(pid){
     var p=S.catalog.get(pid),pct=+ret[pid]||0,ex=R[x].i.filter(function(e){return e.p===pid;})[0];
     if(ex){R[x].i=R[x].i.filter(function(e){return e.p!==pid;});R[yv].i.push(ex);if(pct>0)errs.push(pname(pid)+' : salaire déjà retenu cette année, aucune autre retenue possible.');return;}
@@ -863,17 +864,17 @@ function deadlineBanner(){
   return h('div',{class:'banner'},'⏰ ',L('Date limite des transactions (échanges, ajouts, libérations) : '+lab+' · '+(days<=1?'':'dans '),'Transaction deadline (trades, adds, drops): '+lab+' · '+(days<=1?'':'in ')),cnt,L('. Après cette date, tu pourras toujours déplacer tes joueurs entre l\'alignement actif et le banc.','. After that, you can still move your players between the active lineup and the bench.'));
 }
 function deadlinePassed(){return !me.admin&&S.cfg.deadline&&Date.now()>Date.parse(S.cfg.deadline);}
-function checkTrade(a,b,give,get,gpk,tpk,ret){
+function checkTrade(a,b,give,get,gpk,tpk,ret,strip){
   gpk=gpk||[];tpk=tpk||[];
   var errs=[],ra=S.rosters.get(a)||[],rb=S.rosters.get(b)||[];
-  if(deadlinePassed())errs.push('La date limite des transactions est passée.');
+  if(deadlinePassed()&&!strip)errs.push('La date limite des transactions est passée.');
   if(!S.teams.has(a)||!S.teams.has(b))errs.push('Une des équipes n\'existe plus.');
   give.forEach(function(id){if(ra.indexOf(id)<0)errs.push(pname(id)+' ne fait plus partie de '+tname(a)+'.');});
   get.forEach(function(id){if(rb.indexOf(id)<0)errs.push(pname(id)+' ne fait plus partie de '+tname(b)+'.');});
   gpk.forEach(function(k){if(S.picks.o[k]!==a)errs.push('Le choix '+pkLabel(k,true)+' n\'appartient plus à '+tname(a)+'.');});
   tpk.forEach(function(k){if(S.picks.o[k]!==b)errs.push('Le choix '+pkLabel(k,true)+' n\'appartient plus à '+tname(b)+'.');});
   var sa=teamStat(a),sb=teamStat(b);
-  var rt=tradeRt(a,b,give,get,ret);rt.errs.forEach(function(e){errs.push(e);});
+  var rt=tradeRt(a,b,give,get,ret,strip);rt.errs.forEach(function(e){errs.push(e);});
   var aA={sal:salOf(a,sa.act.filter(function(i){return give.indexOf(i)<0;}),rt.a),n:ra.length-give.length+get.length};
   var bA={sal:salOf(b,sb.act.filter(function(i){return get.indexOf(i)<0;}),rt.b),n:rb.length-get.length+give.length};
   if(aA.n>S.cfg.maxPlayers)errs.push(tname(a)+' dépasserait '+S.cfg.maxPlayers+' joueurs.');
@@ -882,7 +883,7 @@ function checkTrade(a,b,give,get,gpk,tpk,ret){
 }
 function applyTrade(t){
   var gpk=t.gpk||[],tpk=t.tpk||[];
-  var c=checkTrade(t.from,t.to,t.give,t.get,gpk,tpk,t.ret);
+  var c=checkTrade(t.from,t.to,t.give,t.get,gpk,tpk,t.ret,t.strip);
   if(c.errs.length)return Promise.reject(new Error(c.errs[0]));
   var sa=teamStat(t.from),sb=teamStat(t.to),chain=Promise.resolve();
   if(t.give.length||t.get.length){
@@ -900,7 +901,16 @@ function applyTrade(t){
     var n=Object.assign({},S.picks.n||{});[t.from,t.to].forEach(function(id){n[id]=tname(id);});
     chain=chain.then(function(){return db.doc('picks/main').set({o:o,n:n});});
   }
-  return chain.then(function(){return logTx('trade',t.from,'Échange : '+tname(t.from)+' donne '+tradeLine(t.give,gpk,t.ret)+' ⇄ '+tname(t.to)+' donne '+tradeLine(t.get,tpk,t.ret));}).then(function(){if(benched.length)popup('Échange conclu — alignement ajusté','Pour respecter le plafond salarial, ces joueurs arrivent au banc : '+benched.join(', ')+'.');});
+  return chain.then(function(){return logTx(t.undoOf?'tradeundo':'trade',t.from,(t.undoOf?'Échange annulé : ':'Échange : ')+tname(t.from)+' donne '+tradeLine(t.give,gpk,t.ret)+' ⇄ '+tname(t.to)+' donne '+tradeLine(t.get,tpk,t.ret),t.undoOf?{undo:t.undoOf}:{tr:{from:t.from,to:t.to,give:t.give,get:t.get,gpk:gpk,tpk:tpk,ret:t.ret||{}}});}).then(function(){if(benched.length)popup('Échange conclu — alignement ajusté','Pour respecter le plafond salarial, ces joueurs arrivent au banc : '+benched.join(', ')+'.');});
+}
+function undoTrade(e){
+  var x=e.tr,errs=[],ro=S.rosters;
+  x.give.forEach(function(i){if((ro.get(x.to)||[]).indexOf(i)<0)errs.push(pname(i)+' n\'est plus chez '+tname(x.to)+'.');});
+  x.get.forEach(function(i){if((ro.get(x.from)||[]).indexOf(i)<0)errs.push(pname(i)+' n\'est plus chez '+tname(x.from)+'.');});
+  (x.gpk||[]).forEach(function(k){if(S.picks.o[k]!==x.to)errs.push('Un choix échangé n\'est plus chez '+tname(x.to)+'.');});
+  (x.tpk||[]).forEach(function(k){if(S.picks.o[k]!==x.from)errs.push('Un choix échangé n\'est plus chez '+tname(x.from)+'.');});
+  if(errs.length)return Promise.reject(new Error(errs[0]+' L\'annulation n\'est plus possible.'));
+  return applyTrade({from:x.to,to:x.from,give:x.give,get:x.get,gpk:x.gpk||[],tpk:x.tpk||[],swap:true,strip:Object.keys(x.ret||{}),undoOf:e.id});
 }
 function setTrade(t,status){return db.doc('trades/'+t.id).update({status:status,resolved:new Date().toISOString()});}
 
@@ -1468,16 +1478,15 @@ function vTrades(){
           },'Proposition envoyée.');
         }},'Envoyer la proposition')));
   }
-  var trs=S.trades.slice();
+  var trs=S.trades.slice(),undone={};S.log.forEach(function(e){if(e.undo)undone[e.undo]=1;});
   function card(t){
     var c=(t.status==='pending'||t.status==='review')?checkTrade(t.from,t.to,t.give,t.get,t.gpk,t.tpk,t.ret):{errs:[]};
     var btns=[];
     if(t.status==='pending'&&t.to===me.tid&&me.canWrite){
       btns.push(h('button',{class:'btn sm',disabled:busy||c.errs.length>0||!S.cfg.tradesOpen,onclick:function(){
         act(function(){
-          if(S.cfg.requireApproval)return setTrade(t,'review');
           return applyTrade(t).then(function(){return setTrade(t,'done');});
-        },S.cfg.requireApproval?'Accepté — en attente du commissaire.':'Échange conclu !');
+        },'Échange conclu !');
       }},'Accepter'));
       btns.push(h('button',{class:'btn sec sm',disabled:busy,onclick:function(){act(function(){return setTrade(t,'declined');},'Échange refusé.');}},'Refuser'));
     }
@@ -1501,7 +1510,7 @@ function vTrades(){
   var hist=trs.filter(function(t){return !(t.status==='pending'||t.status==='review');}).slice(0,30);
   return h('div',null,noTeamBanner(),form,
     h('div',{class:'card'},h('h2',null,'Échanges en cours'),active.length?active.map(card):h('div',{class:'empty'},'Aucun échange en cours.')),
-    h('div',{class:'card'},h('h2',null,'Journal des transactions'),S.log.filter(function(e){return e.kind!=='keeper';}).length?S.log.filter(function(e){return e.kind!=='keeper';}).map(function(e){return h('div',{class:'logrow'},h('time',null,new Date(e.at).toLocaleString(loc(),{dateStyle:'short',timeStyle:'short'})),h('span',null,e.text));}):h('div',{class:'empty'},'Aucune transaction.')),
+    h('div',{class:'card'},h('h2',null,'Journal des transactions'),S.log.filter(function(e){return e.kind!=='keeper';}).length?S.log.filter(function(e){return e.kind!=='keeper';}).map(function(e){return h('div',{class:'logrow'},h('time',null,new Date(e.at).toLocaleString(loc(),{dateStyle:'short',timeStyle:'short'})),h('span',null,e.text),(e.kind==='trade'&&e.tr&&me.admin&&!undone[e.id])?h('button',{class:'btn red xs',style:'margin-left:8px',disabled:busy,onclick:function(){if(!confirm(L('Annuler cet échange ? Les joueurs et les choix retournent à leur équipe d\'origine.','Cancel this trade? Players and picks go back to their original team.')+'\n\n'+e.text))return;act(function(){return undoTrade(e);},L('Échange annulé.','Trade cancelled.'));}},L('Annuler l\'échange','Cancel trade')):null,undone[e.id]?h('span',{class:'mute',style:'margin-left:8px;font-size:12px'},L('(annulé)','(cancelled)')):null);}):h('div',{class:'empty'},'Aucune transaction.')),
     h('div',{class:'card'},h('h2',null,'Propositions refusées ou annulées'),hist.length?hist.map(card):h('div',{class:'empty'},'Aucune.')));
 }
 function keepersCard(){
@@ -1557,11 +1566,10 @@ function vBettman(){
     h('div',{class:'row',style:'margin-top:10px'},
       chk('rosterOpen','Ajouts / libérations ouverts',S.cfg.rosterOpen),
       chk('tradesOpen','Échanges ouverts',S.cfg.tradesOpen),
-      chk('requireApproval','Échanges approuvés par le commissaire',S.cfg.requireApproval),
       h('button',{class:'btn',disabled:busy,onclick:function(){
         act(function(){
           var c=Object.assign({},S.cfg,{name:f.name.value.trim()||DEF.name,cap:parseFloat(f.cap.value)||DEF.cap,maxPlayers:parseInt(f.maxPlayers.value,10)||DEF.maxPlayers,maxTeams:parseInt(f.maxTeams.value,10)||DEF.maxTeams,maxDrops:(function(v){return isNaN(v)?DEF.maxDrops:v;})(parseInt(f.maxDrops.value,10)),deadline:/^\d{4}-\d{2}-\d{2}$/.test(f.deadline.value)?f.deadline.value+'T15:00:00'+torOff(f.deadline.value):DEF.deadline,
-            rosterOpen:f.rosterOpen.checked,tradesOpen:f.tradesOpen.checked,requireApproval:f.requireApproval.checked,
+            rosterOpen:f.rosterOpen.checked,tradesOpen:f.tradesOpen.checked,requireApproval:false,
             seasonStart:f.seasonStart.value||DEF.seasonStart,seasonEnd:f.seasonEnd.value||DEF.seasonEnd});
           if(!buildWeeks(c.seasonStart,c.seasonEnd))throw new Error('La date de fin doit être après la date de début.');
           return db.doc('config/main').set(c);
@@ -2294,7 +2302,7 @@ function captureBase(){
 }
 function loadWeeks(){loadBases();fetch('weeks.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){WKS=d;sched();}).catch(function(){});}
 function loadHist(){fetch('history.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){HIST=d;sched();}).catch(function(){});}
-function logTx(kind,tid,text){if(kind==='lineup')return Promise.resolve();return db.collection('log').add({kind:kind,tid:tid,text:text,at:new Date().toISOString()}).catch(function(){});}
+function logTx(kind,tid,text,extra){if(kind==='lineup')return Promise.resolve();return db.collection('log').add(Object.assign({kind:kind,tid:tid,text:text,at:new Date().toISOString()},extra||{})).catch(function(){});}
 function sub(ref,fn){
   var timer=setTimeout(function(){loadErr='Connexion lente : les données peuvent ne pas être à jour.';sched();},10000);
   ref.onSnapshot(function(s){clearTimeout(timer);if(loadErr.indexOf('Connexion')===0)loadErr='';fn(s);sched();},function(e){clearTimeout(timer);loadErr='Impossible de lire les données ('+errMsg(e)+').';sched();});
@@ -2319,7 +2327,7 @@ async function init(){
   setInterval(liveTick,15000);
   pollLiveFlag();setInterval(pollLiveFlag,90000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-lastLoad>60*1000)loadCatalog();});
-  sub(db.collection('log').orderBy('at','desc').limit(80),function(s){S.log=s.docs.map(function(d){return d.data();}).filter(function(e){return e.kind!=='lineup';});});
+  sub(db.collection('log').orderBy('at','desc').limit(80),function(s){S.log=s.docs.map(function(d){var x=d.data();x.id=d.id;return x;}).filter(function(e){return e.kind!=='lineup';});});
   sub(db.collection('teams'),function(s){TEAMS_LOADED=true;S.teams=new Map();s.docs.forEach(function(d){S.teams.set(d.id,d.data());});});
   sub(db.collection('rosters'),function(s){S.rosters=new Map();S.rx=new Map();s.docs.forEach(function(d){var x=d.data()||{};S.rosters.set(d.id,x.ids||[]);S.rx.set(d.id,x);});});
   sub(db.collection('draft'),function(s){S.draft={};s.docs.forEach(function(d){S.draft[d.id]=d.data();});});
