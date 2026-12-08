@@ -1697,6 +1697,25 @@ function vBettman(){
 
 /* ---------- affichage ---------- */
 function go(tab){ui.tab=tab;if(location.hash!=='#'+tab)location.hash=tab;render();window.scrollTo(0,0);}
+var TRADES_LOADED=false,TR_SEEN={};
+function tradePopup(){
+  if(!TRADES_LOADED||!me.canWrite||!S.teams.has(me.tid))return;
+  var seen={};try{seen=JSON.parse(sessionStorage.getItem('trSeen')||'{}');}catch(e){}
+  var fresh=S.trades.filter(function(t){return t.status==='pending'&&t.to===me.tid&&!seen[t.id]&&!TR_SEEN[t.id];});
+  if(!fresh.length)return;
+  fresh.forEach(function(t){TR_SEEN[t.id]=1;seen[t.id]=1;});
+  try{sessionStorage.setItem('trSeen',JSON.stringify(seen));}catch(e){}
+  if(ui.tab==='echanges'||document.getElementById('popup'))return;
+  var t=fresh[0],n=fresh.length;
+  var ov=h('div',{id:'popup',class:'popup',role:'alertdialog'},h('div',{class:'popbox'},
+    h('h3',null,'🔔 '+L('Proposition d\'échange','Trade proposal')),
+    h('p',null,n>1?L('Tu as '+n+' propositions d\'échange en attente de ta réponse.','You have '+n+' trade proposals waiting for your answer.'):tname(t.from)+L(' te propose un échange.',' proposes a trade to you.')),
+    h('div',{style:'text-align:right;display:flex;gap:8px;justify-content:flex-end'},
+      h('button',{class:'btn sec',onclick:function(){ov.remove();}},L('Plus tard','Later')),
+      h('button',{class:'btn',onclick:function(){ov.remove();go('echanges');}},L('Voir l\'échange','View trade')))));
+  ov.addEventListener('click',function(e){if(e.target===ov)ov.remove();});
+  document.body.append(ov);
+}
 function render(){
   var a=document.activeElement;
   if(a&&a.closest&&a.closest('#view')&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type!=='checkbox'))){deferred=true;return;}
@@ -1730,6 +1749,7 @@ function render(){
   rollover();
   captureBase();
   autoRelease();
+  tradePopup();
 }
 var rq=0;function sched(){cancelAnimationFrame(rq);rq=requestAnimationFrame(render);}
 document.addEventListener('pointerdown',function(){pointerDown=true;});
@@ -2339,7 +2359,7 @@ async function init(){
   sub(db.doc('config/season_data'),function(s){S.sd=s.exists?s.data():{};applyOv();});
   sub(db.doc('config/archive'),function(s){var d=s.exists?s.data():{};S.archive={seasons:d.seasons||[]};});
   sub(db.doc('overrides/main'),function(s){var d=s.exists?s.data():{};S.ov={cap:d.cap||{},sal:d.sal||{},col:d.col||{}};applyOv();});
-  sub(db.collection('trades'),function(s){S.trades=s.docs.map(function(d){return Object.assign({id:d.id},d.data());}).sort(function(a,b){return String(b.created).localeCompare(String(a.created));});});
+  sub(db.collection('trades'),function(s){TRADES_LOADED=true;S.trades=s.docs.map(function(d){return Object.assign({id:d.id},d.data());}).sort(function(a,b){return String(b.created).localeCompare(String(a.created));});});
   render();
 }
 init().catch(function(e){document.getElementById('view').textContent='Erreur de démarrage : '+errMsg(e);});
