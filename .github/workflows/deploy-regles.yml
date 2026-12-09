@@ -1,0 +1,36 @@
+name: Déployer les règles de sécurité
+on:
+  workflow_dispatch:
+    inputs:
+      fichier:
+        description: "Fichier de règles à publier (firestore.rules = nouvelles règles par équipe ; firestore.rules.avant-equipes = retour en arrière)"
+        required: true
+        default: "firestore.rules"
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Publier les règles
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          FICHIER: ${{ github.event.inputs.fichier }}
+        run: |
+          if [ -z "$FIREBASE_SA" ]; then echo "FIREBASE_SA absent"; exit 1; fi
+          case "$FICHIER" in firestore.rules|firestore.rules.avant-equipes) ;; *) echo "Fichier non permis"; exit 1;; esac
+          echo "$FIREBASE_SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          mkdir -p "$RUNNER_TEMP/deploy"
+          cp "$FICHIER" "$RUNNER_TEMP/deploy/firestore.rules"
+          cat > "$RUNNER_TEMP/deploy/firebase.json" <<'EOF'
+          { "firestore": { "rules": "firestore.rules" } }
+          EOF
+          cd "$RUNNER_TEMP/deploy"
+          npx --yes firebase-tools@13 deploy --only firestore:rules --project pool-gardien-de-piscine --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"
