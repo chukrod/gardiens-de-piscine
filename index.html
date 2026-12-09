@@ -770,12 +770,9 @@ function pkOwned(tid){var a=[],ys=pickYears();Object.keys(S.picks.o||{}).forEach
 function stBadge(p){return p&&p.st?h('span',{class:'st st-'+p.st,title:tr(STT[p.st]||'')+(p.si?' — '+p.si:'')},STL[p.st]||p.st):null;}
 function fmt(v){return v==null?'—':inf.format(v);}
 function ppg(p){return p&&p.gp?(p.pts/p.gp).toFixed(2):'—';}
-/* répartition exacte A/D/G des points à l'import (Fantrax, semaine par semaine jusqu'au 2 déc. 2026) */
-var SPLIT0={'7ahxvyudmpb6chw3':[250.5,103.5,23.5],'qrd2dr84mpb6chw3':[276.5,53,26],'k31ly0bwmpb6chw3':[283.5,41.5,20.5],'nc36o7wrmpb6chw3':[234,88.5,19],'3zbatxjempb6chw3':[216.5,83.5,35.5],'fz0cic61mpb6chw3':[231.5,71,12.5],'fgonan41mpb6chw3':[221,76,16.5],'fmjttx2zmpb6chw3':[207.5,79,8],'flfmjns8mpb6chw3':[210.5,61,21.5],'qohz32kdmpb6chw3':[196.5,58.5,29.5],'n8lf5me9mpb6chw3':[189.5,69,17],'hv5twhximpb6chw3':[203,59.5,10.5],'23rdgkmympb6chw3':[169,63,23]};
 function gpOffOf(id){return (S.cfg.season||'2026-27')==='2026-27'?(GPOFF[id]||0):0;}
 var GPOFF={"23rdgkmympb6chw3":22,"3zbatxjempb6chw3":21,"7ahxvyudmpb6chw3":12,"fgonan41mpb6chw3":-10,"flfmjns8mpb6chw3":15,"fmjttx2zmpb6chw3":4,"fz0cic61mpb6chw3":18,"hv5twhximpb6chw3":0,"k31ly0bwmpb6chw3":34,"n8lf5me9mpb6chw3":9,"nc36o7wrmpb6chw3":37,"qohz32kdmpb6chw3":27,"qrd2dr84mpb6chw3":-3};
-function splitOf(tid,bank){var v=SPLIT0[tid];if(!v||Math.abs(v[0]+v[1]+v[2]-bank)>0.05)return null;return {F:v[0],D:v[1],G:v[2]};}
-function rxd(tid){var r=S.rx.get(tid)||{};return {f2:!!r.f2,ids:r.ids||[],act:r.act||[],bank:+r.bank||0,p0:r.p0||{},cw:r.cw||'',cn:+r.cn||0,dr:+r.dr||0,bk:r.bk||splitOf(tid,+r.bank||0),wk:r.wk||'',plan:r.plan||{},fx:!!r.fx,rt:{o:(r.rt&&r.rt.o)||[],i:(r.rt&&r.rt.i)||[]},hold:r.hold||{},ext:r.ext||{},ws:r.ws||{},lh:r.lh||{}};}
+function rxd(tid){var r=S.rx.get(tid)||{};return {f2:!!r.f2,ids:r.ids||[],act:r.act||[],bank:+r.bank||0,p0:r.p0||{},cw:r.cw||'',cn:+r.cn||0,dr:+r.dr||0,bk:r.bk||null,wk:r.wk||'',plan:r.plan||{},fx:!!r.fx,rt:{o:(r.rt&&r.rt.o)||[],i:(r.rt&&r.rt.i)||[]},hold:r.hold||{},ext:r.ext||{},ws:r.ws||{},lh:r.lh||{}};}
 function effPlan(r,w){var best=null;Object.keys(r.plan).sort().forEach(function(k){if(k<=w)best=r.plan[k];});return (best||r.act).filter(function(i){return r.ids.indexOf(i)>=0;});}
 /* fenêtre d'avertissement bloquante (alignement illégal) */
 function popup(title,msg){
@@ -800,11 +797,9 @@ function listCheck(list,pid,tid){
 }
 function seasonPending(){return !!S.meta.season&&S.meta.season!==seasonLabel();}
 function gainOf(r,id){var p=S.catalog.get(id);if(!p)return 0;if(seasonPending())return 0;if(r.hold&&r.hold[id])return 0;var b=r.p0[id];return p.pts-(b==null?p.pts:b);}
-/* points de la semaine : base Fantrax pour la semaine du 30 nov. (début de semaine), ensuite calcul par instantanés quotidiens */
-var WK0={'2026-11-30':{'7ahxvyudmpb6chw3':366.5,'qrd2dr84mpb6chw3':346.5,'k31ly0bwmpb6chw3':332.5,'nc36o7wrmpb6chw3':336.5,'3zbatxjempb6chw3':325,'fz0cic61mpb6chw3':307,'fgonan41mpb6chw3':305.5,'fmjttx2zmpb6chw3':282.5,'flfmjns8mpb6chw3':281,'qohz32kdmpb6chw3':276,'n8lf5me9mpb6chw3':270,'hv5twhximpb6chw3':266,'23rdgkmympb6chw3':246.5}};
 var WB={},WBok=false;
 function weekPts(tid,st){
-  var w=WK0[wkNow()]||WB[wkNow()];
+  var w=WB[wkNow()];
   if(w&&w[tid]!=null)return Math.max(0,st.pts-w[tid]);
   return st.act.reduce(function(t,i){var p=S.catalog.get(i);return t+(p&&p.pw?p.pw:0);},0);
 }
@@ -822,34 +817,11 @@ function bkOf(r){
   if(t<=0)return {F:r.bank,D:0,G:0};
   return {F:r.bank*w.F/t,D:r.bank*w.D/t,G:r.bank*w.G/t};
 }
-/* correction du 3 déc. : les points du mardi 1er déc. étaient déjà dans le total Fantrax ET dans les gains NHL (instantané du 2 déc. en retard d'un jour) */
-var FIXOFF={'7ahxvyudmpb6chw3':4.5,'qrd2dr84mpb6chw3':1,'k31ly0bwmpb6chw3':13,'nc36o7wrmpb6chw3':4,'3zbatxjempb6chw3':4.5,'fz0cic61mpb6chw3':1,'fgonan41mpb6chw3':1.5,'fmjttx2zmpb6chw3':6,'flfmjns8mpb6chw3':2,'qohz32kdmpb6chw3':3.5,'n8lf5me9mpb6chw3':2.5,'hv5twhximpb6chw3':5,'23rdgkmympb6chw3':5.5};
-/* 3 déc. (recalibrage exact) : correction par groupe [A,D,G] pour que F/D/G et MJ reprennent exactement les valeurs Fantrax (alignements semaine par semaine, joueurs actifs seulement) */
-var FIXG={'23rdgkmympb6chw3':[0,12,-6.5],'3zbatxjempb6chw3':[-0.5,3.5,1.5],'7ahxvyudmpb6chw3':[-9.5,13.5,0.5],'fgonan41mpb6chw3':[4,0,-2.5],'flfmjns8mpb6chw3':[1.5,2,-1.5],'fmjttx2zmpb6chw3':[3.5,1,1.5],'fz0cic61mpb6chw3':[0.5,-3,3.5],'hv5twhximpb6chw3':[2,3.5,-0.5],'k31ly0bwmpb6chw3':[6.5,4.5,2.0],'n8lf5me9mpb6chw3':[-0.5,2,1.0],'nc36o7wrmpb6chw3':[-3,6.5,0.5],'qohz32kdmpb6chw3':[1.5,-2.5,4.5],'qrd2dr84mpb6chw3':[-9.5,5,5.5]};
-/* 4 déc. : les points du mercredi 2 déc. (joueurs actifs à l'importation) étaient comptés 2 fois ; correction [A,D,G] retirée une seule fois (f2 = déjà incluse dans le total encaissé) */
-var FIX2={'hv5twhximpb6chw3':[0,0,0],'n8lf5me9mpb6chw3':[1,0,0],'fz0cic61mpb6chw3':[2,1,0],'7ahxvyudmpb6chw3':[2,0,0],'qohz32kdmpb6chw3':[0,1,0],'23rdgkmympb6chw3':[1,0,0],'k31ly0bwmpb6chw3':[0,0,0],'nc36o7wrmpb6chw3':[0,1,0],'fgonan41mpb6chw3':[1,1,1.5],'qrd2dr84mpb6chw3':[2,1,0],'flfmjns8mpb6chw3':[1,0,1.5],'fmjttx2zmpb6chw3':[1,0,0],'3zbatxjempb6chw3':[4,0,0]};
-function fixGrp(grp,gg,E){
-  var tot=gg.F+gg.D+gg.G,a={F:0,D:0,G:0},ks=['F','D','G'];
-  if(tot<=0){grp.F-=E;return E;}
-  var done=0,fr={};
-  ks.forEach(function(k){var x=E*gg[k]/tot;a[k]=Math.min(gg[k],Math.floor(x*2)/2);fr[k]=x-a[k];done+=a[k];});
-  var rest=Math.round((E-done)*2)/2;
-  while(rest>0.001){
-    ks.sort(function(x,y){return fr[y]-fr[x];});
-    var k=ks.filter(function(k){return gg[k]-a[k]>=0.5;})[0];
-    if(!k){a.F+=rest;break;}
-    a[k]+=0.5;fr[k]-=0.5;rest-=0.5;
-  }
-  grp.F-=a.F;grp.D-=a.D;grp.G-=a.G;return E;
-}
 function teamStat(tid){
   var r=rxd(tid),act=r.act.filter(function(i){return r.ids.indexOf(i)>=0;}),g=0,c={F:0,D:0,G:0},bk=bkOf(r),grp={F:bk.F,D:bk.D,G:bk.G};
   act.forEach(function(i){var k=grpOf(S.catalog.get(i)),x=gainOf(r,i);c[k]++;g+=x;grp[k]+=x;});
   /* échange en cours de semaine : les points du joueur échangé restent à l'ancienne équipe jusqu'au lundi (comme Fantrax) */
   Object.keys(r.ext||{}).forEach(function(i){var p=S.catalog.get(i);if(!p||seasonPending())return;var x=p.pts-(+r.ext[i].p0||0),k=grpOf(p);grp[k]+=x;g+=x;});
-  if(!r.fx&&FIXG[tid]){var fg=FIXG[tid];grp.F-=fg[0];grp.D-=fg[1];grp.G-=fg[2];g-=fg[0]+fg[1]+fg[2];}
-  else if(!r.fx&&FIXOFF[tid])g-=fixGrp(grp,act.reduce(function(a,i){var k=grpOf(S.catalog.get(i));a[k]+=Math.max(0,gainOf(r,i));return a;},{F:0,D:0,G:0}),FIXOFF[tid]);
-  if(!r.f2&&FIX2[tid]){var f2=FIX2[tid];grp.F-=f2[0];grp.D-=f2[1];grp.G-=f2[2];g-=f2[0]+f2[1]+f2[2];}
   return {ids:r.ids,act:act,r:r,sal:salOf(tid,act),salAll:salOf(tid,r.ids),pts:grp.F+grp.D+grp.G,grp:grp,gain:g,n:r.ids.length,na:act.length,c:c};
 }
 function weekKey(){return wkNow();}
@@ -1090,7 +1062,7 @@ function vStand(){
   if(WKS&&rows.length){
     var ci=WEEKS.indexOf(wkNow())+1,ncol=Math.max(ci,WKS.labels.length);
     var val=function(id,i){var a=WKS.teams[id];if(i===ci)return weekPts(id,teamStat(id))+dayPts(id);
-      if(i>WKS.labels.length){var b0=i-1===WKS.labels.length?(WK0[WEEKS[i-1]]||WB[WEEKS[i-1]]):WB[WEEKS[i-1]],b1=WB[WEEKS[i]];
+      if(i>WKS.labels.length){var b0=WB[WEEKS[i-1]],b1=WB[WEEKS[i]];
         return b0&&b1&&b0[id]!=null&&b1[id]!=null?Math.max(0,b1[id]-b0[id]):null;}
       return a&&a[i-1]!=null?a[i-1]:null;};
     var top={};for(var wi=1;wi<=ncol;wi++){var mx=-1;rows.forEach(function(r){var v=val(r.id,wi);if(v!=null&&v>mx)mx=v;});top[wi]=mx;}
@@ -2395,7 +2367,7 @@ function loadCatalog(){
 }
 var WKS=null;
 function loadBases(){
-  var now=ymd(new Date()),ws=WEEKS.filter(function(w){return w>='2026-12-07'&&w<=now;});
+  var now=ymd(new Date()),ws=WEEKS.filter(function(w){return w>='2026-11-30'&&w<=now;});
   return Promise.all(ws.map(function(w){return db.doc('picks/wk_'+w).get().then(function(d){if(d.exists){var x=d.data()||{};if(x.pts)WB[w]=x.pts;}}).catch(function(){throw 0;});}))
     .then(function(){WBok=true;sched();}).catch(function(){});
 }
