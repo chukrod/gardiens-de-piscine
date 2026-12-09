@@ -1,0 +1,2 @@
+Branche de données du robot : un seul commit, réécrit à chaque mise à jour (historique volontairement vide).
+Fichiers : players.json, gamelog.json.
