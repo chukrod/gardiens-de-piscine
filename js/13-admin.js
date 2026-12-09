@@ -194,7 +194,7 @@ function loadCatalog(){
   lastLoad=Date.now();
   if(!HIST)loadHist();
   if(!WKS)loadWeeks();
-  fetch('players.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){
+  fetchData('players.json').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){
     var m=new Map();S.hist=d.hist||{};S.sched=d.sched||{};S.upd=String(d.updated||'').slice(0,10);
     var dates=Object.keys(S.hist).sort();
     function dminus(n){var t=new Date(S.upd+'T12:00:00Z');t.setUTCDate(t.getUTCDate()-n);return t.toISOString().slice(0,10);}

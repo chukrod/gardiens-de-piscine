@@ -20,8 +20,10 @@ jobs:
         with:
           node-version: "20"
       - name: Syntaxe des fichiers JS
-        run: for f in js/*.js; do node --check "$f" || exit 1; done
+        run: |
+          for f in js/*.js; do node --check "$f" || exit 1; done
       - name: Chaque fichier du site est bien chargé par index.html
-        run: for f in js/*.js; do grep -q "$f" index.html || { echo "manquant dans index.html : $f"; exit 1; }; done
+        run: |
+          for f in js/*.js; do grep -q "$f" index.html || { echo "manquant dans index.html : $f"; exit 1; }; done
       - name: Calcul des points
         run: node tests/points.test.js

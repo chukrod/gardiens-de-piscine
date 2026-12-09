@@ -6,7 +6,7 @@ function ctTxt(id){var c=CTD&&CTD.c&&CTD.c[id];if(!c)return null;return c[0];}
 function mmss(sec){sec=Math.round(+sec||0);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
 function loadGl(cb){
   if(GLD){cb();return;}if(GLL)return;GLL=true;
-  fetch('gamelog.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){GLD=d;GLL=false;cb();}).catch(function(){GLD={p:{}};GLL=false;cb();});
+  fetchData('gamelog.json').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){GLD=d;GLL=false;cb();}).catch(function(){GLD={p:{}};GLL=false;cb();});
 }
 function pFPts(p,r){ /* points du pool pour un match */
   if(p.pos==='G')return Math.round(((r[3]==='W'?1.5:0)+(r[7]?3:0))*10)/10;

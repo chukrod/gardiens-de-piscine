@@ -16,6 +16,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -28,4 +32,4 @@ jobs:
       - name: Changer de semaine
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
-        run: python3 rollover.py players.json
+        run: python3 rollover.py data/players.json

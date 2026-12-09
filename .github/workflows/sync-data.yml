@@ -1,0 +1,32 @@
+name: Copie quotidienne des données
+# Copie players.json et gamelog.json de la branche data vers la branche principale (1 commit par jour).
+# Sert de solution de secours au site si la branche data est inaccessible.
+on:
+  schedule:
+    - cron: "40 9 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: sync-data
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
+      - name: Copier et publier si changé
+        run: |
+          cp data/players.json data/gamelog.json .
+          git config user.name "pool-bot"
+          git config user.email "pool-bot@users.noreply.github.com"
+          git add players.json gamelog.json
+          git diff --cached --quiet && echo "Rien à publier" && exit 0
+          git commit -m "Copie des données $(date -u +%Y-%m-%d)"
+          for i in 1 2 3 4; do git pull --rebase -q && git push && exit 0; sleep 5; done
+          exit 1

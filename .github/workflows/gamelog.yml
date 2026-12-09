@@ -17,17 +17,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Lire les 5 derniers matchs
-        run: python3 gamelog.py players.json gamelog.json
-      - name: Publier si changé
-        run: |
-          git config user.name "pool-bot"
-          git config user.email "pool-bot@users.noreply.github.com"
-          git add gamelog.json
-          git diff --cached --quiet && echo "Rien à publier" && exit 0
-          git commit -m "Derniers matchs $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3 4; do git pull --rebase -q && git push && exit 0; sleep 5; done
-          exit 1
+        run: python3 gamelog.py data/players.json data/gamelog.json
+      - name: Publier si changé (branche data)
+        run: ./publier_data.sh gamelog.json
