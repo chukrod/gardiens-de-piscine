@@ -775,7 +775,7 @@ var SPLIT0={'7ahxvyudmpb6chw3':[250.5,103.5,23.5],'qrd2dr84mpb6chw3':[276.5,53,2
 function gpOffOf(id){return (S.cfg.season||'2026-27')==='2026-27'?(GPOFF[id]||0):0;}
 var GPOFF={"23rdgkmympb6chw3":22,"3zbatxjempb6chw3":21,"7ahxvyudmpb6chw3":12,"fgonan41mpb6chw3":-10,"flfmjns8mpb6chw3":15,"fmjttx2zmpb6chw3":4,"fz0cic61mpb6chw3":18,"hv5twhximpb6chw3":0,"k31ly0bwmpb6chw3":34,"n8lf5me9mpb6chw3":9,"nc36o7wrmpb6chw3":37,"qohz32kdmpb6chw3":27,"qrd2dr84mpb6chw3":-3};
 function splitOf(tid,bank){var v=SPLIT0[tid];if(!v||Math.abs(v[0]+v[1]+v[2]-bank)>0.05)return null;return {F:v[0],D:v[1],G:v[2]};}
-function rxd(tid){var r=S.rx.get(tid)||{};return {f2:!!r.f2,ids:r.ids||[],act:r.act||[],bank:+r.bank||0,p0:r.p0||{},cw:r.cw||'',cn:+r.cn||0,dr:+r.dr||0,bk:r.bk||splitOf(tid,+r.bank||0),wk:r.wk||'',plan:r.plan||{},fx:!!r.fx,rt:{o:(r.rt&&r.rt.o)||[],i:(r.rt&&r.rt.i)||[]},hold:r.hold||{},ext:r.ext||{}};}
+function rxd(tid){var r=S.rx.get(tid)||{};return {f2:!!r.f2,ids:r.ids||[],act:r.act||[],bank:+r.bank||0,p0:r.p0||{},cw:r.cw||'',cn:+r.cn||0,dr:+r.dr||0,bk:r.bk||splitOf(tid,+r.bank||0),wk:r.wk||'',plan:r.plan||{},fx:!!r.fx,rt:{o:(r.rt&&r.rt.o)||[],i:(r.rt&&r.rt.i)||[]},hold:r.hold||{},ext:r.ext||{},ws:r.ws||{},lh:r.lh||{}};}
 function effPlan(r,w){var best=null;Object.keys(r.plan).sort().forEach(function(k){if(k<=w)best=r.plan[k];});return (best||r.act).filter(function(i){return r.ids.indexOf(i)>=0;});}
 /* fenêtre d'avertissement bloquante (alignement illégal) */
 function popup(title,msg){
@@ -864,10 +864,12 @@ function pack(tid,ids,act,claim,wk,drop){
   if(claim)cn++;
   Object.keys(st.r.plan).forEach(function(w){if(w>=cur)plan[w]=st.r.plan[w].filter(function(i){return ids.indexOf(i)>=0;});});
   var bk={F:Math.round(st.grp.F*100)/100,D:Math.round(st.grp.D*100)/100,G:Math.round(st.grp.G*100)/100};
+  var rolled=!!wk&&wk!==st.r.wk,ws={};
+  ids.forEach(function(i){var q=S.catalog.get(i),o=st.r.ws[i];ws[i]=(!rolled&&o!=null)?o:(q?q.pts:0);});
   var hold={},ext={};
   Object.keys(st.r.hold||{}).forEach(function(i){if(st.r.hold[i]===cur&&ids.indexOf(i)>=0)hold[i]=cur;});
   Object.keys(st.r.ext||{}).forEach(function(i){var e=st.r.ext[i];if(e.w===cur&&ids.indexOf(i)<0){var q=S.catalog.get(i);ext[i]={p0:q?q.pts:e.p0,w:cur};}});
-  return {hold:hold,ext:ext,ids:ids,act:act.filter(function(i){return ids.indexOf(i)>=0;}),bank:Math.round((bk.F+bk.D+bk.G)*100)/100,bk:bk,p0:p0,cw:cw,cn:cn,dr:(st.r.dr||0)+(drop?1:0),fx:1,f2:1,wk:wk||st.r.wk||cur,plan:plan,rt:st.r.rt};
+  return {ws:ws,lh:st.r.lh,hold:hold,ext:ext,ids:ids,act:act.filter(function(i){return ids.indexOf(i)>=0;}),bank:Math.round((bk.F+bk.D+bk.G)*100)/100,bk:bk,p0:p0,cw:cw,cn:cn,dr:(st.r.dr||0)+(drop?1:0),fx:1,f2:1,wk:wk||st.r.wk||cur,plan:plan,rt:st.r.rt};
 }
 var rolling={};
 function rollover(){
@@ -879,7 +881,16 @@ function rollover(){
     var na=r.plan[cur]?r.plan[cur].filter(function(i){return r.ids.indexOf(i)>=0;}):r.act;
     if(na!==r.act&&lineupIllegal(na,tid))na=r.act;
     rolling[tid]=1;
-    db.doc('rosters/'+tid).set(pack(tid,r.ids,na,false,cur)).then(function(){return r.wk?logTx('lineup',tid,tname(tid)+' : nouvel alignement pour '+wkLabel(cur)):null;}).catch(function(){}).then(function(){setTimeout(function(){delete rolling[tid];},4000);});
+    /* historique : on garde l'alignement et les points de chaque joueur pour la semaine qui se termine */
+    var lh=Object.assign({},r.lh);
+    if(r.wk&&Object.keys(r.ws).length){
+      var pp={},xx={},rr=Math.round;
+      r.ids.forEach(function(i){var q=S.catalog.get(i),w0=r.ws[i];if(q&&w0!=null)pp[i]=r.hold[i]?0:rr((q.pts-w0)*10)/10;});
+      Object.keys(r.ext).forEach(function(i){var q=S.catalog.get(i);if(q)xx[i]=rr((q.pts-(+r.ext[i].p0||0))*10)/10;});
+      lh[r.wk]={a:r.act.filter(function(i){return r.ids.indexOf(i)>=0;}),p:pp,x:xx};
+    }
+    var nd=pack(tid,r.ids,na,false,cur);nd.lh=lh;
+    db.doc('rosters/'+tid).set(nd).then(function(){return r.wk?logTx('lineup',tid,tname(tid)+' : nouvel alignement pour '+wkLabel(cur)):null;}).catch(function(){}).then(function(){setTimeout(function(){delete rolling[tid];},4000);});
   });
 }
 
@@ -1231,7 +1242,7 @@ function vTeam(){
   var tid=ui.team&&S.teams.has(ui.team)?ui.team:(S.teams.has(me.tid)?me.tid:ids[0]);
   if(!tid)return h('div',null,noTeamBanner(),h('div',{class:'card empty'},'Aucune équipe pour l\'instant.'));
   var t=S.teams.get(tid),st=teamStat(tid),canE0=canEditRoster(tid)&&rosterOpen();
-  var cur=wkNow(),wsel=(ui.week&&ui.week>=cur&&WEEKS.indexOf(ui.week)>=0)?ui.week:cur,planMode=wsel!==cur;
+  var cur=wkNow(),LHW=st.r.lh||{},wsel=(ui.week&&WEEKS.indexOf(ui.week)>=0&&(ui.week>=cur||LHW[ui.week]))?ui.week:cur,past=wsel<cur,planMode=wsel!==cur&&!past;
   var lk=!planMode&&lineupLocked(),canE=canE0&&!lk;var lkAdm=!planMode&&me.admin&&Date.now()>=lockAt(wkNow());
   var A=planMode?effPlan(st.r,wsel):st.act;
   var cnt={F:0,D:0,G:0};A.forEach(function(i){cnt[grpOf(S.catalog.get(i))]++;});
@@ -1239,7 +1250,7 @@ function vTeam(){
   var sel=h('select',{style:'font-weight:700;color:var(--ink)',onchange:function(e){ui.team=e.target.value;render();}},
     ids.map(function(id){return h('option',{value:id,selected:id===tid},S.teams.get(id).name+(id===me.tid?(LANG==='en'?' (me)':' (moi)'):''));}));
   var wsl=h('select',{style:'font-weight:700;color:var(--ink)',onchange:function(e){ui.week=e.target.value;render();}},
-    WEEKS.filter(function(w){return w>=cur;}).map(function(w){return h('option',{value:w,selected:w===wsel},wkLabel(w)+(w===cur?(LANG==='en'?' (current)':' (en cours)'):''));}));
+    WEEKS.filter(function(w){return w>=cur||LHW[w];}).map(function(w){return h('option',{value:w,selected:w===wsel},wkLabel(w)+(w===cur?(LANG==='en'?' (current)':' (en cours)'):(w<cur?(LANG==='en'?' (final)':' (terminée)'):'')));}));
   function setAct(id,on){
     if(on){var e0=listCheck(A,id,tid);if(e0){var pp=S.catalog.get(id);popup('Alignement illégal',e0+(/plafond/.test(e0)&&pp?' '+pp.n+' ('+money(pp.s)+') porterait ton salaire actif de '+money(salOf(tid,A))+' à '+money(salOf(tid,A.concat([id])))+'. Retire d\'abord un joueur actif ou choisis un joueur moins cher.':''));return;}}
     act(function(){
@@ -1294,6 +1305,21 @@ function vTeam(){
     });
     return h('div',{class:'card'},h('h2',null,'Choix de repêchage'),rows,h('p',{class:'mute',style:'font-size:12px;margin:0'},'Les choix reçus en échange sont surlignés. Ils s\'échangent dans l\'onglet Transactions.'));
   }
+  function pastCard(){
+    var H=LHW[wsel]||{a:[],p:{},x:{}},act=H.a||[],pp=H.p||{},xx=H.x||{};
+    function row(id,v,note){var q=S.catalog.get(id);return h('tr',null,h('td',null,posBadge(q&&q.pos)),h('td',null,q?nameCell(q,id):pname(id),note?h('span',{class:'mute',style:'margin-left:6px;font-size:12px'},note):null),h('td',{class:'mute'},q?q.t:''),h('td',{class:'n'},fmt(v)));}
+    function sec(label,arr,val){if(!arr.length)return [];var tot=arr.reduce(function(s,i){return s+(+val(i)||0);},0);
+      return [h('tr',{class:'grp'},h('td',{colspan:3},label),h('td',{class:'n ptsc'},inf.format(Math.round(tot*10)/10)))].concat(arr.slice().sort(function(a,b){return (val(b)||0)-(val(a)||0);}).map(function(i){return row(i,val(i),val===xv?L('(échangé)','(traded)'):'');}));}
+    function pv(i){return pp[i]==null?0:pp[i];}
+    function xv(i){return xx[i];}
+    var ben=Object.keys(pp).filter(function(i){return act.indexOf(i)<0;}),xs=Object.keys(xx);
+    var total=act.reduce(function(s,i){return s+pv(i);},0)+xs.reduce(function(s,i){return s+(+xx[i]||0);},0);
+    function g(arr,k){return arr.filter(function(i){return grpOf(S.catalog.get(i))===k;});}
+    return h('div',{class:'card'},h('h2',null,L('Alignement — ','Lineup — ')+wkLabel(wsel)+' ('+L('terminée','final')+')'),
+      h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Semaine ',wsl),h('span',{class:'mute'},L('Lecture seule · points de l\'équipe cette semaine : ','Read-only · team points this week: ')+inf.format(Math.round(total*10)/10))),
+      h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,h('th',null,'Pos'),h('th',null,'Joueur'),h('th',null,'LNH'),h('th',{class:'n'},'Pts'))),
+        h('tbody',null,sec(L('Attaquants','Forwards'),g(act,'F'),pv),sec(L('Défenseurs','Defensemen'),g(act,'D'),pv),sec(L('Gardien','Goalie'),g(act,'G'),pv),sec(L('Joueurs échangés (points comptés cette semaine)','Traded players (points counted this week)'),xs,xv),sec(L('Banc','Bench'),ben,pv)))));
+  }
   return h('div',null,noTeamBanner(),deadlineBanner(),
     h('div',{class:'card',style:'border-top:5px solid '+tcol(tid)},h('h2',{style:'display:flex;align-items:center;font-size:26px;text-transform:none;letter-spacing:.3px;color:var(--ink)'},dot(tid,true),h('select',{'aria-label':L('Voir une équipe','View a team'),style:'font-size:inherit;font-weight:inherit;letter-spacing:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:0;min-width:0;max-width:100%;flex:1;cursor:pointer;text-overflow:ellipsis',onchange:function(e){ui.team=e.target.value;render();}},ids.map(function(id){return h('option',{value:id,selected:id===tid},S.teams.get(id).name+(id===me.tid?(LANG==='en'?' (me)':' (moi)'):''));}))),
       h('div',{class:'row',style:'justify-content:space-between'},
@@ -1306,14 +1332,14 @@ function vTeam(){
         null),
       bar(st.sal,capOf(tid)),
       h('div',{class:'mute'},'Gérant : '+(t.manager||(t.ownerId?'—':'équipe non réclamée')))),
-    h('div',{class:'card'},h('h2',null,planMode?'Alignement prévu — '+wkLabel(wsel):'Alignement actif'),
+    past?pastCard():h('div',{class:'card'},h('h2',null,planMode?'Alignement prévu — '+wkLabel(wsel):'Alignement actif'),
       h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Semaine ',wsl),h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Période ',perSel(true)),
         planMode?h('span',{class:'mute'},'Cet alignement s\'appliquera au début de la semaine (et aux suivantes sans plan). Actifs : '+A.length+'/15 · '+money(salA)+' / '+money(capOf(tid))):lkAdm?h('span',{class:'bad'},'🔒 '+L('Alignement verrouillé pour les gérants depuis ','Lineup locked for managers since ')+lockLabel()+L(' — tu peux quand même le modifier en tant que commissaire.',' — you can still edit it as commissioner.')):(lk&&canEditRoster(tid))?h('span',{class:'bad'},'🔒 '+tr('Alignement verrouillé depuis le début des matchs de la semaine')+' ('+lockLabel()+'). '+tr('Tu peux préparer les semaines suivantes.')):h('span',{class:'mute'},(!planMode&&canEditRoster(tid)?tr('Verrouillage : ')+lockLabel()+tr(' (premier match de la semaine). '):'')+tr('Modifications immédiates. Choisis une semaine à venir pour préparer ton alignement d\'avance.'))),
       lvToggle(),
       A.length?h('div',{class:'scroll'},h('table',null,head(),
         h('tbody',null,grp('Attaquants ('+cnt.F+'/'+LIM.F+')',ofG(A,'F'),true),grp('Défenseurs ('+cnt.D+'/'+LIM.D+')',ofG(A,'D'),true),grp('Gardien ('+cnt.G+'/'+LIM.G+')',ofG(A,'G'),true),retRows()))):h('div',{class:'empty'},'Aucun joueur actif.'),
       h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'⭐ '+tr('Keepers : coche jusqu\'à ')+keepN()+tr(' joueurs à garder (actifs ou au banc). Date limite : ')+keeperDeadlineLabel()+'. '+tr('Les autres joueurs seront libérés avant le prochain repêchage.'))),
-    h('div',{class:'card'},h('h2',null,'Banc'),
+    past?null:h('div',{class:'card'},h('h2',null,'Banc'),
       bench.length?h('div',{class:'scroll'},h('table',null,head(),h('tbody',null,bench.sort(byPts).map(function(i){return rowFor(i,false);})))):h('div',{class:'empty'},'Banc vide.')),
     pkCard());
 }
