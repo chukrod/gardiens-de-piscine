@@ -48,6 +48,7 @@ function render(){
   if(me.admin&&DUPS.length)v.append(h('div',{class:'banner'},'⚠ Joueur(s) présent(s) dans deux équipes : '+DUPS.map(pname).join(', ')+'. Libère-les dans une des deux équipes (onglet Alignement).'));
   if(/^a\d+$/.test(ui.season)){v.append(vArchive(+ui.season.slice(1)));return;}
   if(ui.season!=='cur'&&HIST){v.append(vSeason(+ui.season));return;}
+  if(!TEAMS_LOADED&&!loadErr&&db){v.append(h('div',{class:'empty'},L('Chargement…','Loading…')));return;} /* pas d'écran « aucune équipe » avant la 1re lecture des équipes */
   var fn={classement:vStand,direct:vLive,equipes:vTeam,joueurs:vPlayers,echanges:vTrades,repechage:vDraft,commissaire:vAdmin,bettman:vBettman}[ui.tab]||vStand;
   v.append(fn());
   rollover();
