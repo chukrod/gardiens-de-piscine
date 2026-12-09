@@ -1,0 +1,27 @@
+name: Tests du site
+on:
+  workflow_dispatch: {}
+  push:
+    paths:
+      - index.html
+      - js/**
+      - css/**
+      - tests/**
+      - .github/workflows/tests.yml
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Syntaxe des fichiers JS
+        run: for f in js/*.js; do node --check "$f" || exit 1; done
+      - name: Chaque fichier du site est bien chargé par index.html
+        run: for f in js/*.js; do grep -q "$f" index.html || { echo "manquant dans index.html : $f"; exit 1; }; done
+      - name: Calcul des points
+        run: node tests/points.test.js
