@@ -11,6 +11,7 @@ const ctx = (uid, email = uid + '@x.com', verified = true) => env.authenticatedC
 const adm = ctx('adm', 'charlesrodrigue@live.ca');
 const anna = ctx('anna'), bob = ctx('bob'), carl = ctx('carl'), nover = ctx('nover', 'n@x.com', false);
 const anon = env.unauthenticatedContext();
+const dan = ctx('dan'), eve = ctx('eve'), fay = ctx('fay');
 
 await env.withSecurityRulesDisabled(async (c) => {
   const d = c.firestore();
@@ -27,7 +28,8 @@ await env.withSecurityRulesDisabled(async (c) => {
 
 let ok = 0, ko = 0;
 async function t(nom, p) { try { await p; ok++; console.log('OK  ', nom); } catch (e) { ko++; console.log('ÉCHEC', nom, '-', String(e.message).split('\n')[0]); } }
-const S = (c) => c.firestore();
+const cache = new WeakMap();
+const S = (c) => { if (!cache.has(c)) cache.set(c, c.firestore()); return cache.get(c); };
 
 // lecture publique
 await t('lecture anonyme', assertSucceeds(getDoc(doc(S(anon), 'rosters/TA'))));
@@ -70,10 +72,10 @@ await t("gérant ne modifie pas l'équipe d'un autre", assertFails(updateDoc(doc
 await t('gérant ne se donne pas le propriétaire de sa propre équipe à un autre', assertFails(updateDoc(doc(S(anna), 'teams/TA'), { ownerId: 'carl' })));
 await t('gérant réclame une équipe libre', assertSucceeds(updateDoc(doc(S(carl), 'teams/TL'), { ownerId: 'carl', manager: 'Carl' })));
 await t('on ne vole pas une équipe déjà prise', assertFails(updateDoc(doc(S(carl), 'teams/TB'), { ownerId: 'carl', manager: 'Carl' })));
-await t('création de sa propre équipe (numéro = identifiant)', assertSucceeds(setDoc(doc(S(ctx('dan')), 'teams/dan'), { name: 'D', ownerId: 'dan' })));
-await t('création d’une équipe au nom d’un autre refusée', assertFails(setDoc(doc(S(ctx('eve')), 'teams/zzz'), { name: 'Z', ownerId: 'eve' })));
-await t("création d'une équipe avec un autre propriétaire refusée", assertFails(setDoc(doc(S(ctx('fay')), 'teams/fay'), { name: 'F', ownerId: 'bob' })));
-await t("gérant crée l'alignement de sa nouvelle équipe", assertSucceeds(setDoc(doc(S(ctx('dan')), 'rosters/dan'), { ids: [], act: [] })));
+await t('création de sa propre équipe (numéro = identifiant)', assertSucceeds(setDoc(doc(S(dan), 'teams/dan'), { name: 'D', ownerId: 'dan' })));
+await t('création d’une équipe au nom d’un autre refusée', assertFails(setDoc(doc(S(eve), 'teams/zzz'), { name: 'Z', ownerId: 'eve' })));
+await t("création d'une équipe avec un autre propriétaire refusée", assertFails(setDoc(doc(S(fay), 'teams/fay'), { name: 'F', ownerId: 'bob' })));
+await t("gérant crée l'alignement de sa nouvelle équipe", assertSucceeds(setDoc(doc(S(dan), 'rosters/dan'), { ids: [], act: [] })));
 await t("gérant ne supprime pas une équipe", assertFails(deleteDoc(doc(S(anna), 'teams/TA'))));
 await t("commissaire change le propriétaire", assertSucceeds(updateDoc(doc(S(adm), 'teams/TB'), { ownerId: null })));
 // réglages
