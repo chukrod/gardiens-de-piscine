@@ -1305,8 +1305,6 @@ function vTeam(){
           h('div',null,h('b',null,Math.max(0,dropsLeft(tid))+'/'+S.cfg.maxDrops),h('span',null,'Libérations (saison)'))),
         null),
       bar(st.sal,capOf(tid)),
-      (function(){var y=seasonLabel(),rt=rtOf(tid),out=rt.o.filter(function(e){return e.y===y;}),inn=rt.i.filter(function(e){return e.y===y&&st.ids.indexOf(e.p)>=0;});if(!out.length&&!inn.length)return null;
-        return h('div',{class:'mute',style:'font-size:12px;margin-top:4px'},L('Salaire retenu cette année','Retained salary this year')+' : '+out.map(function(e){return '+'+money(e.a)+' ('+pname(e.p)+')';}).concat(inn.map(function(e){return '−'+money(e.a)+' ('+pname(e.p)+')';})).join(' · '));})(),
       h('div',{class:'mute'},'Gérant : '+(t.manager||(t.ownerId?'—':'équipe non réclamée')))),
     h('div',{class:'card'},h('h2',null,planMode?'Alignement prévu — '+wkLabel(wsel):'Alignement actif'),
       h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Semaine ',wsl),h('label',{style:'font-size:12px;font-weight:700;color:var(--ink)'},'Période ',perSel(true)),
