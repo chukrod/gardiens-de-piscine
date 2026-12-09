@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function connecte() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    /* REMPLACE par le(s) courriel(s) Google du ou des commissaires (en minuscules). */
+    function commissaire() {
+      return connecte() && request.auth.token.email.lower() in ['charlesrodrigue@live.ca','michael.lapointe63@gmail.com'];
+    }
+
+    /* Tout le monde peut lire (le site est public). */
+    match /{collection}/{document=**} {
+      allow read: if true;
+    }
+
+    /* Réglages de la ligue : seulement le commissaire. */
+    match /config/{d} { allow write: if commissaire(); }
+    match /overrides/{d} { allow write: if commissaire(); }
+    match /draft/{d} { allow write: if commissaire(); }
+
+    /* Le reste (équipes, alignements, échanges, choix, journal) : tout participant connecté avec Google. */
+    match /teams/{d} { allow write: if connecte(); }
+    match /rosters/{d} { allow write: if connecte(); }
+    match /trades/{d} { allow write: if connecte(); }
+    match /picks/{d} { allow write: if connecte(); }
+    match /log/{d} { allow create: if connecte(); }
+  }
+}

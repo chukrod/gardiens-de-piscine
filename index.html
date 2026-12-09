@@ -965,12 +965,14 @@ function applyTrade(t){
       }
       defer(da,sa,t.give,t.get);defer(dbb,sb,t.get,t.give);
     })();
+    if(t.id&&!me.admin){da.via=t.id;dbb.via=t.id;} /* permet aux règles de sécurité de reconnaître l'échange accepté */
     chain=chain.then(function(){return db.doc('rosters/'+t.from).set(da);}).then(function(){return db.doc('rosters/'+t.to).set(dbb);});
   }
   if(gpk.length||tpk.length){
     var o=Object.assign({},S.picks.o);gpk.forEach(function(k){o[k]=t.to;});tpk.forEach(function(k){o[k]=t.from;});
     var n=Object.assign({},S.picks.n||{});[t.from,t.to].forEach(function(id){n[id]=tname(id);});
-    chain=chain.then(function(){return db.doc('picks/main').set({o:o,n:n});});
+    var pd={o:o,n:n};if(t.id&&!me.admin)pd.via=t.id;
+    chain=chain.then(function(){return db.doc('picks/main').set(pd);});
   }
   return chain.then(function(){return logTx(t.undoOf?'tradeundo':'trade',t.from,(t.undoOf?'Échange annulé : ':'Échange : ')+tname(t.from)+' donne '+tradeLine(t.give,gpk,t.ret)+' ⇄ '+tname(t.to)+' donne '+tradeLine(t.get,tpk,t.ret),t.undoOf?{undo:t.undoOf}:{tr:{from:t.from,to:t.to,give:t.give,get:t.get,gpk:gpk,tpk:tpk,ret:t.ret||{}}});}).then(function(){if(benched.length)popup('Échange conclu — alignement ajusté','Pour respecter le plafond salarial, ces joueurs arrivent au banc : '+benched.join(', ')+'.');});
 }

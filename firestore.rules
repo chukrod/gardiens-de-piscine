@@ -5,9 +5,33 @@ service cloud.firestore {
     function connecte() {
       return request.auth != null && request.auth.token.email_verified == true;
     }
-    /* REMPLACE par le(s) courriel(s) Google du ou des commissaires (en minuscules). */
+    /* Courriels Google des commissaires (en minuscules). */
     function commissaire() {
       return connecte() && request.auth.token.email.lower() in ['charlesrodrigue@live.ca','michael.lapointe63@gmail.com'];
+    }
+    function equipe(t) {
+      return get(/databases/$(database)/documents/teams/$(t)).data;
+    }
+    /* le gérant connecté est le propriétaire de l'équipe t */
+    function gerant(t) {
+      return connecte() && exists(/databases/$(database)/documents/teams/$(t))
+        && equipe(t).get('ownerId', null) == request.auth.uid;
+    }
+    /* échange en attente qui touche l'équipe t et dont le destinataire est le gérant connecté :
+       c'est lui qui l'accepte, ce qui modifie aussi l'alignement de l'autre équipe (champ « via » = numéro de l'échange) */
+    function echangeAccepte(t) {
+      return connecte() && request.resource.data.get('via', null) is string
+        && exists(/databases/$(database)/documents/trades/$(request.resource.data.via))
+        && get(/databases/$(database)/documents/trades/$(request.resource.data.via)).data.status == 'pending'
+        && (get(/databases/$(database)/documents/trades/$(request.resource.data.via)).data.from == t
+            || get(/databases/$(database)/documents/trades/$(request.resource.data.via)).data.to == t)
+        && gerant(get(/databases/$(database)/documents/trades/$(request.resource.data.via)).data.to);
+    }
+    function echangeAcceptePicks() {
+      return connecte() && request.resource.data.get('via', null) is string
+        && exists(/databases/$(database)/documents/trades/$(request.resource.data.via))
+        && get(/databases/$(database)/documents/trades/$(request.resource.data.via)).data.status == 'pending'
+        && gerant(get(/databases/$(database)/documents/trades/$(request.resource.data.via)).data.to);
     }
 
     /* Tout le monde peut lire (le site est public). */
@@ -20,11 +44,43 @@ service cloud.firestore {
     match /overrides/{d} { allow write: if commissaire(); }
     match /draft/{d} { allow write: if commissaire(); }
 
-    /* Le reste (équipes, alignements, échanges, choix, journal) : tout participant connecté avec Google. */
-    match /teams/{d} { allow write: if connecte(); }
-    match /rosters/{d} { allow write: if connecte(); }
-    match /trades/{d} { allow write: if connecte(); }
-    match /picks/{d} { allow write: if connecte(); }
+    /* Équipes : le commissaire fait tout ; un gérant modifie sa propre équipe (sans changer le propriétaire),
+       réclame une équipe libre, ou crée sa propre équipe (numéro = son identifiant). */
+    match /teams/{t} {
+      allow update: if commissaire()
+        || (gerant(t) && request.resource.data.get('ownerId', null) == resource.data.get('ownerId', null))
+        || (connecte() && resource.data.get('ownerId', null) == null
+            && request.resource.data.ownerId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerId', 'manager']));
+      allow create: if commissaire()
+        || (connecte() && t == request.auth.uid && request.resource.data.ownerId == request.auth.uid);
+      allow delete: if commissaire();
+    }
+
+    /* Alignements : le commissaire, le gérant de l'équipe, ou le gérant qui accepte un échange en attente. */
+    match /rosters/{t} {
+      allow create, update: if commissaire() || gerant(t) || echangeAccepte(t);
+      allow delete: if commissaire();
+    }
+
+    /* Échanges : on propose depuis sa propre équipe ; le destinataire accepte ou refuse ; l'auteur peut annuler. */
+    match /trades/{d} {
+      allow create: if commissaire()
+        || (gerant(request.resource.data.from) && request.resource.data.status == 'pending');
+      allow update: if commissaire()
+        || (gerant(resource.data.to) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolved'])
+            && request.resource.data.status in ['done', 'declined'])
+        || (gerant(resource.data.from) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolved'])
+            && request.resource.data.status == 'cancelled');
+      allow delete: if commissaire();
+    }
+
+    /* Choix de repêchage : le commissaire, ou le gérant qui accepte un échange en attente. */
+    match /picks/{d} {
+      allow write: if commissaire() || (d == 'main' && echangeAcceptePicks());
+    }
+
+    /* Journal : tout participant connecté peut y ajouter une ligne, personne ne peut la modifier. */
     match /log/{d} { allow create: if connecte(); }
   }
 }

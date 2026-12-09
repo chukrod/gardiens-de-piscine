@@ -1,0 +1,29 @@
+name: Test des règles de sécurité
+on:
+  workflow_dispatch: {}
+  push:
+    paths:
+      - firestore.rules
+      - tests/**
+      - .github/workflows/regles-test.yml
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Installer
+        working-directory: tests
+        run: npm install --no-audit --no-fund
+      - name: Tester les règles
+        working-directory: tests
+        run: npx --yes firebase-tools@13 emulators:exec --only firestore --project pool-test --config ../firebase.json "node regles.test.js"
