@@ -162,6 +162,7 @@ textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,monospace;fo
 #lang{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:3px 10px;font-weight:700;cursor:pointer}
 input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--card)}
 .pkgrp{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}.pkgrp:first-of-type{border-top:0;margin-top:0;padding-top:0}.pkyr{font-weight:700;text-decoration:underline;margin-bottom:4px}
+.dcd{font-variant-numeric:tabular-nums;font-weight:700;margin-left:10px;white-space:nowrap}.dcd.pre{color:var(--mute)}.dcd.low{color:var(--red)}.dcd.late{color:var(--red);animation:dblink 1s step-end infinite}.dcd.big{font-size:clamp(18px,2.4vw,40px);margin-left:18px}@keyframes dblink{50%{opacity:.35}}
 .popup{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}.popbox{background:var(--card);color:var(--ink);border:2px solid var(--red);border-radius:10px;max-width:460px;width:100%;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.5)}.popbox h3{margin:0 0 8px;color:var(--red)}.popbox p{margin:0 0 14px;line-height:1.45}
 </style>
 </head>
@@ -497,15 +498,51 @@ function undoDraft(y,slot){
   act(function(){
     var sel=slot.sel,tid=sel.tid,chain=Promise.resolve();
     if(S.rx.has(tid)){var st=teamStat(tid);if(st.ids.indexOf(sel.pid)>=0)chain=db.doc('rosters/'+tid).set(pack(tid,st.ids.filter(function(i){return i!==sel.pid;}),st.act,false));}
-    return chain.then(function(){var d=Object.assign({},dDoc(y));d.sel=Object.assign({},d.sel);delete d.sel[slot.key];return db.doc('draft/y'+y).set(d);});
+    return chain.then(function(){var d=Object.assign({},dDoc(y));d.sel=Object.assign({},d.sel);delete d.sel[slot.key];d.rst=new Date().toISOString();return db.doc('draft/y'+y).set(d);});
   },'Choix annulé.');
 }
-function saveDraftCfg(y,patch){return act(function(){return db.doc('draft/y'+y).set(Object.assign({},dDoc(y),patch));},'Ordre enregistré.');}
+function saveDraftCfg(y,patch,msg){return act(function(){return db.doc('draft/y'+y).set(Object.assign({},dDoc(y),patch));},msg||'Ordre enregistré.');}
+/* chronomètre du repêchage : début + temps limite par choix (le décompte repart à chaque choix) */
+function dClock(y){
+  var d=dDoc(y),secs=+d.secs||0,st=d.start?(Date.parse(d.start)||0):0,now=Date.now();
+  if(!dNext(y))return {s:'done'};
+  if(st&&now<st)return {s:'pre',left:Math.ceil((st-now)/1000)};
+  if(!secs)return {s:'off'};
+  var o=st,lat='';
+  dSlots(y).forEach(function(row){row.forEach(function(x){if(x.sel&&String(x.sel.at||'')>lat)lat=String(x.sel.at);});});
+  [lat,d.rst||''].forEach(function(v){var m=v?(Date.parse(v)||0):0;if(m>o)o=m;});
+  if(!o)return {s:'idle',left:secs};
+  var left=Math.ceil((o+secs*1000-now)/1000);
+  return left>0?{s:'run',left:left}:{s:'late',left:0,over:-left};
+}
+function fmtClk(s){s=Math.max(0,s);var hh=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;return (hh?hh+':'+String(mm).padStart(2,'0'):mm)+':'+String(ss).padStart(2,'0');}
+function dClockFill(el){
+  var c=dClock(+el.getAttribute('data-y')),t='',cl='dcd'+(el.className.indexOf('big')>=0?' big':'');
+  if(c.s==='pre'){t=L('Début du repêchage dans ','Draft starts in ')+fmtClk(c.left);cl+=' pre';}
+  else if(c.s==='idle'){t='⏱ '+fmtClk(c.left);cl+=' pre';}
+  else if(c.s==='run'){t='⏱ '+fmtClk(c.left);if(c.left<=10)cl+=' low';}
+  else if(c.s==='late'){t='⏱ 0:00 · '+L('temps écoulé','time is up')+' (+'+fmtClk(c.over)+')';cl+=' late';}
+  if(el.textContent!==t)el.textContent=t;
+  if(el.className!==cl)el.className=cl;
+}
+function dClockEl(y,big){var el=h('span',{class:'dcd'+(big?' big':''),'data-y':y});dClockFill(el);return el;}
+setInterval(function(){document.querySelectorAll('.dcd').forEach(dClockFill);},1000);
 function draftAdminCards(y){
   var slots=dSlots(y),nxt=dNext(y),ord=dOrder(y),d=dDoc(y);
   var cards=[];
   /* carte commissaire */
   if(me.admin){
+    var sd='',stm='';
+    if(d.start){var dt=new Date(d.start);if(!isNaN(dt)){sd=dt.toLocaleDateString('en-CA',{timeZone:'America/Toronto'});stm=dt.toLocaleTimeString('en-GB',{timeZone:'America/Toronto',hour:'2-digit',minute:'2-digit'});}}
+    var fD=h('input',{type:'date',value:sd,style:'width:160px'}),fT=h('input',{type:'time',value:stm,style:'width:120px'}),fS=h('input',{type:'number',min:0,step:5,value:d.secs||0,style:'width:100px'});
+    cards.push(h('div',{class:'card'},h('h2',null,'Commissaire : chronomètre du repêchage '+y),
+      h('div',{class:'row'},h('label',null,'Date de début',fD),h('label',null,'Heure de départ (heure de Toronto)',fT),h('label',null,'Temps par choix (secondes, 0 = sans limite)',fS),
+        h('button',{class:'btn',disabled:busy,onclick:function(){
+          var s=Math.max(0,parseInt(fS.value,10)||0),ok=/^\d{4}-\d{2}-\d{2}$/.test(fD.value)&&/^\d{2}:\d{2}$/.test(fT.value);
+          saveDraftCfg(y,{start:ok?fD.value+'T'+fT.value+':00'+torOff(fD.value):'',secs:s,rst:''},'Chronomètre enregistré.');}},'Enregistrer'),
+        h('button',{class:'btn sec',disabled:busy,onclick:function(){saveDraftCfg(y,{rst:new Date().toISOString()},'Décompte redémarré.');}},'Redémarrer le décompte')),
+      h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Avant l\'heure de départ, un décompte vers le début s\'affiche. Ensuite, le temps par choix repart à zéro après chaque choix. Le décompte est visible sur la page du repêchage et en mode écran ; il ne passe pas le tour automatiquement.'),
+      h('div',{style:'margin-top:6px'},dClockEl(y))));
     var cur=ui.dslot?(function(){var f=null;slots.forEach(function(row){row.forEach(function(x){if(x.key===ui.dslot)f=x;});});return f;})():null;
     var target=(cur&&!cur.sel)?cur:nxt;
     var host=h('div');
@@ -528,7 +565,7 @@ function draftAdminCards(y){
     cards.push(h('div',{class:'card'},h('h2',null,'Commissaire : saisir le choix'),
       target?h('div',{style:'margin-bottom:10px'},
         h('div',null,h('strong',null,'Ronde '+target.r+' · choix #'+target.n),' — ',dot(target.owner),h('strong',null,tname(target.owner)),target.owner!==target.orig?h('span',{class:'mute'},' (choix de '+onm(target.orig)+')'):null),
-        h('div',{class:'mute',style:'font-size:12px'},'Le joueur est ajouté automatiquement au banc de cette équipe.')):null,
+        dClockEl(y),h('div',{class:'mute',style:'font-size:12px'},'Le joueur est ajouté automatiquement au banc de cette équipe.')):null,
       h('label',null,'Chercher un joueur',inp),host));
     var lotCur=dLotOrder(y).slice(0,3),lotTeams=ord.slice(0,3);
     cards.push(h('div',{class:'card'},h('h2',null,'Commissaire : loterie 1re ronde '+y),
@@ -588,7 +625,7 @@ function drawBoard(){
   var ov=h('div',{id:'dboard'});
   var cols=slots.length;
   ov.append(h('div',{class:'dh'},h('h1',null,L('Repêchage ','Draft ')+y+' · '+S.cfg.name),
-    h('div',{class:'dnx'},nxt?[L('Au tour de : ','On the clock: '),dot(nxt.owner),h('strong',null,tname(nxt.owner)),h('span',{class:'mute'},L('  · ronde '+nxt.r+' · choix #'+nxt.n,'  · round '+nxt.r+' · pick #'+nxt.n))]:h('strong',null,L('Repêchage terminé !','Draft complete!'))),
+    h('div',{class:'dnx'},nxt?[L('Au tour de : ','On the clock: '),dot(nxt.owner),h('strong',null,tname(nxt.owner)),h('span',{class:'mute'},L('  · ronde '+nxt.r+' · choix #'+nxt.n,'  · round '+nxt.r+' · pick #'+nxt.n)),dClockEl(y,true)]:h('strong',null,L('Repêchage terminé !','Draft complete!'))),
     h('span',{class:'mute',style:'font-size:clamp(12px,1.3vw,22px)'},done+'/'+total),
     me.admin&&latest?h('button',{class:'btn sec',disabled:busy,onclick:function(){if(confirm(L('Annuler le dernier choix ('+tname(latest.owner)+' : '+pname(latest.sel.pid)+') ?','Undo the last pick ('+tname(latest.owner)+': '+pname(latest.sel.pid)+')?')))undoDraft(y,latest);}},'↶ '+L('Annuler le dernier choix','Undo last pick')):null,
     h('button',{class:'btn sec',onclick:dbClose},'✕ '+L('Quitter','Exit'))));
@@ -651,7 +688,7 @@ function vDraft(){
     h('div',{class:'card'},h('h2',null,'Repêchage '+y),
       h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;color:var(--mute)'},'Année ',yearSel),h('label',{style:'font-size:12px;color:var(--mute)'},'Ronde ',rsel),
         h('span',{class:'mute'},done+'/'+total+' choix faits'),h('button',{class:'btn sec sm',onclick:function(){ui.dboard=true;DB.lastAt=undefined;render();}},'📺 '+L('Mode écran','Screen mode'))),
-      nxt?h('div',null,'Prochain choix : ',h('strong',null,'ronde '+nxt.r+' · #'+nxt.n),' — ',dot(nxt.owner),h('strong',null,tname(nxt.owner)),nxt.owner!==nxt.orig?h('span',{class:'mute'},' (choix de '+onm(nxt.orig)+')'):null):h('div',{class:'ok'},'Repêchage terminé.'),
+      nxt?h('div',null,'Prochain choix : ',h('strong',null,'ronde '+nxt.r+' · #'+nxt.n),' — ',dot(nxt.owner),h('strong',null,tname(nxt.owner)),nxt.owner!==nxt.orig?h('span',{class:'mute'},' (choix de '+onm(nxt.orig)+')'):null,dClockEl(y)):h('div',{class:'ok'},'Repêchage terminé.'),
       h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Les choix échangés dans l\'onglet Transactions sont déjà pris en compte : la colonne « Équipe qui repêche » montre le propriétaire actuel du choix.')),
     cards,board);
 }
@@ -1714,7 +1751,7 @@ function vBettman(){
   var cur=SUB.filter(function(s){return s[0]===ui.bsub;})[0]||SUB[0];
   var bar=h('div',{class:'row',style:'margin-bottom:12px;gap:6px;flex-wrap:wrap'},SUB.map(function(s){
     return h('button',{class:'btn'+(s===cur?'':' sec'),'aria-pressed':s===cur?'true':'false',onclick:function(){ui.bsub=s[0];render();}},s[1]);}));
-  return h('div',null,bar,cur[2]);
+  return h('div',null,bar,[].concat.apply([],cur[2]));
 }
 
 /* ---------- affichage ---------- */
