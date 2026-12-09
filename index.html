@@ -2442,7 +2442,7 @@ async function init(){
   setInterval(liveTick,15000);
   pollLiveFlag();setInterval(pollLiveFlag,90000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-lastLoad>60*1000)loadCatalog();});
-  sub(db.collection('log').orderBy('at','desc').limit(80),function(s){S.log=s.docs.map(function(d){var x=d.data();x.id=d.id;return x;}).filter(function(e){return e.kind!=='lineup';});});
+  sub(db.collection('log').orderBy('at','desc').limit(80),function(s){S.log=s.docs.map(function(d){var x=d.data();x.id=d.id;return x;}).filter(function(e){return e.kind!=='lineup'&&e.kind!=='test';});});
   sub(db.collection('teams'),function(s){TEAMS_LOADED=true;S.teams=new Map();s.docs.forEach(function(d){S.teams.set(d.id,d.data());});});
   sub(db.collection('rosters'),function(s){S.rosters=new Map();S.rx=new Map();s.docs.forEach(function(d){var x=d.data()||{};S.rosters.set(d.id,x.ids||[]);S.rx.set(d.id,x);});});
   sub(db.collection('draft'),function(s){S.draft={};s.docs.forEach(function(d){S.draft[d.id]=d.data();});});
