@@ -874,7 +874,8 @@ function pack(tid,ids,act,claim,wk,drop){
 var rolling={};
 function rollover(){
   if(!me.canWrite||!S.catalog.size||!S.rx.size||!S.meta.updated||busy)return;
-  var cur=wkNow();if(String(S.meta.updated).slice(0,10)<cur)return;
+  /* filet de sécurité : le robot (rollover.py) fait normalement ce changement lundi à 6 h, heure de Toronto, une fois les données du week-end à jour */
+  var cur=wkNow(),t0=Date.parse(cur+'T06:00:00'+torOff(cur));if(Date.now()<t0||Date.parse(S.meta.updated)<t0)return;
   S.teams.forEach(function(t,tid){
     if(!S.rx.has(tid)||rolling[tid])return;
     var r=rxd(tid);if(r.wk===cur)return;

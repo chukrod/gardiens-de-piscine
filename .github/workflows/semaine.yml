@@ -1,0 +1,31 @@
+name: Changement de semaine
+on:
+  schedule:
+    # lundi de 6 h à 19 h (Toronto, selon l'heure d'été), puis mardi matin en reprise
+    - cron: "17 10-23 * * 1"
+    - cron: "17 0-10 * * 2"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: semaine
+  cancel-in-progress: false
+jobs:
+  semaine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer le client Firestore
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          if [ -z "$FIREBASE_SA" ]; then echo "FIREBASE_SA absent : rien à faire."; exit 0; fi
+          pip install --quiet google-cloud-firestore
+      - name: Changer de semaine
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: python3 rollover.py players.json
