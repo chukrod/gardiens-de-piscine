@@ -483,12 +483,15 @@ function dNext(y){
   sl.forEach(function(row){row.forEach(function(x){if(!f&&!x.sel&&S.teams.has(x.owner))f=x;});});
   return f;
 }
-function dDeck(y){
-  var n=dNext(y),f=null,seen=false;if(!n)return null;
-  dSlots(y).forEach(function(row){row.forEach(function(x){if(!f&&seen&&!x.sel&&S.teams.has(x.owner))f=x;if(x.key===n.key)seen=true;});});
-  return f;
+function dDeck(y,k){
+  var n=dNext(y),out=[],seen=false;if(!n)return out;
+  dSlots(y).forEach(function(row){row.forEach(function(x){if(out.length<k&&seen&&!x.sel&&S.teams.has(x.owner))out.push(x);if(x.key===n.key)seen=true;});});
+  return out;
 }
-function dDeckEl(y,big){var x=dDeck(y);return x?h('span',{class:'ddeck'+(big?' big':'')},L('Ensuite : ','Next: '),dot(x.owner),h('strong',null,tname(x.owner)),h('span',{class:'mute'},' · #'+x.n)):null;}
+function dDeckEl(y,big){var l=dDeck(y,2);if(!l.length)return null;
+  var kids=[L('Ensuite : ','Next: ')];
+  l.forEach(function(x,i){if(i)kids.push(h('span',{class:'mute'},' › '));kids.push(dot(x.owner),h('strong',null,tname(x.owner)),h('span',{class:'mute'},' #'+x.n));});
+  return h('span',{class:'ddeck'+(big?' big':'')},kids);}
 function draftPlayer(y,slot,p){
   act(function(){
     var tid=slot.owner;if(!S.teams.has(tid))throw new Error('Équipe introuvable.');
