@@ -12,6 +12,31 @@ function pFPts(p,r){ /* points du pool pour un match */
   if(p.pos==='G')return Math.round(((r[3]==='W'?1.5:0)+(r[7]?3:0))*10)/10;
   return r[5];
 }
+/* statistiques par mois (octobre, novembre, ...) : totaux calculés par le robot dans gamelog.json (clé « m ») */
+function monthTable(p,isG,nid){
+  var mo=GLD&&GLD.m&&GLD.m[String(nid)];
+  if(!GLD)return h('p',{class:'mute'},L('Chargement…','Loading…'));
+  if(!mo||!mo.length)return h('p',{class:'mute'},L('Aucun match cette saison.','No games this season.'));
+  var lab=function(k){var t=new Date(k+'-15T12:00:00').toLocaleDateString(loc(),{month:'long'});return t.charAt(0).toUpperCase()+t.slice(1);};
+  var pct=function(sa,ga){return sa?((sa-ga)/sa).toFixed(3).replace(/^0/,''):'—';};
+  var pg=function(v,gp){return gp?(v/gp).toFixed(2):'—';};
+  var hd,cells,tot;
+  if(isG){
+    hd=[L('Mois','Month'),L('MJ','GP'),L('V','W'),L('D','L'),L('DP','OTL'),L('TA','SA'),L('BC','GA'),'%',L('BL','SO'),L('Pts pool','Pool pts')];
+    cells=function(r){return [r[1],r[2],r[3],r[4],r[5],r[6],pct(r[5],r[6]),r[7],Math.round((r[2]*1.5+r[7]*3)*10)/10];};
+    var T=mo.reduce(function(a,r){for(var i=1;i<9;i++)a[i]+=r[i];return a;},['',0,0,0,0,0,0,0,0]);
+    tot=cells(T);
+  }else{
+    hd=[L('Mois','Month'),L('MJ','GP'),L('B','G'),'A','Pts',L('Pts/MJ','Pts/GP'),'+/-',L('Tirs','SOG'),L('Pts AN','PP pts')];
+    cells=function(r){return [r[1],r[2],r[3],r[4],pg(r[4],r[1]),(r[5]>0?'+':'')+r[5],r[6],r[8]];};
+    var U=mo.reduce(function(a,r){for(var i=1;i<10;i++)a[i]+=r[i];return a;},['',0,0,0,0,0,0,0,0,0]);
+    tot=cells(U);
+  }
+  var ptsIdx=isG?8:3;
+  var body=mo.map(function(r){var c=cells(r);return h('tr',null,h('td',null,lab(r[0])),c.map(function(x,i){return h('td',{class:'n'+(i===ptsIdx?' ptsc':'')},x);}));});
+  var foot=h('tr',{class:'grp'},h('td',null,L('Saison','Season')),tot.map(function(x,i){return h('td',{class:'n'+(i===ptsIdx?' ptsc':'')},x);}));
+  return h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,hd.map(function(x,i){return h('th',{class:i>0?'n':null},x);}))),h('tbody',null,body,foot)));
+}
 function openPlayer(id){
   var p=S.catalog.get(id);if(!p)return;
   var old=document.getElementById('pcard');if(old)old.remove();
@@ -65,6 +90,8 @@ function openPlayer(id){
       h('div',null,gmHead(),h('br'),gmCells(p,wkMon)),
       h('h4',{style:'margin:12px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.4px'},L('5 derniers matchs','Last 5 games')),
       tbl,
+      h('h4',{style:'margin:12px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.4px'},L('Par mois','By month')),
+      monthTable(p,isG,nid),
       h('p',{class:'mute',style:'font-size:11px;margin:10px 0 0;text-align:right'},nid?h('a',{href:'https://www.nhl.com/player/'+nid,target:'_blank',rel:'noopener noreferrer',style:'color:inherit'},L('Profil complet sur NHL.com ↗','Full profile on NHL.com ↗')):null));
   }
   draw();

@@ -31,8 +31,9 @@ def one(p):
     try:
         j = maj_lnh.get(URL % p["nhl"])
     except Exception as e:
-        return p["nhl"], None, str(e)
-    g = sorted(j.get("gameLog", []), key=lambda x: x.get("gameDate", ""), reverse=True)[:5]
+        return p["nhl"], None, str(e), None
+    allg = sorted(j.get("gameLog", []), key=lambda x: x.get("gameDate", ""), reverse=True)
+    g = allg[:5]
     out = []
     for x in g:
         if p["pos"] == "G":
@@ -41,7 +42,36 @@ def one(p):
         else:
             out.append([x["gameDate"], x.get("opponentAbbrev", ""), x.get("homeRoadFlag", ""), x.get("goals", 0), x.get("assists", 0),
                         x.get("points", 0), x.get("plusMinus", 0), x.get("shots", 0), x.get("toi", ""), x.get("pim", 0), None, x.get("powerPlayPoints", 0), x.get("gameId")])
-    return p["nhl"], out, ""
+    return p["nhl"], out, "", mois(allg, p["pos"] == "G")
+
+
+def secs(t):
+    try:
+        m, s = str(t).split(":")
+        return int(m) * 60 + int(s)
+    except Exception:
+        return 0
+
+
+def mois(allg, gardien):
+    """Totaux par mois civil (date du match). Patineurs : [mois, MJ, B, A, PTS, +/-, tirs, PUN, pts AN, TOI total en s].
+    Gardiens : [mois, MJ, V, D, DP, tirs contre, buts contre, BL, TOI total en s]."""
+    m = {}
+    for x in allg:
+        k = x.get("gameDate", "")[:7]
+        if not k:
+            continue
+        if gardien:
+            d = x.get("decision", "")
+            v = m.setdefault(k, [k, 0, 0, 0, 0, 0, 0, 0, 0])
+            v[1] += 1; v[2] += d == "W"; v[3] += d == "L"; v[4] += d == "O"
+            v[5] += x.get("shotsAgainst", 0) or 0; v[6] += x.get("goalsAgainst", 0) or 0; v[7] += x.get("shutouts", 0) or 0; v[8] += secs(x.get("toi"))
+        else:
+            v = m.setdefault(k, [k, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+            v[1] += 1; v[2] += x.get("goals", 0) or 0; v[3] += x.get("assists", 0) or 0; v[4] += x.get("points", 0) or 0
+            v[5] += x.get("plusMinus", 0) or 0; v[6] += x.get("shots", 0) or 0; v[7] += x.get("pim", 0) or 0
+            v[8] += x.get("powerPlayPoints", 0) or 0; v[9] += secs(x.get("toi"))
+    return [m[k] for k in sorted(m)]
 
 
 def main(pj="players.json", gj="gamelog.json"):
@@ -51,16 +81,20 @@ def main(pj="players.json", gj="gamelog.json"):
     except Exception:
         old = {}
     prev = old.get("p", {})
+    prevm = old.get("m", {})
     todo = [p for p in data["players"] if p.get("nhl") and (p.get("gp") or 0) > 0]
-    res, fails = {}, 0
+    res, resm, fails = {}, {}, 0
     with ThreadPoolExecutor(max_workers=8) as ex:
-        for nhl, rows, err in ex.map(one, todo):
+        for nhl, rows, err, mo in ex.map(one, todo):
             if rows is None:
                 fails += 1
                 if str(nhl) in prev:
                     res[str(nhl)] = prev[str(nhl)]
+                if str(nhl) in prevm:
+                    resm[str(nhl)] = prevm[str(nhl)]
             else:
                 res[str(nhl)] = rows
+                resm[str(nhl)] = mo
     # temps de jeu en avantage numérique par match (rapport « timeonice » match par match) + totaux de la saison
     pp_game, season = {}, {}
     try:
@@ -96,7 +130,7 @@ def main(pj="players.json", gj="gamelog.json"):
                 r[10] = pp_game.get((int(nhl), r[12]))
     if len(res) < 0.8 * len(todo):
         sys.exit(f"ERREUR : seulement {len(res)}/{len(todo)} joueurs lus ({fails} échecs), rien n'est écrit")
-    new = {"season": data.get("season", ""), "p": res, "s": season}
+    new = {"season": data.get("season", ""), "p": res, "s": season, "m": resm}
     if {k: v for k, v in old.items() if k != "updated"} == new:
         print("Aucun changement"); return
     new["updated"] = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat()
