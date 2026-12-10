@@ -37,6 +37,45 @@ function monthTable(p,isG,nid){
   var foot=h('tr',{class:'grp'},h('td',null,L('Saison','Season')),tot.map(function(x,i){return h('td',{class:'n'+(i===ptsIdx?' ptsc':'')},x);}));
   return h('div',{class:'scroll'},h('table',null,h('thead',null,h('tr',null,hd.map(function(x,i){return h('th',{class:i>0?'n':null},x);}))),h('tbody',null,body,foot)));
 }
+/* historique d'un joueur dans le pool : repêchage et échanges (tirés du repêchage et du journal, qui ne sont jamais effacés) */
+function pHistory(id){
+  var p=S.catalog.get(id),out=[],undone={};
+  var TX=S.txlog||S.log;
+  TX.forEach(function(e){if(e.undo)undone[e.undo]=1;});
+  Object.keys(S.draft||{}).forEach(function(dk){
+    var y=+dk.slice(1),sel=(S.draft[dk]||{}).sel||{};
+    Object.keys(sel).forEach(function(k){
+      var x=sel[k];if(!x||x.pid!==id)return;
+      var m=/^y(\d+)_r(\d+)_(.+)$/.exec(k),n=null;
+      try{dSlots(y).forEach(function(row){row.forEach(function(sl){if(sl.key===k)n=sl.n;});});}catch(e){}
+      out.push({at:x.at||'',ico:'📝',main:L('Repêché en ','Drafted in ')+y+' · '+L('ronde ','round ')+(m?m[2]:'?')+(n?' · '+L('choix #','pick #')+n:'')+' — '+tname(x.tid),sub:m&&m[3]!==x.tid?L('Choix de ','Pick from ')+onm(m[3]):''});
+    });
+  });
+  TX.forEach(function(e){
+    if(e.kind!=='trade')return;
+    var x=e.tr,from=null,to=null,txt=String(e.text||'').replace(/^Échange : /,'');
+    if(x){
+      if((x.give||[]).indexOf(id)>=0){from=tname(x.from);to=tname(x.to);}
+      else if((x.get||[]).indexOf(id)>=0){from=tname(x.to);to=tname(x.from);}
+    }else if(p){
+      var m=/^(.+?) donne (.*) ⇄ (.+?) donne (.*)$/.exec(txt);
+      if(m){if(m[2].indexOf(p.n)>=0){from=m[1];to=m[3];}else if(m[4].indexOf(p.n)>=0){from=m[3];to=m[1];}}
+    }
+    if(!from)return;
+    var pc=x&&x.ret&&+x.ret[id]>0?' · '+L('salaire retenu ','salary retained ')+x.ret[id]+' %':'';
+    out.push({at:e.at||'',ico:'🔁',main:L('Échangé : ','Traded: ')+from+' → '+to+pc+(undone[e.id]?' ('+L('annulé','cancelled')+')':''),sub:txt,dim:!!undone[e.id]});
+  });
+  return out.sort(function(a,b){return String(b.at).localeCompare(String(a.at));});
+}
+function historyBlock(id){
+  var list=pHistory(id);
+  if(!list.length)return h('p',{class:'mute'},L('Aucun repêchage ni échange pour ce joueur dans le pool.','No draft or trade for this player in the pool.'));
+  var fd=function(d){return d?new Date(d).toLocaleDateString(loc(),{day:'numeric',month:'short',year:'numeric',timeZone:'America/Toronto'}):'';};
+  return h('div',null,list.map(function(x){
+    return h('div',{style:'padding:6px 0;border-top:1px solid var(--line);font-size:13px'+(x.dim?';opacity:.6':'')},
+      h('div',null,x.ico+' ',h('span',{class:'mute'},fd(x.at)+' · '),h('b',null,x.main)),
+      x.sub?h('div',{class:'mute',style:'font-size:11px;margin:2px 0 0 22px'},x.sub):null);}));
+}
 function openPlayer(id){
   var p=S.catalog.get(id);if(!p)return;
   var old=document.getElementById('pcard');if(old)old.remove();
@@ -92,6 +131,8 @@ function openPlayer(id){
       tbl,
       h('h4',{style:'margin:12px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.4px'},L('Par mois','By month')),
       monthTable(p,isG,nid),
+      h('h4',{style:'margin:12px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.4px'},L('Historique dans le pool','Pool history')),
+      historyBlock(id),
       h('p',{class:'mute',style:'font-size:11px;margin:10px 0 0;text-align:right'},nid?h('a',{href:'https://www.nhl.com/player/'+nid,target:'_blank',rel:'noopener noreferrer',style:'color:inherit'},L('Profil complet sur NHL.com ↗','Full profile on NHL.com ↗')):null));
   }
   draw();
