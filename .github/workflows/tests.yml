@@ -7,6 +7,7 @@ on:
       - js/**
       - css/**
       - tests/**
+      - update_all.py
       - .github/workflows/tests.yml
 permissions:
   contents: read
@@ -27,3 +28,5 @@ jobs:
           for f in js/*.js; do grep -q "$f" index.html || { echo "manquant dans index.html : $f"; exit 1; }; done
       - name: Calcul des points
         run: node tests/points.test.js
+      - name: Suivi des changements d'équipe
+        run: python3 tests/equipes_test.py

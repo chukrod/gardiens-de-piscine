@@ -241,6 +241,42 @@ def update_sched(data, today, fetch=None, nweeks=4):
 TEAMS_FALLBACK = "ANA BOS BUF CAR CBJ CGY CHI COL DAL DET EDM FLA LAK MIN MTL NJD NSH NYI NYR OTT PHI PIT SEA SJS STL TBL TOR UTA VAN VGK WPG WSH".split()
 
 
+ESPN_CODE = {"LA": "LAK", "NJ": "NJD", "SJ": "SJS", "TB": "TBL", "UTAH": "UTA"}
+
+
+def norm_nom(n):
+    import unicodedata
+    n = unicodedata.normalize("NFKD", n).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z]", "", n)
+
+
+def espn_teams(fetch):
+    """{nom normalisé: code d'équipe} d'après les alignements ESPN ; vide si la lecture est incomplète ou douteuse."""
+    try:
+        teams = fetch("https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/teams?limit=40")["sports"][0]["leagues"][0]["teams"]
+        out, dup, ok = {}, set(), 0
+        for t in teams:
+            ab = t["team"]["abbreviation"]
+            r = fetch(f"https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/teams/{t['team']['id']}/roster")
+            n = 0
+            for g in r.get("athletes", []):
+                for a in g.get("items", []):
+                    k = norm_nom(a["fullName"]); n += 1
+                    if k in out and out[k] != ESPN_CODE.get(ab, ab):
+                        dup.add(k)
+                    out[k] = ESPN_CODE.get(ab, ab)
+            ok += n > 15
+        if ok < len(teams) - 1 or len(out) < 600:
+            print(f"ESPN : alignements incomplets ({ok}/{len(teams)}, {len(out)} joueurs) : ignorés")
+            return {}
+        for k in dup:
+            out.pop(k, None)  # deux joueurs du même nom : on ne s'y fie pas
+        return out
+    except Exception as e:
+        print("ESPN inaccessible pour les équipes :", e)
+        return {}
+
+
 def update_teams(data, fetch=None):
     """Équipe actuelle de chaque joueur selon l'alignement officiel de chaque équipe (change dès la transaction)."""
     fetch = fetch or maj_lnh.get
@@ -265,11 +301,24 @@ def update_teams(data, fetch=None):
     if ok < len(codes) - 1 or len(owner) < 600:
         print(f"Alignements : {ok}/{len(codes)} équipes lues, {len(owner)} joueurs : équipes laissées telles quelles")
         return
+    esp = espn_teams(fetch)
     moved = []
     for p in data["players"]:
         c = owner.get(p.get("nhl"))
-        if c and p.get("t") != c:
-            moved.append((p["n"], p.get("t"), c)); p["t"] = c
+        e = esp.get(norm_nom(p["n"])) if esp else None
+        if c:
+            # 1) l'alignement officiel a changé depuis la dernière fois : il fait foi
+            if "tn" in p and p["tn"] != c:
+                if p.get("t") != c:
+                    moved.append((p["n"], p.get("t"), c)); p["t"] = c
+            # 2) sinon, ESPN a enregistré une transaction avant l'API de la LNH (plusieurs heures de retard) : on la suit
+            elif "te" in p and e and p["te"] != e and p.get("t") != e:
+                moved.append((p["n"], p.get("t"), e + " (ESPN)")); p["t"] = e
+            elif "tn" not in p and p.get("t") != c:
+                moved.append((p["n"], p.get("t"), c)); p["t"] = c
+            p["tn"] = c
+        if e:
+            p["te"] = e
     print("Changements d'équipe :", moved[:10], "(" + str(len(moved)) + ")")
 
 
