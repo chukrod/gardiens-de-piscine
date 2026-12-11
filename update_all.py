@@ -2,7 +2,8 @@
 """Mise à jour complète de players.json : points LNH + blessures ESPN + historique.
 Usage : python3 update_all.py [players.json] [--skip-nhl] [--injuries-file fichier.json]
 Ne modifie JAMAIS les salaires (s). Chaque étape échoue sans rien casser."""
-import json, sys, re, subprocess, datetime, urllib.request
+import json
+import os, sys, re, subprocess, datetime, urllib.request
 from zoneinfo import ZoneInfo
 import maj_lnh
 
@@ -272,6 +273,42 @@ def update_teams(data, fetch=None):
     print("Changements d'équipe :", moved[:10], "(" + str(len(moved)) + ")")
 
 
+def apply_manual_teams(data, fetch=None):
+    """Transactions LNH pas encore reflétées par l'API des alignements : equipes.json (à côté de players.json),
+    format {"id NHL": "ÉQUIPE"}. Chaque ligne s'efface toute seule quand l'API officielle confirme la nouvelle équipe."""
+    f = os.path.join(os.path.dirname(os.path.abspath(PATH)), "equipes.json")
+    if not os.path.exists(f):
+        return
+    fetch = fetch or maj_lnh.get
+    try:
+        manual = json.load(open(f, encoding="utf-8"))
+    except Exception as e:
+        print("equipes.json illisible :", e)
+        return
+    left, done = {}, []
+    by = {p.get("nhl"): p for p in data["players"]}
+    for nid, team in manual.items():
+        p = by.get(int(nid))
+        if not p:
+            continue
+        try:
+            api = fetch(f"https://api-web.nhle.com/v1/player/{nid}/landing").get("currentTeamAbbrev")
+        except Exception:
+            api = None
+        if api == team:
+            done.append(p["n"])  # l'API a rattrapé : la correction n'est plus nécessaire
+            p["t"] = team
+        else:
+            left[nid] = team
+            if p.get("t") != team:
+                print("Équipe corrigée à la main :", p["n"], p.get("t"), "->", team)
+                p["t"] = team
+    if done:
+        print("Corrections d'équipe confirmées par la LNH, retirées :", done)
+    if left != manual:
+        json.dump(left, open(f, "w", encoding="utf-8"), ensure_ascii=False)
+
+
 def update_games(data, today, fetch=None):
     """Matchs LNH (id, équipes, date) pour les liens vers nhl.com de l'onglet « En direct »."""
     fetch = fetch or maj_lnh.get
@@ -312,6 +349,7 @@ def main():
     update_locks(data, today, cfg=fetch_cfg())
     update_games(data, today)
     update_teams(data)
+    apply_manual_teams(data)
     update_sched(data, today)
     # n'écrit que si quelque chose a vraiment changé (évite ~100 commits inutiles par jour)
     prev = json.loads(orig)

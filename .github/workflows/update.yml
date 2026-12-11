@@ -27,4 +27,4 @@ jobs:
       - name: Mettre à jour players.json
         run: python3 update_all.py data/players.json
       - name: Publier si changé (branche data)
-        run: ./publier_data.sh players.json
+        run: ./publier_data.sh players.json equipes.json
