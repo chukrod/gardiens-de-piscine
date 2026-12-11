@@ -58,6 +58,8 @@ equipes.forEach(tm => {
   for (let y of [2027, 2028]) for (let r = 1; r <= 11; r++) c.S.picks.o[`y${y}_r${r}_${tm.tid}`] = tm.tid;
   c.S.picks.n[tm.tid] = tm.name;
 });
+const [eA, eB] = Object.keys(c.S.picks.n);
+c.S.picks.o[`y2028_r1_${eA}`] = eB; c.S.picks.o[`y2028_r3_${eB}`] = eA; /* échanges faits pendant la saison 2026-27 */
 store.set('picks/main', J(c.S.picks));
 sync();
 const ids = [...c.S.teams.keys()];
@@ -90,7 +92,10 @@ t('archive : 1 saison, classement final avec les bons points', () => {
   assert.deepEqual(a[0].rows.map(r => r.pts), a[0].rows.map(r => r.pts).sort((x, y) => y - x)); });
 t('équipes : points et libérations remis à zéro, joueurs gardés conservés', () => ids.forEach(i => { const r = c.S.rx.get(i); assert.equal(r.bank, 0); assert.deepEqual(r.bk, { F: 0, D: 0, G: 0 }); assert.equal(r.dr, 0); assert.equal(r.ids.length, 8); }));
 t('points remis à zéro pour la nouvelle saison', () => { ids.forEach(i => assert.equal(c.teamStat(i).pts, 0)); });
-t('choix de repêchage des 2 années suivantes créés pour chaque équipe', () => ids.forEach(i => { for (const y of [2028, 2029]) for (const r of [1, 11]) assert.equal(c.S.picks.o[`y${y}_r${r}_${i}`], i); }));
+t('choix de repêchage des 2 années suivantes créés pour chaque équipe', () => ids.forEach(i => { for (const y of [2028, 2029]) for (const r of [1, 11]) assert.ok(c.S.picks.o[`y${y}_r${r}_${i}`], `y${y}_r${r}_${i} manquant`); }));
+t('choix de 2028 échangés avant la nouvelle saison : le nouveau propriétaire est conservé', () => { assert.equal(c.S.picks.o[`y2028_r1_${eA}`], eB); assert.equal(c.S.picks.o[`y2028_r3_${eB}`], eA); });
+t('choix de 2028 non échangés : propriétaire d\'origine', () => assert.equal(c.S.picks.o[`y2028_r2_${eA}`], eA));
+t('choix de 2029 (nouvelle année) : créés au propriétaire d\'origine, y compris pour les rondes dont le 2028 a été échangé', () => { assert.equal(c.S.picks.o[`y2029_r1_${eA}`], eA); assert.equal(c.S.picks.o[`y2029_r3_${eB}`], eB); });
 t('journal : nouvelle saison enregistrée', () => assert.ok(logs.some(l => l.kind === 'season')));
 
 console.log('Début de saison 2027-28 : le robot remet les joueurs à zéro');
