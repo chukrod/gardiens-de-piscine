@@ -64,7 +64,18 @@ function applyTrade(t){
         if(!t.undoOf)out.forEach(function(i){var p=S.catalog.get(i);if(p&&st.act.indexOf(i)>=0&&!(st.r.hold&&st.r.hold[i]))doc.ext[i]={p0:p.pts,w:cur};});
         inc.forEach(function(i){if(doc.ext[i])delete doc.ext[i];else if(!t.undoOf)doc.hold[i]=cur;});
       }
-      defer(da,sa,t.give,t.get);defer(dbb,sb,t.get,t.give);
+      /* échange fait AVANT le verrou de la semaine (premier match du lundi) : le joueur compte pour sa nouvelle équipe pour toute la semaine, comme sur Fantrax */
+      function carry(doc,st,out,doc2,inc,st2){
+        var r2=function(x){return Math.round(x*100)/100;};
+        out.forEach(function(i){var p=S.catalog.get(i);if(!p)return;
+          if(st.act.indexOf(i)>=0&&!(st.r.hold&&st.r.hold[i])){var k=grpOf(p);doc.bk[k]=r2(doc.bk[k]-gainOf(st.r,i));}
+          if(st.r.p0&&st.r.p0[i]!=null)doc2.p0[i]=st.r.p0[i];
+          if(st.r.ws&&st.r.ws[i]!=null)doc2.ws[i]=st.r.ws[i];
+        });
+        doc.bank=r2(doc.bk.F+doc.bk.D+doc.bk.G);
+      }
+      if(Date.now()<lockAt(cur)){carry(da,sa,t.give,dbb,t.get,sb);carry(dbb,sb,t.get,da,t.give,sa);}
+      else{defer(da,sa,t.give,t.get);defer(dbb,sb,t.get,t.give);}
     })();
     if(t.id&&!me.admin){da.via=t.id;dbb.via=t.id;} /* permet aux règles de sécurité de reconnaître l'échange accepté */
     chain=chain.then(function(){return db.doc('rosters/'+t.from).set(da);}).then(function(){return db.doc('rosters/'+t.to).set(dbb);});

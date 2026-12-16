@@ -171,20 +171,23 @@ def week_starts(today=None, cfg=None):
 
 
 def first_game(week, fetch=None):
-    """Heure UTC (ISO) du premier match LNH de la semaine commençant à `week` (lundi), ou None."""
+    """Heure UTC (ISO) du verrou des alignements de la semaine commençant à `week` (lundi) :
+    premier match LNH du lundi ; s'il n'y a aucun match le lundi, 19 h (heure de l'Est) ce lundi-là."""
     fetch = fetch or maj_lnh.get
-    d0 = datetime.date.fromisoformat(week)
-    end = (d0 + datetime.timedelta(days=6)).isoformat()
     j = fetch(SCHED + week)
     best = None
     for day in j.get("gameWeek", []):
-        if not (week <= day.get("date", "") <= end):
+        if day.get("date", "") != week:
             continue
         for g in day.get("games", []):
             if g.get("gameType") not in (2, 3) or not g.get("startTimeUTC"):
                 continue
             if best is None or g["startTimeUTC"] < best:
                 best = g["startTimeUTC"]
+    if best is None:
+        d0 = datetime.date.fromisoformat(week)
+        loc = datetime.datetime(d0.year, d0.month, d0.day, 19, 0, tzinfo=ZoneInfo("America/Toronto"))
+        best = loc.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return best
 
 

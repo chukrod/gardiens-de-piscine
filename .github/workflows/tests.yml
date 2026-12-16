@@ -34,3 +34,7 @@ jobs:
         run: node tests/saison.test.js
       - name: Bascule de saison côté robot
         run: python3 tests/saison_robot_test.py
+      - name: Échange avant / après le verrou des alignements
+        run: node tests/echange.test.js
+      - name: Verrou des alignements (premier match du lundi)
+        run: python3 tests/verrou_test.py
