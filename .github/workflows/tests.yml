@@ -38,5 +38,7 @@ jobs:
         run: node tests/echange.test.js
       - name: Verrou des alignements (premier match du lundi)
         run: python3 tests/verrou_test.py
+      - name: Projections ESPN
+        run: python3 tests/proj_test.py
       - name: Pointage configurable (site)
         run: node tests/pointage.test.js

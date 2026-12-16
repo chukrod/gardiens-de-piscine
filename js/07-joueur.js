@@ -347,7 +347,7 @@ function vPlayers(){
         sel('Pool','status',[opt('libres','Libres',ui.status),opt('pris','Pris',ui.status),opt('tous','Tous',ui.status)]),
         sel('Position','pos',[opt('','Toutes',ui.pos),opt('F','F',ui.pos),opt('D','D',ui.pos),opt('G','G',ui.pos)]),
         sel('Équipe LNH','nhl',[opt('','Toutes',ui.nhl)].concat(Object.keys(nhls).sort().map(function(p){return opt(p,p,ui.nhl);}))),
-        sel('Période','per',[opt('all','Saison',ui.per),opt('7','7 derniers jours',ui.per),opt('14','14 derniers jours',ui.per),opt('30','30 derniers jours',ui.per)]),
+        sel('Période','per',[opt('all','Saison',ui.per),opt('7','7 derniers jours',ui.per),opt('14','14 derniers jours',ui.per),opt('30','30 derniers jours',ui.per),opt('proj',L('Projection','Projection')+(S.proj&&S.proj.season?' '+S.proj.season:''),ui.per)]),
         ui.lv==='g'&&Object.keys(S.sched||{}).length?sel(L('Matchs de la semaine du','Games for week of'),'sw',Object.keys(S.sched).sort().map(function(m){return opt(m,new Date(m+'T12:00:00').toLocaleDateString(loc(),{day:'numeric',month:'short'}),ui.sw||mondayOf(wkNow()));})):null
       ),
       host));

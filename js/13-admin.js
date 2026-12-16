@@ -194,6 +194,7 @@ function loadCatalog(){
   lastLoad=Date.now();
   if(!HIST)loadHist();
   if(!WKS)loadWeeks();
+  if(!S.proj)fetchData('projections.json').then(function(r){return r.json();}).then(function(d){if(d&&d.p){S.proj=d;render();}}).catch(function(){});
   fetchData('players.json').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){
     var m=new Map();S.hist=d.hist||{};S.sched=d.sched||{};S.upd=String(d.updated||'').slice(0,10);
     var dates=Object.keys(S.hist).sort();
