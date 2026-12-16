@@ -8,10 +8,16 @@ function loadGl(cb){
   if(GLD){cb();return;}if(GLL)return;GLL=true;
   fetchData('gamelog.json').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){GLD=d;GLL=false;cb();}).catch(function(){GLD={p:{}};GLL=false;cb();});
 }
-function otW(){return S.meta&&S.meta.otWin!=null?+S.meta.otWin:1;} /* valeur d'une victoire en prolongation / tirs de barrage */
+/* pointage du pool : valeurs en vigueur cette saison (fixées par le robot au début de la saison, voir Bettman > Ligue > Pointage) */
+var SCD={goal:1,assist:1,gGoal:1,gAssist:1,win:1.5,otWin:1,so:3,hat:0};
+function SC(){var s=S.meta&&S.meta.sc;return s?Object.assign({},SCD,s):SCD;}
+function otW(){return SC().otWin;} /* victoire en prolongation / tirs de barrage */
+function skPts(g,a,hat){var c=SC();return (+g||0)*c.goal+(+a||0)*c.assist+(hat?c.hat:0);}
+function gkPts(w,wo,so,g,a){var c=SC();return Math.max(0,(+w||0)-(+wo||0))*c.win+(+wo||0)*c.otWin+(+so||0)*c.so+(+g||0)*c.gGoal+(+a||0)*c.gAssist;}
+function r2(x){return Math.round(x*100)/100;}
 function pFPts(p,r){ /* points du pool pour un match */
-  if(p.pos==='G')return Math.round(((r[3]==='W'?1.5:r[3]==='WO'?otW():0)+(r[7]?3:0))*100)/100;
-  return r[5];
+  if(p.pos==='G')return r2(gkPts(r[3]==='W'||r[3]==='WO'?1:0,r[3]==='WO'?1:0,r[7],r[9],r[10]));
+  return r2(skPts(r[3],r[4],r[3]>=3));
 }
 /* statistiques par mois (octobre, novembre, ...) : totaux calculés par le robot dans gamelog.json (clé « m ») */
 function monthTable(p,isG,nid){
@@ -24,13 +30,13 @@ function monthTable(p,isG,nid){
   var hd,cells,tot;
   if(isG){
     hd=[L('Mois','Month'),L('MJ','GP'),L('V','W'),L('D','L'),L('DP','OTL'),L('TA','SA'),L('BC','GA'),'%',L('BL','SO'),L('Pts pool','Pool pts')];
-    cells=function(r){return [r[1],r[2],r[3],r[4],r[5],r[6],pct(r[5],r[6]),r[7],Math.round(((r[2]-(r[9]||0))*1.5+(r[9]||0)*otW()+r[7]*3)*100)/100];};
-    var T=mo.reduce(function(a,r){for(var i=1;i<10;i++)a[i]+=(r[i]||0);return a;},['',0,0,0,0,0,0,0,0,0]);
+    cells=function(r){return [r[1],r[2],r[3],r[4],r[5],r[6],pct(r[5],r[6]),r[7],r2(gkPts(r[2],r[9],r[7],r[10],r[11]))];};
+    var T=mo.reduce(function(a,r){for(var i=1;i<12;i++)a[i]+=(r[i]||0);return a;},['',0,0,0,0,0,0,0,0,0,0,0]);
     tot=cells(T);
   }else{
     hd=[L('Mois','Month'),L('MJ','GP'),L('B','G'),'A','Pts',L('Pts/MJ','Pts/GP'),'+/-',L('Tirs','SOG'),L('Pts AN','PP pts')];
-    cells=function(r){return [r[1],r[2],r[3],r[4],pg(r[4],r[1]),(r[5]>0?'+':'')+r[5],r[6],r[8]];};
-    var U=mo.reduce(function(a,r){for(var i=1;i<10;i++)a[i]+=r[i];return a;},['',0,0,0,0,0,0,0,0,0]);
+    cells=function(r){var pp=r2(skPts(r[2],r[3],0)+(r[10]||0)*SC().hat);return [r[1],r[2],r[3],pp,pg(pp,r[1]),(r[5]>0?'+':'')+r[5],r[6],r[8]];};
+    var U=mo.reduce(function(a,r){for(var i=1;i<11;i++)a[i]+=(r[i]||0);return a;},['',0,0,0,0,0,0,0,0,0,0]);
     tot=cells(U);
   }
   var ptsIdx=isG?8:3;
@@ -547,9 +553,7 @@ function vBettman(){
       num('cap','Plafond salarial actif par défaut (M$)',S.cfg.cap,0.1),num('maxPlayers','Joueurs par équipe',S.cfg.maxPlayers),num('maxTeams','Nombre d\'équipes',S.cfg.maxTeams),num('maxDrops','Libérations max par équipe (saison)',S.cfg.maxDrops),h('label',null,'Date limite des transactions (date de la LNH)',f.deadline=h('input',{type:'date',value:(S.cfg.deadline||'').slice(0,10),style:'width:160px'}))),
     h('div',{class:'row',style:'margin-top:8px'},
       h('label',null,'Début de la saison (1re semaine)',f.seasonStart=h('input',{type:'date',value:S.cfg.seasonStart||'',style:'width:160px'})),
-      h('label',null,'Fin de la saison régulière',f.seasonEnd=h('input',{type:'date',value:S.cfg.seasonEnd||'',style:'width:160px'})),
-      num('otWin','Gardien : points d\'une victoire en prolongation / tirs de barrage',S.cfg.otWin!=null?S.cfg.otWin:DEF.otWin,0.25)),
-    h('p',{class:'mute',style:'font-size:12px;margin:6px 0 0'},'Une victoire normale vaut 1,5 pt. Le robot prend la valeur choisie ici au début de chaque saison (pour ne pas fausser les points déjà accumulés, un changement en cours de saison ne prend effet qu\'à la prochaine saison).'),
+      h('label',null,'Fin de la saison régulière',f.seasonEnd=h('input',{type:'date',value:S.cfg.seasonEnd||'',style:'width:160px'}))),
     h('p',{class:'mute',style:'font-size:12px;margin:6px 0 0'},'Le calendrier des semaines (S1, S2…) est généré à partir de ces deux dates : la première semaine commence à la date de début, les suivantes chaque lundi jusqu\'à la fin de la saison. Mets de préférence un lundi comme début, pour que le verrouillage des alignements soit exact.'),
     h('p',{class:'mute',style:'font-size:12px;margin:6px 0 0'},'Date limite des échanges de la LNH (15 h, heure de Toronto). Elle change chaque année : mets-la à jour ici quand la LNH l\'annonce. Après cette date, les échanges, ajouts et libérations sont fermés pour les gérants ; ils peuvent toujours déplacer leurs joueurs entre l\'alignement actif et le banc.'),
     h('div',{class:'row',style:'margin-top:10px'},
@@ -559,11 +563,19 @@ function vBettman(){
         act(function(){
           var c=Object.assign({},S.cfg,{name:f.name.value.trim()||DEF.name,cap:parseFloat(f.cap.value)||DEF.cap,maxPlayers:parseInt(f.maxPlayers.value,10)||DEF.maxPlayers,maxTeams:parseInt(f.maxTeams.value,10)||DEF.maxTeams,maxDrops:(function(v){return isNaN(v)?DEF.maxDrops:v;})(parseInt(f.maxDrops.value,10)),deadline:/^\d{4}-\d{2}-\d{2}$/.test(f.deadline.value)?f.deadline.value+'T15:00:00'+torOff(f.deadline.value):DEF.deadline,
             rosterOpen:f.rosterOpen.checked,tradesOpen:f.tradesOpen.checked,requireApproval:false,
-            seasonStart:f.seasonStart.value||DEF.seasonStart,seasonEnd:f.seasonEnd.value||DEF.seasonEnd,otWin:(function(v){return isNaN(v)||v<0?DEF.otWin:v;})(parseFloat(f.otWin.value))});
+            seasonStart:f.seasonStart.value||DEF.seasonStart,seasonEnd:f.seasonEnd.value||DEF.seasonEnd});
           if(!buildWeeks(c.seasonStart,c.seasonEnd))throw new Error('La date de fin doit être après la date de début.');
           return db.doc('config/main').set(c);
         },'Paramètres enregistrés.');
       }},'Enregistrer')));
+  var scF={};
+  var SCF=[['scGoal','But (patineur)'],['scAssist','Passe (patineur)'],['scHat','Tour du chapeau (bonus, 3 buts ou plus dans un match)'],['scGGoal','But (gardien)'],['scGAssist','Passe (gardien)'],['scWin','Victoire (gardien)'],['otWin','Victoire en prolongation / tirs de barrage (gardien)'],['scSO','Blanchissage (gardien)']];
+  var scCard=h('div',{class:'card'},h('h2',null,'Pointage'),
+    h('div',{class:'row'},SCF.map(function(x){var v=S.cfg[x[0]];return h('label',null,x[1],scF[x[0]]=h('input',{type:'number',value:v!=null?v:DEF[x[0]],step:0.25,style:'width:110px'}));})),
+    h('p',{class:'mute',style:'font-size:12px;margin:6px 0 0'},'Points accordés par le site, comme dans la ligue Fantrax (but 1, passe 1, victoire 1,5, victoire en prolongation 1, blanchissage 3, pas de bonus de tour du chapeau). Le robot prend ces valeurs au début de chaque saison : un changement en cours de saison ne prend effet qu\'à la prochaine saison, pour ne pas fausser les points déjà accumulés. Valeurs en vigueur cette saison : '+(function(){var c=SC();return 'but '+c.goal+', passe '+c.assist+', chapeau +'+c.hat+', but G '+c.gGoal+', passe G '+c.gAssist+', victoire '+c.win+', prol. '+c.otWin+', blanchissage '+c.so;})()+'.'),
+    h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn',disabled:busy,onclick:function(){
+      act(function(){var o={};SCF.forEach(function(x){var v=parseFloat(scF[x[0]].value);o[x[0]]=isNaN(v)?DEF[x[0]]:v;});return db.doc('config/main').set(o,{merge:true});},'Pointage enregistré.');
+    }},'Enregistrer le pointage')));
   var src=h('div',{class:'card'},h('h2',null,'Source des données'),
     h('p',null,'La liste des joueurs, les points (Hockey-Reference) et les salaires (cap hit de la LNH, Puckboss) sont mis à jour automatiquement chaque matin. Rien à faire ici.'),
     h('p',{class:'mute'},S.catalog.size+' joueurs · dernière mise à jour : '+(S.meta.updated?new Date(S.meta.updated).toLocaleString(loc()):'—')),
@@ -681,7 +693,7 @@ function vBettman(){
   var dysel=h('select',{onchange:function(e){ui.dy=+e.target.value;ui.dslot=null;render();}},pickYears().map(function(v){return h('option',{value:v,selected:v===dy},String(v));}));
   var drCard=h('div',{class:'card'},h('h2',null,L('Repêchage : année','Draft: year')),h('label',null,L('Année du repêchage','Draft year'),dysel),h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Pour choisir un autre choix que le prochain, clique sur « Choisir » dans l\'onglet Repêchage.','To pick a slot other than the next one, use the select button in the Draft tab.')));
   var SUB=[
-    ['ligue',L('Ligue','League'),[cfgCard,src,botCard()]],
+    ['ligue',L('Ligue','League'),[cfgCard,scCard,src,botCard()]],
     ['equipes',L('Équipes et joueurs','Teams & players'),[teamsCard,assign,ovCard]],
     ['echanges',L('Échanges','Trades'),[tradeAdminCard(),retainCard()]],
     ['repechage',L('Repêchage et keepers','Draft & keepers'),[drCard,draftAdminCards(dy),releaseCard()]],

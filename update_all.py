@@ -139,7 +139,7 @@ def fetch_cfg(fetch=None):
         j = (fetch or maj_lnh.get)(FS_CFG)
         f = j.get("fields", {})
         out = {k: f[k]["stringValue"] for k in ("seasonStart", "seasonEnd") if k in f and "stringValue" in f[k]}
-        for k in ("otWin",):  # nombres saisis par le commissaire
+        for k in ("scGoal", "scAssist", "scGGoal", "scGAssist", "scWin", "otWin", "scSO", "scHat"):  # pointage saisi par le commissaire
             v = f.get(k, {})
             if "doubleValue" in v or "integerValue" in v:
                 out[k] = float(v.get("doubleValue", v.get("integerValue")))
@@ -390,7 +390,8 @@ def main():
     today = today_toronto()
     orig = open(PATH, encoding="utf-8").read()
     if "--skip-nhl" not in sys.argv:
-        maj_lnh.main(PATH, ot_win=fetch_cfg().get("otWin"))  # quitte avec ERREUR si les données sont incomplètes -> rien n'est écrit
+        cfg0 = fetch_cfg()
+        maj_lnh.main(PATH, scoring={k: cfg0.get(v) for k, v in maj_lnh.SCORING_CFG.items()})  # quitte avec ERREUR si les données sont incomplètes -> rien n'est écrit
     data = json.load(open(PATH))
     inj_file = sys.argv[sys.argv.index("--injuries-file") + 1] if "--injuries-file" in sys.argv else None
     try:

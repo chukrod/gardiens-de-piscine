@@ -73,6 +73,26 @@ def ot_wins(sid):
     return out, games
 
 
+SCORING_DEFAUT = {"goal": 1.0, "assist": 1.0, "gGoal": 1.0, "gAssist": 1.0, "win": 1.5, "otWin": 1.0, "so": 3.0, "hat": 0.0}
+SCORING_CFG = {"goal": "scGoal", "assist": "scAssist", "gGoal": "scGGoal", "gAssist": "scGAssist", "win": "scWin", "otWin": "otWin", "so": "scSO", "hat": "scHat"}
+
+
+def hat_tricks(sid):
+    """{playerId du patineur : nombre de matchs de 3 buts ou plus}, ou None si l'API est inaccessible."""
+    srt = "&sort=%5B%7B%22property%22:%22gameId%22,%22direction%22:%22ASC%22%7D,%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D"
+    try:
+        rows, total = _pages(f"{BASE}skater/summary?isAggregate=false&isGame=true{srt}&cayenneExp=seasonId={sid}%20and%20gameTypeId=2%20and%20goals%3E=3")
+    except Exception as e:
+        print("Tours du chapeau : API inaccessible :", e)
+        return None
+    if len(rows) != total:
+        return None
+    out = {}
+    for r in rows:
+        out[r["playerId"]] = out.get(r["playerId"], 0) + 1
+    return out
+
+
 def norm(s):
     s = s.translate(str.maketrans({"ø": "o", "Ø": "O", "æ": "ae", "ß": "ss", "đ": "d"}))
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
@@ -104,7 +124,7 @@ def load_season(sid):
     return sk, gk
 
 
-def main(path, today=None, ot_win=None):
+def main(path, today=None, scoring=None, ot_win=None):
     data = json.load(open(path))
     players = data["players"]
     got = None
@@ -125,13 +145,24 @@ def main(path, today=None, ot_win=None):
         for p in players:
             p["pts"] = 0; p["gp"] = 0; p["g"] = 0; p["a"] = 0; p.pop("wo", None)
         data["hist"] = {}
-        data.pop("otWin", None)  # la valeur choisie par le commissaire est reprise au début de chaque saison
+        data.pop("otWin", None); data.pop("scoring", None)  # le pointage choisi par le commissaire est repris au début de chaque saison
         data["season"] = label
 
-    # valeur d'une victoire en prolongation / tirs de barrage (0 pt = pas de bonus ; 1,5 = comme une victoire normale)
-    if "otWin" not in data:
-        data["otWin"] = float(ot_win) if ot_win is not None else 1.0
-    ow = data["otWin"]
+    # pointage du pool (pris dans la config du commissaire au début de chaque saison, puis figé pour ne pas fausser les points accumulés)
+    if "scoring" not in data:
+        sc = dict(SCORING_DEFAUT)
+        if "otWin" in data:  # ancien format
+            sc["otWin"] = float(data["otWin"])
+        sc.update({k: float(v) for k, v in (scoring or {}).items() if k in SCORING_DEFAUT and v is not None})
+        if ot_win is not None:
+            sc["otWin"] = float(ot_win)
+        data["scoring"] = sc
+    data.pop("otWin", None)
+    sc = {**SCORING_DEFAUT, **data["scoring"]}
+    ow = sc["otWin"]
+    got_hat = hat_tricks(sid) if sc["hat"] else {}
+    if got_hat is None:
+        sys.exit("ERREUR : tours du chapeau inaccessibles, rien n'est écrit (le bonus fausserait les points)")
     got_ot = ot_wins(sid)
     ot_by = got_ot[0] if got_ot else None
     if ot_by is None:
@@ -142,13 +173,13 @@ def main(path, today=None, ot_win=None):
     for r in sk:
         api[r["playerId"]] = dict(nhl=r["playerId"], n=r["skaterFullName"], pos="D" if r["positionCode"] == "D" else r["positionCode"],
                                   teams=(r["teamAbbrevs"] or "").split(","), gp=r["gamesPlayed"], g=r["goals"], a=r["assists"])
-        api[r["playerId"]]["pts"] = r["goals"] + r["assists"]
+        api[r["playerId"]]["pts"] = round(r["goals"] * sc["goal"] + r["assists"] * sc["assist"] + got_hat.get(r["playerId"], 0) * sc["hat"], 2)
     for r in gk:
         e = dict(nhl=r["playerId"], n=r["goalieFullName"], pos="G", teams=(r["teamAbbrevs"] or "").split(","),
                  gp=r["gamesPlayed"], g=r["goals"], a=r["assists"])
         wo = min(r["wins"], (ot_by.get(r["playerId"], 0) if ot_by is not None else prev_wo.get(r["playerId"], 0)))
         e["wo"] = wo
-        e["pts"] = round(r["goals"] + r["assists"] + 1.5 * (r["wins"] - wo) + ow * wo + 3 * r["shutouts"], 2)
+        e["pts"] = round(r["goals"] * sc["gGoal"] + r["assists"] * sc["gAssist"] + sc["win"] * (r["wins"] - wo) + ow * wo + sc["so"] * r["shutouts"], 2)
         api[("G", r["playerId"])] = e
 
     by_name = {}

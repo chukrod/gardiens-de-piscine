@@ -19,6 +19,7 @@ function eveDate(){
 }
 function viewDate(){var b=eveDate(),o=ui.ldOff||0;if(!o)return b;var d=new Date(Date.UTC(+b.slice(0,4),+b.slice(4,6)-1,+b.slice(6,8)+o));function z(n){return (n<10?'0':'')+n;}return d.getUTCFullYear()+z(d.getUTCMonth()+1)+z(d.getUTCDate());}
 function liveDay(o){ui.ldOff=o;LV.err='';render();}
+function skPtsG(g,a){var c=SC();return g*c.gGoal+a*c.gAssist;}
 function toiSec(x){var m=/^(\d+):(\d+)$/.exec(x||'');return m?(+m[1])*60+(+m[2]):0;}
 function activeNames(){
   var m=new Map();
@@ -38,11 +39,11 @@ function parseGame(sum,ev,names,out){
       (g.athletes||[]).forEach(function(a){
         var k=nrm(a.athlete.displayName),c=names.get(k);if(!c)return;
         var hit=c.filter(function(x){return x.t===ab;})[0]||c[0];
-        var gl=gi>=0?(+a.stats[gi]||0):0,as=ai>=0?(+a.stats[ai]||0):0,pts=gl+as,note='';
+        var gl=gi>=0?(+a.stats[gi]||0):0,as=ai>=0?(+a.stats[ai]||0):0,pts=isG?skPtsG(gl,as):skPts(gl,as,gl>=3),note='';
         if(isG){
           var tsec=toiSec(a.stats[ti]),gaa=ga>=0?(+a.stats[ga]||0):0;
-          if(fin&&me2>op&&tsec>=maxToi&&tsec>0){pts+=/OT|SO/i.test(ev.detail||'')?otW():1.5;note='V';}
-          if(fin&&gaa===0&&tsec>=59*60){pts+=3;note=(note?note+' ':'')+'BL';}
+          if(fin&&me2>op&&tsec>=maxToi&&tsec>0){pts+=/OT|SO/i.test(ev.detail||'')?SC().otWin:SC().win;note='V';}
+          if(fin&&gaa===0&&tsec>=59*60){pts+=SC().so;note=(note?note+' ':'')+'BL';}
         }
         out.set(hit.pid,{tid:hit.tid,g:gl,a:as,pts:pts,note:note,ev:ev.id,live:ev.state==='in'});
       });

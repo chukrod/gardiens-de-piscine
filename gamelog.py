@@ -62,7 +62,8 @@ def secs(t):
 
 def mois(allg, gardien):
     """Totaux par mois civil (date du match). Patineurs : [mois, MJ, B, A, PTS, +/-, tirs, PUN, pts AN, TOI total en s].
-    Gardiens : [mois, MJ, V, D, DP, tirs contre, buts contre, BL, TOI total en s, dont V en prolongation / tirs de barrage]."""
+    Gardiens : [mois, MJ, V, D, DP, tirs contre, buts contre, BL, TOI total en s, dont V en prolongation / tirs de barrage, buts, passes].
+    Patineurs : un 11e élément = nombre de matchs de 3 buts ou plus (tours du chapeau)."""
     m = {}
     for x in allg:
         k = x.get("gameDate", "")[:7]
@@ -70,11 +71,12 @@ def mois(allg, gardien):
             continue
         if gardien:
             d = decision(x)
-            v = m.setdefault(k, [k, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-            v[1] += 1; v[2] += d in ("W", "WO"); v[3] += d == "L"; v[4] += d == "O"; v[9] += d == "WO"
+            v = m.setdefault(k, [k, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+            v[1] += 1; v[2] += d in ("W", "WO"); v[3] += d == "L"; v[4] += d == "O"; v[9] += d == "WO"; v[10] += x.get("goals", 0) or 0; v[11] += x.get("assists", 0) or 0
             v[5] += x.get("shotsAgainst", 0) or 0; v[6] += x.get("goalsAgainst", 0) or 0; v[7] += x.get("shutouts", 0) or 0; v[8] += secs(x.get("toi"))
         else:
-            v = m.setdefault(k, [k, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+            v = m.setdefault(k, [k, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+            v[10] += (x.get("goals", 0) or 0) >= 3
             v[1] += 1; v[2] += x.get("goals", 0) or 0; v[3] += x.get("assists", 0) or 0; v[4] += x.get("points", 0) or 0
             v[5] += x.get("plusMinus", 0) or 0; v[6] += x.get("shots", 0) or 0; v[7] += x.get("pim", 0) or 0
             v[8] += x.get("powerPlayPoints", 0) or 0; v[9] += secs(x.get("toi"))

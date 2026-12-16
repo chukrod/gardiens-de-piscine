@@ -1,5 +1,5 @@
 'use strict';
-var DEF={name:'Gardiens de piscine',cap:104,maxPlayers:30,maxTeams:13,maxDrops:2,otWin:1,deadline:'2027-03-01T15:00:00-05:00',keepers:8,keeperDeadline:'2027-08-15T23:59:00-04:00',seasonStart:'2026-09-29',seasonEnd:'2027-04-16',tradesOpen:true,rosterOpen:true,requireApproval:false};
+var DEF={name:'Gardiens de piscine',cap:104,maxPlayers:30,maxTeams:13,maxDrops:2,scGoal:1,scAssist:1,scGGoal:1,scGAssist:1,scWin:1.5,otWin:1,scSO:3,scHat:0,deadline:'2027-03-01T15:00:00-05:00',keepers:8,keeperDeadline:'2027-08-15T23:59:00-04:00',seasonStart:'2026-09-29',seasonEnd:'2027-04-16',tradesOpen:true,rosterOpen:true,requireApproval:false};
 var LIM={F:10,D:4,G:1};
 var WEEKS=[];
 /* Semaines du pool : la date de début, puis chaque lundi jusqu'à la fin de la saison (dates saisies dans Bettman). Mis à jour sur place. */
