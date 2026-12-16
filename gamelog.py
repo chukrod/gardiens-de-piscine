@@ -45,7 +45,8 @@ def one(p):
     for x in g:
         if p["pos"] == "G":
             out.append([x["gameDate"], x.get("opponentAbbrev", ""), x.get("homeRoadFlag", ""), decision(x), x.get("shotsAgainst", 0),
-                        x.get("goalsAgainst", 0), round(x.get("savePctg") or 0, 3), x.get("shutouts", 0), x.get("toi", "")])
+                        x.get("goalsAgainst", 0), round(x.get("savePctg") or 0, 3), x.get("shutouts", 0), x.get("toi", ""),
+                        x.get("goals", 0), x.get("assists", 0)])
         else:
             out.append([x["gameDate"], x.get("opponentAbbrev", ""), x.get("homeRoadFlag", ""), x.get("goals", 0), x.get("assists", 0),
                         x.get("points", 0), x.get("plusMinus", 0), x.get("shots", 0), x.get("toi", ""), x.get("pim", 0), None, x.get("powerPlayPoints", 0), x.get("gameId")])
