@@ -30,7 +30,9 @@ jobs:
       - name: Lire les salaires sur CapWages
         run: python3 capwages.py data/players.json salaires_capwages.csv ${{ github.event.inputs.saison }}
       - name: Publier les joueurs sous contrat (branche data)
-        run: ./publier_data.sh cw_extra.json
+        run: |
+          mv cw_extra.json data/cw_extra.json
+          ./publier_data.sh cw_extra.json
       - name: Publier si changé
         run: |
           git config user.name "pool-bot"
