@@ -152,7 +152,7 @@ function vTeam(){
   var tid=ui.team&&S.teams.has(ui.team)?ui.team:(S.teams.has(me.tid)?me.tid:ids[0]);
   if(!tid)return h('div',null,noTeamBanner(),h('div',{class:'card empty'},'Aucune équipe pour l\'instant.'));
   var t=S.teams.get(tid),st=teamStat(tid),canE0=canEditRoster(tid)&&rosterOpen();
-  var cur=wkNow(),LHW=st.r.lh||{},wsel=(ui.week&&WEEKS.indexOf(ui.week)>=0&&(ui.week>=cur||LHW[ui.week]))?ui.week:cur,past=wsel<cur,planMode=wsel!==cur&&!past;
+  var cur=wkNow(),LHW=st.r.lh||{},wsel=(ui.week&&WEEKS.indexOf(ui.week)>=0&&(ui.week>=cur||LHW[ui.week]))?ui.week:defWeek(),past=wsel<cur,planMode=wsel!==cur&&!past;
   var lk=!planMode&&lineupLocked(),canE=canE0&&!lk;var lkAdm=!planMode&&me.admin&&Date.now()>=lockAt(wkNow());
   var A=planMode?effPlan(st.r,wsel):st.act;
   var cnt={F:0,D:0,G:0};A.forEach(function(i){cnt[grpOf(S.catalog.get(i))]++;});

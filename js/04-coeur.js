@@ -309,6 +309,18 @@ function act(fn,okMsg){
 }
 function grpOf(p){return !p?'F':p.pos==='D'?'D':p.pos==='G'?'G':'F';}
 function wkNow(){var t=ymd(new Date()),w=WEEKS[0];WEEKS.forEach(function(x){if(x<=t)w=x;});return w;}
+/* semaine affichée par défaut dans Alignement : à partir du mardi midi (heure de Toronto), on montre l'alignement de la semaine suivante */
+function torParts(){try{var f=new Intl.DateTimeFormat('en-US',{timeZone:'America/Toronto',weekday:'short',hour:'numeric',hourCycle:'h23'}).formatToParts(new Date()),o={};f.forEach(function(x){o[x.type]=x.value;});return {wd:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(o.weekday),hr:+o.hour};}catch(e){var d=new Date();return {wd:d.getDay(),hr:d.getHours()};}}
+function defWeek(){var cur=wkNow(),i=WEEKS.indexOf(cur),nx=WEEKS[i+1];if(!nx)return cur;var t=torParts();var after=t.wd===0||t.wd>=3||(t.wd===2&&t.hr>=12);return after?nx:cur;}
+/* problème de l'alignement d'une équipe pour la semaine affichée par défaut (incomplet ou illégal) — '' si tout est correct */
+function lineupWarn(tid){
+  if(!tid||!S.rx.has(tid))return '';var st=teamStat(tid);if(!st||!st.r)return '';
+  var w=defWeek(),A=w!==wkNow()?effPlan(st.r,w):st.act;
+  var bad=lineupIllegal(A,tid);if(bad)return bad;
+  var c={F:0,D:0,G:0};A.forEach(function(i){c[grpOf(S.catalog.get(i))]++;});
+  if(c.F<LIM.F||c.D<LIM.D||c.G<LIM.G)return L('Alignement incomplet','Incomplete lineup')+' ('+c.F+'/'+LIM.F+' A, '+c.D+'/'+LIM.D+' D, '+c.G+'/'+LIM.G+' G) — '+wkLabel(w);
+  return '';
+}
 function wkLabel(w){var d=new Date(w+'T12:00:00');return LANG==='en'?'Week '+(WEEKS.indexOf(w)+1)+' · from '+d.toLocaleDateString('en-CA',{day:'numeric',month:'short'}):'Semaine '+(WEEKS.indexOf(w)+1)+' · du '+d.toLocaleDateString('fr-CA',{day:'numeric',month:'short'});}
 function onm(tid){var t=S.teams.get(tid);return t?t.name:((S.picks.n&&S.picks.n[tid])||'?');}
 function pkLabel(k,full){var m=/^y(\d+)_r(\d+)_(.+)$/.exec(k);if(!m)return k;return m[1]+(LANG==='en'?' · round ':' · ronde ')+m[2]+(full||S.picks.o[k]!==m[3]?' ('+onm(m[3])+')':'');}

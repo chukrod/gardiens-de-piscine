@@ -36,8 +36,9 @@ function render(){
   if(HIST)HIST.seasons.forEach(function(x){ss.append(h('option',{value:String(x.y)},slabel(x.y)));});
   ss.value=ui.season;ss.style.display=(HIST||(S.archive.seasons||[]).length)?'':'none';
   var nav=document.getElementById('nav');nav.textContent='';nav.style.display=ui.season==='cur'?'':'none';
+  var lwarn='';try{lwarn=lineupWarn(me.tid);}catch(e){}
   TABS.filter(function(t){return t[0]!=='bettman'||me.admin;}).forEach(function(t){
-    nav.append(h('button',{'aria-current':ui.tab===t[0],'data-tab':t[0],onclick:function(){go(t[0]);}},t[0]==='direct'&&LV.flag?h('span',{class:'livedot',title:L('Des matchs sont en cours','Games in progress')}):null,t[1],t[0]==='echanges'&&incoming?h('span',{class:'badge'},incoming):null,t[0]==='bettman'&&me.admin&&botState().late?h('span',{class:'badge',title:'Le robot de mise à jour semble arrêté'},'!'):null));
+    nav.append(h('button',{'aria-current':ui.tab===t[0],'data-tab':t[0],onclick:function(){go(t[0]);}},t[0]==='direct'&&LV.flag?h('span',{class:'livedot',title:L('Des matchs sont en cours','Games in progress')}):null,t[1],t[0]==='equipes'&&me.tid&&lwarn?h('span',{class:'warn',title:lwarn},' ⚠'):null,t[0]==='echanges'&&incoming?h('span',{class:'badge'},incoming):null,t[0]==='bettman'&&me.admin&&botState().late?h('span',{class:'badge',title:'Le robot de mise à jour semble arrêté'},'!'):null));
   });
   var my=S.teams.get(me.tid);
   var lb=document.getElementById('lang');lb.textContent=LANG==='en'?'FR':'EN';lb.title=LANG==='en'?'Passer en français':'Switch to English';document.documentElement.lang=loc();
