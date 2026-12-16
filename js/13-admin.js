@@ -212,7 +212,7 @@ function loadCatalog(){
         if(!u2||(Date.parse(ws)-Date.parse(u2))/86400000>1)return;
         var a2=S.hist[u2],v2=a2?a2[i]:null;if(v2!=null)p.pw=Math.max(0,Math.round((p.pts-v2)*10)/10);})();
     });
-    S.locks=d.locks||{};S.games=d.games||[];S.catalog=m;S.meta={updated:d.updated||'',season:d.season||''};applyOv();sched();
+    S.locks=d.locks||{};S.games=d.games||[];S.catalog=m;S.meta={updated:d.updated||'',season:d.season||'',otWin:d.otWin!=null?+d.otWin:1};applyOv();sched();
   }).catch(function(){loadErr='Impossible de charger la liste des joueurs.';sched();});
 }
 var WKS=null;

@@ -138,7 +138,12 @@ def fetch_cfg(fetch=None):
     try:
         j = (fetch or maj_lnh.get)(FS_CFG)
         f = j.get("fields", {})
-        return {k: f[k]["stringValue"] for k in ("seasonStart", "seasonEnd") if k in f and "stringValue" in f[k]}
+        out = {k: f[k]["stringValue"] for k in ("seasonStart", "seasonEnd") if k in f and "stringValue" in f[k]}
+        for k in ("otWin",):  # nombres saisis par le commissaire
+            v = f.get(k, {})
+            if "doubleValue" in v or "integerValue" in v:
+                out[k] = float(v.get("doubleValue", v.get("integerValue")))
+        return out
     except Exception as e:
         print("Config du site inaccessible, semaines déduites de la date :", e)
         return {}
@@ -385,7 +390,7 @@ def main():
     today = today_toronto()
     orig = open(PATH, encoding="utf-8").read()
     if "--skip-nhl" not in sys.argv:
-        maj_lnh.main(PATH)  # quitte avec ERREUR si les données sont incomplètes -> rien n'est écrit
+        maj_lnh.main(PATH, ot_win=fetch_cfg().get("otWin"))  # quitte avec ERREUR si les données sont incomplètes -> rien n'est écrit
     data = json.load(open(PATH))
     inj_file = sys.argv[sys.argv.index("--injuries-file") + 1] if "--injuries-file" in sys.argv else None
     try:

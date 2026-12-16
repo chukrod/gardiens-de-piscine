@@ -8,8 +8,9 @@ function loadGl(cb){
   if(GLD){cb();return;}if(GLL)return;GLL=true;
   fetchData('gamelog.json').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){GLD=d;GLL=false;cb();}).catch(function(){GLD={p:{}};GLL=false;cb();});
 }
+function otW(){return S.meta&&S.meta.otWin!=null?+S.meta.otWin:1;} /* valeur d'une victoire en prolongation / tirs de barrage */
 function pFPts(p,r){ /* points du pool pour un match */
-  if(p.pos==='G')return Math.round(((r[3]==='W'?1.5:0)+(r[7]?3:0))*10)/10;
+  if(p.pos==='G')return Math.round(((r[3]==='W'?1.5:r[3]==='WO'?otW():0)+(r[7]?3:0))*100)/100;
   return r[5];
 }
 /* statistiques par mois (octobre, novembre, ...) : totaux calculés par le robot dans gamelog.json (clé « m ») */
@@ -23,8 +24,8 @@ function monthTable(p,isG,nid){
   var hd,cells,tot;
   if(isG){
     hd=[L('Mois','Month'),L('MJ','GP'),L('V','W'),L('D','L'),L('DP','OTL'),L('TA','SA'),L('BC','GA'),'%',L('BL','SO'),L('Pts pool','Pool pts')];
-    cells=function(r){return [r[1],r[2],r[3],r[4],r[5],r[6],pct(r[5],r[6]),r[7],Math.round((r[2]*1.5+r[7]*3)*10)/10];};
-    var T=mo.reduce(function(a,r){for(var i=1;i<9;i++)a[i]+=r[i];return a;},['',0,0,0,0,0,0,0,0]);
+    cells=function(r){return [r[1],r[2],r[3],r[4],r[5],r[6],pct(r[5],r[6]),r[7],Math.round(((r[2]-(r[9]||0))*1.5+(r[9]||0)*otW()+r[7]*3)*100)/100];};
+    var T=mo.reduce(function(a,r){for(var i=1;i<10;i++)a[i]+=(r[i]||0);return a;},['',0,0,0,0,0,0,0,0,0]);
     tot=cells(T);
   }else{
     hd=[L('Mois','Month'),L('MJ','GP'),L('B','G'),'A','Pts',L('Pts/MJ','Pts/GP'),'+/-',L('Tirs','SOG'),L('Pts AN','PP pts')];
@@ -111,7 +112,7 @@ function openPlayer(id){
       var fmtD=function(d){return new Date(d+'T12:00:00').toLocaleDateString(loc(),{day:'numeric',month:'short'});};
       var opp=function(r){return (r[2]==='R'?'@ ':'vs ')+r[1];};
       var body=rows.map(function(r){return h('tr',null,h('td',null,fmtD(r[0])),h('td',null,opp(r)),
-        isG?[h('td',null,r[3]||'—'),h('td',{class:'n'},r[4]),h('td',{class:'n'},r[5]),h('td',{class:'n'},r[4]?(r[6]*1).toFixed(3).replace(/^0/,''):'—'),h('td',{class:'n'},r[7]),h('td',{class:'n'},r[8]),h('td',{class:'n ptsc'},pFPts(p,r))]
+        isG?[h('td',null,r[3]==='WO'?L('V (prol.)','W (OT)'):(r[3]||'—')),h('td',{class:'n'},r[4]),h('td',{class:'n'},r[5]),h('td',{class:'n'},r[4]?(r[6]*1).toFixed(3).replace(/^0/,''):'—'),h('td',{class:'n'},r[7]),h('td',{class:'n'},r[8]),h('td',{class:'n ptsc'},pFPts(p,r))]
           :[h('td',{class:'n'},r[3]),h('td',{class:'n'},r[4]),h('td',{class:'n ptsc'},r[5]),h('td',{class:'n'},(r[6]>0?'+':'')+r[6]),h('td',{class:'n'},r[7]),h('td',{class:'n'},r[8]),h('td',{class:'n'},r[10]!=null?mmss(r[10]):'—')]);});
       var tot=isG?h('tr',{class:'grp'},h('td',{colspan:3},L(n+' derniers matchs',n+' last games')),h('td',{class:'n'},sum(4)),h('td',{class:'n'},sum(5)),h('td',{class:'n'},sum(4)?((sum(4)-sum(5))/sum(4)).toFixed(3).replace(/^0/,''):'—'),h('td',{class:'n'},sum(7)),h('td'),h('td',{class:'n ptsc'},Math.round(fp*10)/10))
         :h('tr',{class:'grp'},h('td',{colspan:2},L(n+' derniers matchs',n+' last games')),h('td',{class:'n'},sum(3)),h('td',{class:'n'},sum(4)),h('td',{class:'n ptsc'},sum(5)),h('td',{class:'n'},(sum(6)>0?'+':'')+sum(6)),h('td',{class:'n'},sum(7)),h('td'),h('td',{class:'n'},rows.some(function(r){return r[10]!=null;})?mmss(sum(10)):'—'));
@@ -546,7 +547,9 @@ function vBettman(){
       num('cap','Plafond salarial actif par défaut (M$)',S.cfg.cap,0.1),num('maxPlayers','Joueurs par équipe',S.cfg.maxPlayers),num('maxTeams','Nombre d\'équipes',S.cfg.maxTeams),num('maxDrops','Libérations max par équipe (saison)',S.cfg.maxDrops),h('label',null,'Date limite des transactions (date de la LNH)',f.deadline=h('input',{type:'date',value:(S.cfg.deadline||'').slice(0,10),style:'width:160px'}))),
     h('div',{class:'row',style:'margin-top:8px'},
       h('label',null,'Début de la saison (1re semaine)',f.seasonStart=h('input',{type:'date',value:S.cfg.seasonStart||'',style:'width:160px'})),
-      h('label',null,'Fin de la saison régulière',f.seasonEnd=h('input',{type:'date',value:S.cfg.seasonEnd||'',style:'width:160px'}))),
+      h('label',null,'Fin de la saison régulière',f.seasonEnd=h('input',{type:'date',value:S.cfg.seasonEnd||'',style:'width:160px'})),
+      num('otWin','Gardien : points d\'une victoire en prolongation / tirs de barrage',S.cfg.otWin!=null?S.cfg.otWin:DEF.otWin,0.25)),
+    h('p',{class:'mute',style:'font-size:12px;margin:6px 0 0'},'Une victoire normale vaut 1,5 pt. Le robot prend la valeur choisie ici au début de chaque saison (pour ne pas fausser les points déjà accumulés, un changement en cours de saison ne prend effet qu\'à la prochaine saison).'),
     h('p',{class:'mute',style:'font-size:12px;margin:6px 0 0'},'Le calendrier des semaines (S1, S2…) est généré à partir de ces deux dates : la première semaine commence à la date de début, les suivantes chaque lundi jusqu\'à la fin de la saison. Mets de préférence un lundi comme début, pour que le verrouillage des alignements soit exact.'),
     h('p',{class:'mute',style:'font-size:12px;margin:6px 0 0'},'Date limite des échanges de la LNH (15 h, heure de Toronto). Elle change chaque année : mets-la à jour ici quand la LNH l\'annonce. Après cette date, les échanges, ajouts et libérations sont fermés pour les gérants ; ils peuvent toujours déplacer leurs joueurs entre l\'alignement actif et le banc.'),
     h('div',{class:'row',style:'margin-top:10px'},
@@ -556,7 +559,7 @@ function vBettman(){
         act(function(){
           var c=Object.assign({},S.cfg,{name:f.name.value.trim()||DEF.name,cap:parseFloat(f.cap.value)||DEF.cap,maxPlayers:parseInt(f.maxPlayers.value,10)||DEF.maxPlayers,maxTeams:parseInt(f.maxTeams.value,10)||DEF.maxTeams,maxDrops:(function(v){return isNaN(v)?DEF.maxDrops:v;})(parseInt(f.maxDrops.value,10)),deadline:/^\d{4}-\d{2}-\d{2}$/.test(f.deadline.value)?f.deadline.value+'T15:00:00'+torOff(f.deadline.value):DEF.deadline,
             rosterOpen:f.rosterOpen.checked,tradesOpen:f.tradesOpen.checked,requireApproval:false,
-            seasonStart:f.seasonStart.value||DEF.seasonStart,seasonEnd:f.seasonEnd.value||DEF.seasonEnd});
+            seasonStart:f.seasonStart.value||DEF.seasonStart,seasonEnd:f.seasonEnd.value||DEF.seasonEnd,otWin:(function(v){return isNaN(v)||v<0?DEF.otWin:v;})(parseFloat(f.otWin.value))});
           if(!buildWeeks(c.seasonStart,c.seasonEnd))throw new Error('La date de fin doit être après la date de début.');
           return db.doc('config/main').set(c);
         },'Paramètres enregistrés.');

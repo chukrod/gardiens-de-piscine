@@ -25,6 +25,13 @@ def pages(kind, extra, expr, who="skater"):
             return rows
 
 URL = "https://api-web.nhle.com/v1/player/%d/game-log/now"
+OTG = set()  # matchs de la saison terminés en prolongation / tirs de barrage (rempli par main)
+
+
+def decision(x):
+    """Décision du gardien : W, WO (victoire en prolongation ou tirs de barrage), L, O (défaite en prolongation)."""
+    d = x.get("decision", "")
+    return "WO" if d == "W" and x.get("gameId") in OTG else d
 
 
 def one(p):
@@ -37,7 +44,7 @@ def one(p):
     out = []
     for x in g:
         if p["pos"] == "G":
-            out.append([x["gameDate"], x.get("opponentAbbrev", ""), x.get("homeRoadFlag", ""), x.get("decision", ""), x.get("shotsAgainst", 0),
+            out.append([x["gameDate"], x.get("opponentAbbrev", ""), x.get("homeRoadFlag", ""), decision(x), x.get("shotsAgainst", 0),
                         x.get("goalsAgainst", 0), round(x.get("savePctg") or 0, 3), x.get("shutouts", 0), x.get("toi", "")])
         else:
             out.append([x["gameDate"], x.get("opponentAbbrev", ""), x.get("homeRoadFlag", ""), x.get("goals", 0), x.get("assists", 0),
@@ -55,16 +62,16 @@ def secs(t):
 
 def mois(allg, gardien):
     """Totaux par mois civil (date du match). Patineurs : [mois, MJ, B, A, PTS, +/-, tirs, PUN, pts AN, TOI total en s].
-    Gardiens : [mois, MJ, V, D, DP, tirs contre, buts contre, BL, TOI total en s]."""
+    Gardiens : [mois, MJ, V, D, DP, tirs contre, buts contre, BL, TOI total en s, dont V en prolongation / tirs de barrage]."""
     m = {}
     for x in allg:
         k = x.get("gameDate", "")[:7]
         if not k:
             continue
         if gardien:
-            d = x.get("decision", "")
-            v = m.setdefault(k, [k, 0, 0, 0, 0, 0, 0, 0, 0])
-            v[1] += 1; v[2] += d == "W"; v[3] += d == "L"; v[4] += d == "O"
+            d = decision(x)
+            v = m.setdefault(k, [k, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+            v[1] += 1; v[2] += d in ("W", "WO"); v[3] += d == "L"; v[4] += d == "O"; v[9] += d == "WO"
             v[5] += x.get("shotsAgainst", 0) or 0; v[6] += x.get("goalsAgainst", 0) or 0; v[7] += x.get("shutouts", 0) or 0; v[8] += secs(x.get("toi"))
         else:
             v = m.setdefault(k, [k, 0, 0, 0, 0, 0, 0, 0, 0, 0])
@@ -83,6 +90,13 @@ def main(pj="players.json", gj="gamelog.json"):
     prev = old.get("p", {})
     prevm = old.get("m", {})
     todo = [p for p in data["players"] if p.get("nhl") and (p.get("gp") or 0) > 0]
+    try:
+        a0 = (data.get("season") or "2026-27").split("-")
+        got = maj_lnh.ot_wins(a0[0] + str(int(a0[0]) + 1))
+        if got:
+            OTG.clear(); OTG.update(got[1])
+    except Exception as e:
+        print("Matchs en prolongation : inaccessibles, victoires comptées comme victoires normales :", e)
     res, resm, fails = {}, {}, 0
     with ThreadPoolExecutor(max_workers=8) as ex:
         for nhl, rows, err, mo in ex.map(one, todo):

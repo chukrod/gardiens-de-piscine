@@ -41,7 +41,7 @@ function parseGame(sum,ev,names,out){
         var gl=gi>=0?(+a.stats[gi]||0):0,as=ai>=0?(+a.stats[ai]||0):0,pts=gl+as,note='';
         if(isG){
           var tsec=toiSec(a.stats[ti]),gaa=ga>=0?(+a.stats[ga]||0):0;
-          if(fin&&me2>op&&tsec>=maxToi&&tsec>0){pts+=1.5;note='V';}
+          if(fin&&me2>op&&tsec>=maxToi&&tsec>0){pts+=/OT|SO/i.test(ev.detail||'')?otW():1.5;note='V';}
           if(fin&&gaa===0&&tsec>=59*60){pts+=3;note=(note?note+' ':'')+'BL';}
         }
         out.set(hit.pid,{tid:hit.tid,g:gl,a:as,pts:pts,note:note,ev:ev.id,live:ev.state==='in'});

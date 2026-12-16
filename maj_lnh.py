@@ -41,6 +41,38 @@ def fetch_all(kind, season):
             return rows, d["total"]
 
 
+def _pages(url, total_key="total"):
+    rows, start = [], 0
+    while True:
+        d = get(f"{url}&limit=100&start={start}")
+        rows += d["data"]
+        start += 100
+        if start >= d[total_key]:
+            return rows, d[total_key]
+
+
+def ot_wins(sid):
+    """{playerId du gardien : victoires en prolongation ou en tirs de barrage} pour la saison, ou None si l'API est
+    inaccessible ou incomplète (le pointage garde alors les valeurs précédentes)."""
+    exp = f"cayenneExp=seasonId={sid}%20and%20gameTypeId=2%20and%20wins=1"
+    def srt(k):
+        return "&sort=%5B%7B%22property%22:%22gameId%22,%22direction%22:%22ASC%22%7D,%7B%22property%22:%22" + k + "%22,%22direction%22:%22ASC%22%7D%5D"
+    try:
+        tm, tt = _pages(f"{BASE}team/summary?isAggregate=false&isGame=true{srt('teamId')}&{exp}%20and%20winsInRegulation=0")
+        gk, gt = _pages(f"{BASE}goalie/summary?isAggregate=false&isGame=true{srt('playerId')}&{exp}")
+    except Exception as e:
+        print("Victoires en prolongation : API inaccessible :", e)
+        return None
+    if len(tm) != tt or len(gk) != gt:
+        return None
+    games = {r["gameId"] for r in tm}
+    out = {}
+    for r in gk:
+        if r["gameId"] in games:
+            out[r["playerId"]] = out.get(r["playerId"], 0) + 1
+    return out, games
+
+
 def norm(s):
     s = s.translate(str.maketrans({"ø": "o", "Ø": "O", "æ": "ae", "ß": "ss", "đ": "d"}))
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
@@ -72,7 +104,7 @@ def load_season(sid):
     return sk, gk
 
 
-def main(path, today=None):
+def main(path, today=None, ot_win=None):
     data = json.load(open(path))
     players = data["players"]
     got = None
@@ -91,9 +123,20 @@ def main(path, today=None):
         # changement de saison : tout le monde repart à zéro (les joueurs sans match restent à 0)
         print(f"Nouvelle saison détectée : {data.get('season')} -> {label} ; compteurs remis à zéro")
         for p in players:
-            p["pts"] = 0; p["gp"] = 0; p["g"] = 0; p["a"] = 0
+            p["pts"] = 0; p["gp"] = 0; p["g"] = 0; p["a"] = 0; p.pop("wo", None)
         data["hist"] = {}
+        data.pop("otWin", None)  # la valeur choisie par le commissaire est reprise au début de chaque saison
         data["season"] = label
+
+    # valeur d'une victoire en prolongation / tirs de barrage (0 pt = pas de bonus ; 1,5 = comme une victoire normale)
+    if "otWin" not in data:
+        data["otWin"] = float(ot_win) if ot_win is not None else 1.0
+    ow = data["otWin"]
+    got_ot = ot_wins(sid)
+    ot_by = got_ot[0] if got_ot else None
+    if ot_by is None:
+        print("ATTENTION : victoires en prolongation inconnues, valeurs précédentes conservées")
+        prev_wo = {p["nhl"]: p.get("wo", 0) for p in players if p.get("nhl") and p["pos"] == "G"}
 
     api = {}  # nhl id -> fiche
     for r in sk:
@@ -103,7 +146,9 @@ def main(path, today=None):
     for r in gk:
         e = dict(nhl=r["playerId"], n=r["goalieFullName"], pos="G", teams=(r["teamAbbrevs"] or "").split(","),
                  gp=r["gamesPlayed"], g=r["goals"], a=r["assists"])
-        e["pts"] = round(r["goals"] + r["assists"] + 1.5 * r["wins"] + 3 * r["shutouts"], 1)
+        wo = min(r["wins"], (ot_by.get(r["playerId"], 0) if ot_by is not None else prev_wo.get(r["playerId"], 0)))
+        e["wo"] = wo
+        e["pts"] = round(r["goals"] + r["assists"] + 1.5 * (r["wins"] - wo) + ow * wo + 3 * r["shutouts"], 2)
         api[("G", r["playerId"])] = e
 
     by_name = {}
@@ -131,9 +176,11 @@ def main(path, today=None):
             continue
         used.add((e["nhl"], isg))
         matched += 1
-        before = (p.get("pts"), p.get("gp"), p.get("g"), p.get("a"))
+        before = (p.get("pts"), p.get("gp"), p.get("g"), p.get("a"), p.get("wo"))
         p["nhl"] = e["nhl"]
         p["gp"], p["g"], p["a"], p["pts"] = e["gp"], e["g"], e["a"], e["pts"]
+        if "wo" in e:
+            p["wo"] = e["wo"]
         if len(e["teams"]) == 1 and e["teams"][0]:
             p["t"] = e["teams"][0]
         elif len(e["teams"]) > 1:  # échangé en cours de saison : équipe actuelle via la fiche du joueur
@@ -143,7 +190,7 @@ def main(path, today=None):
                     p["t"] = cur
             except Exception:
                 pass
-        if before != (p["pts"], p["gp"], p["g"], p["a"]):
+        if before != (p["pts"], p["gp"], p["g"], p["a"], p.get("wo")):
             changed += 1
 
     # 2e passe : variantes de prénom (Will/William, Josh/Joshua…) -> même nom de famille + même équipe
@@ -168,6 +215,8 @@ def main(path, today=None):
         if (p.get("pts"), p.get("gp")) != (e["pts"], e["gp"]):
             changed += 1
         p.update(nhl=e["nhl"], gp=e["gp"], g=e["g"], a=e["a"], pts=e["pts"])
+        if "wo" in e:
+            p["wo"] = e["wo"]
     unmatched = still
 
     # joueurs LNH absents du fichier : ajoutés À LA FIN (salaire estimé), sans toucher l'ordre existant
