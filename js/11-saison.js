@@ -37,9 +37,12 @@ function csvAnalyse(text){
   });
   return {sal:sal,proj:proj,nSal:nSal,nProj:nProj,bad:bad,n:n};
 }
-function projOf(p){var r=S.sd&&S.sd.proj&&S.sd.proj[p.id];return r?{g:r[0],a:r[1],gp:r[2],ppg:r[3]}:null;}
+function projOf(p){var r=S.sd&&S.sd.proj&&S.sd.proj[p.id];if(r)return {g:r[0],a:r[1],gp:r[2],ppg:r[3]};
+  var q=projShown()&&S.proj.p[slug(p.n)];if(!q)return null; /* projections ESPN (robot) quand aucun import CSV ne les remplace */
+  var pp=projPts(p);return {g:q.pos==='G'?null:q.g,a:q.pos==='G'?null:q.a,gp:q.gp,ppg:q.gp?Math.round(pp/q.gp*1000)/1000:null};}
 /* les projections ne s'affichent que jusqu'au début de la saison */
 function projActive(){
+  if(projShown())return true;
   if(!S.sd||!S.sd.proj||!Object.keys(S.sd.proj).length)return false;
   if(S.meta.season!==S.sd.label)return true;
   var gp=0;S.catalog.forEach(function(p){gp+=p.gp||0;});return gp===0;

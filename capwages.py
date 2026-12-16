@@ -83,6 +83,12 @@ def expiry(p):
     return best
 
 
+def pos_pool(pos):
+    """Position CapWages (« LW, RW », « RD », « C ») -> position du pool (C, LW, RW, D, G)."""
+    f = (pos or "").split(",")[0].strip().upper()
+    return "D" if f in ("LD", "RD", "D") else (f if f in ("C", "LW", "RW", "G") else "C")
+
+
 def lookup(table, p):
     """Cherche un joueur du pool dans {nom normalisé: [(équipe, nom, ...)]} : nom exact, sinon variante de prénom."""
     c = table.get(norm(p["n"]), [])
@@ -152,6 +158,18 @@ def main(players_path, out_csv, season=None):
     json.dump({"date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="minutes"), "c": cts},
               open(out_csv.rsplit("/", 1)[0] + "/contrats.json" if "/" in out_csv else "contrats.json", "w"), ensure_ascii=False, separators=(",", ":"))
     unknown = sorted({v[0][2] for k, v in found.items() if k not in used})
+    # tous les joueurs sous contrat pour la saison visée qui ne sont pas encore dans le pool (recrues, espoirs, ligues mineures) :
+    # le robot de mise à jour (maj_lnh.ajoute_contrats) les ajoute au pool pour qu'ils soient disponibles au repêchage
+    extra = []
+    for k, v in found.items():
+        if k in used:
+            continue
+        ab, pos, nm, sal = v[0]
+        extra.append({"n": nm, "t": ab, "pos": pos_pool(pos), "s": round(sal, 3)})
+    extra.sort(key=lambda e: (-e["s"], e["n"]))
+    xp = (out_csv.rsplit("/", 1)[0] + "/cw_extra.json") if "/" in out_csv else "cw_extra.json"
+    json.dump({"saison": season, "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="minutes"), "p": extra},
+              open(xp, "w"), ensure_ascii=False, separators=(",", ":"))
     open(out_csv, "w", encoding="utf-8-sig", newline="").write("\r\n".join(lines) + "\r\n")
     meta = {"saison": season, "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="minutes"),
             "joueurs_pool": len(pool), "avec_contrat": hit, "sans_contrat_0": len(fa), "contrats_capwages": total,

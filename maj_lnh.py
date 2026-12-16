@@ -124,6 +124,40 @@ def load_season(sid):
     return sk, gk
 
 
+def ajoute_contrats(data, extra_path):
+    """Ajoute au pool les joueurs sous contrat LNH relevés par CapWages (cw_extra.json) qui n'y sont pas encore, pour qu'ils soient
+    disponibles au repêchage. Seulement pour la saison à venir (ou la nouvelle saison tant qu'aucun match n'est joué) ;
+    en cours de saison, rien n'est ajouté (les joueurs entrent quand ils jouent). Retourne le nombre ajouté."""
+    try:
+        ex = json.load(open(extra_path))
+    except (OSError, ValueError):
+        return 0
+    lbl = data.get("season") or ""
+    players = data["players"]
+    if not ex.get("saison") or ex["saison"] < lbl:
+        return 0
+    if ex["saison"] == lbl and sum(p.get("gp") or 0 for p in players) > 0:
+        return 0
+    def lk(n, g):  # même nom de famille + même initiale + même poste (Egor/Yegor, Matt/Matthew) : même joueur
+        return (norm(n.split(" ", 1)[-1]), norm(n)[:1], g)
+    have = {(norm(p["n"]), p["pos"] == "G") for p in players}
+    have2 = {lk(p["n"], p["pos"] == "G") for p in players}
+    ids = {p["id"] for p in players}
+    n = 0
+    for e in ex.get("p", []):
+        k = (norm(e["n"]), e["pos"] == "G")
+        if k in have or lk(e["n"], k[1]) in have2:
+            continue
+        pid = re.sub(r"[^a-z0-9]+", "-", unicodedata.normalize("NFKD", e["n"]).encode("ascii", "ignore").decode().lower()).strip("-") + ("-g" if e["pos"] == "G" else "")
+        if pid in ids:
+            pid += "-cw"
+        if pid in ids:
+            continue
+        players.append(dict(id=pid, n=e["n"], t=e.get("t", ""), pos=e["pos"], s=e["s"], cw=1, pts=0, gp=0, g=0, a=0))
+        have.add(k); have2.add(lk(e["n"], k[1])); ids.add(pid); n += 1
+    return n
+
+
 def main(path, today=None, scoring=None, ot_win=None):
     data = json.load(open(path))
     players = data["players"]
@@ -147,6 +181,10 @@ def main(path, today=None, scoring=None, ot_win=None):
         data["hist"] = {}
         data.pop("otWin", None); data.pop("scoring", None)  # le pointage choisi par le commissaire est repris au début de chaque saison
         data["season"] = label
+
+    n_cw = ajoute_contrats(data, path.rsplit("/", 1)[0] + "/cw_extra.json" if "/" in path else "cw_extra.json")
+    if n_cw:
+        print(f"{n_cw} joueurs sous contrat (CapWages) ajoutés au pool")
 
     # pointage du pool (pris dans la config du commissaire au début de chaque saison, puis figé pour ne pas fausser les points accumulés)
     if "scoring" not in data:

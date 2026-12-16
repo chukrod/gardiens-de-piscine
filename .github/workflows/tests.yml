@@ -40,5 +40,7 @@ jobs:
         run: python3 tests/verrou_test.py
       - name: Projections ESPN
         run: python3 tests/proj_test.py
+      - name: Joueurs sous contrat CapWages
+        run: python3 tests/extras_test.py
       - name: Pointage configurable (site)
         run: node tests/pointage.test.js
