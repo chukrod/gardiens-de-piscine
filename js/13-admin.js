@@ -60,7 +60,7 @@ function backupCheck(txt){
   return {j:j,n:keys.length};
 }
 function restoreBackup(j){
-  var keys=Object.keys(j.docs).filter(function(k){return k.indexOf('log/')!==0;}),i=0; /* le journal est en ajout seulement (règles Firebase) : conservé tel quel */
+  var keys=Object.keys(j.docs).filter(function(k){return k.indexOf('log/')!==0&&k!=='config/commissaires';}),i=0; /* le journal est en ajout seulement (règles Firebase) : conservé tel quel */
   function chunk(){
     var part=keys.slice(i,i+20);if(!part.length)return Promise.resolve();i+=20;
     return Promise.all(part.map(function(k){return db.doc(k).set(j.docs[k]);})).then(chunk);
@@ -258,6 +258,7 @@ async function init(){
   me.admin=!!((await user.canEdit())||(await user.isOwner()));
   var w=await user.can('data.write'); me.canWrite=w!==false;
   sub(db.doc('config/main'),function(s){S.cfg=Object.assign({},DEF,s.exists?s.data():{});if(S.cfg.deadline==='2027-03-01T23:59:00-05:00')S.cfg.deadline=DEF.deadline;if(!buildWeeks(S.cfg.seasonStart,S.cfg.seasonEnd))buildWeeks(DEF.seasonStart,DEF.seasonEnd);});
+  sub(db.doc('config/commissaires'),function(s2){S.commis=s2.exists&&Array.isArray(s2.data().emails)?s2.data().emails.map(function(x){return String(x).toLowerCase();}):[];});
   loadCatalog();
   /* rafraîchissement automatique : points et blessures toutes les 3 minutes (onglet visible) et au retour sur l'onglet */
   setInterval(function(){if(!document.hidden)loadCatalog();},3*60*1000);

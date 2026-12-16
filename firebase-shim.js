@@ -150,7 +150,12 @@
   A.signOut=function(){return auth.signOut();};
   var user={
     id:async function(){return A.signedIn?A.uid:'visiteur';},
-    canEdit:async function(){return A.signedIn&&A.verified&&admins.indexOf(A.email)>=0;},
+    canEdit:async function(){
+      if(!(A.signedIn&&A.verified))return false;
+      /* liste des commissaires dans Firestore (config/commissaires) ; POOL_ADMINS seulement si elle est inaccessible */
+      try{var s=await fs.doc('config/commissaires').get();if(s.exists&&Array.isArray(s.data().emails))return s.data().emails.map(function(x){return String(x).toLowerCase();}).indexOf(A.email)>=0;}catch(e){}
+      return admins.indexOf(A.email)>=0;
+    },
     isOwner:async function(){return false;},
     can:async function(){return A.signedIn&&A.verified;}
   };

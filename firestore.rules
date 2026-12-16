@@ -5,9 +5,11 @@ service cloud.firestore {
     function connecte() {
       return request.auth != null && request.auth.token.email_verified == true;
     }
-    /* Courriels Google des commissaires (en minuscules). */
+    /* Commissaires : la liste des courriels (en minuscules) est dans le document config/commissaires,
+       modifiable depuis le site (Bettman > Équipes et joueurs > Commissaires). */
     function commissaire() {
-      return connecte() && request.auth.token.email.lower() in ['charlesrodrigue@live.ca','michael.lapointe63@gmail.com'];
+      return connecte() && exists(/databases/$(database)/documents/config/commissaires)
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/config/commissaires).data.get('emails', []);
     }
     function equipe(t) {
       return get(/databases/$(database)/documents/teams/$(t)).data;
@@ -40,7 +42,14 @@ service cloud.firestore {
     }
 
     /* Réglages de la ligue : seulement le commissaire. */
-    match /config/{d} { allow write: if commissaire(); }
+    match /config/{d} { allow write: if d != 'commissaires' && commissaire(); }
+    /* Liste des commissaires : un commissaire la modifie, mais ne peut ni la vider ni se retirer lui-même, ni la supprimer. */
+    match /config/commissaires {
+      allow write: if commissaire() && request.resource != null
+        && request.resource.data.get('emails', null) is list
+        && request.resource.data.emails.size() >= 1
+        && request.auth.token.email.lower() in request.resource.data.emails;
+    }
     match /overrides/{d} { allow write: if commissaire(); }
     match /draft/{d} { allow write: if commissaire(); }
 
