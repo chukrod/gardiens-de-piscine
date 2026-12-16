@@ -48,13 +48,11 @@ Pendant une panne, rien n'est perdu : les points se rattrapent tout seuls dès q
 ## Sauvegarde et restauration
 
 - **Saison et données > Sauvegarde et restauration > Télécharger une sauvegarde** : un fichier avec les équipes, alignements, échanges, repêchage, réglages et journal. Fais-en une de temps en temps et surtout avant un gros changement (une sauvegarde est faite automatiquement avant « Nouvelle saison »).
-- **Restaurer** : choisis le fichier, vérifie la date et la saison affichées, puis confirme 2 fois. Les données actuelles sont remplacées ; une copie de ce qu'il y avait avant est téléchargée au préalable. Le journal est conservé tel quel et la liste des commissaires n'est jamais modifiée par une restauration.
+- **Restaurer** : choisis le fichier, vérifie la date et la saison affichées, puis confirme 2 fois. Les données actuelles sont remplacées ; une copie de ce qu'il y avait avant est téléchargée au préalable. Le journal est conservé tel quel .
 
 ## Commissaires
 
-Dans **Ligue > Commissaires** : ajoute le courriel avec lequel la personne se connecte au site (compte Google, ou connexion courriel + mot de passe vérifiée). Tu peux retirer un commissaire, mais pas toi-même, et la liste ne peut pas être vide.
-
-Si tu es bloqué (plus aucun commissaire n'arrive à se connecter) : console Firebase > Firestore > collection `config` > document `commissaires`, champ `emails` (liste), ajoute un courriel en minuscules.
+La liste des commissaires est écrite à deux endroits : `firestore.rules` (fonction `commissaire()`) et `firebase-config.js` (`window.POOL_ADMINS`). Pour ajouter ou retirer quelqu'un, il faut modifier les deux, puis publier les règles à la main dans la console Firebase > Firestore > Règles. Le courriel doit être en minuscules.
 
 ## Problèmes fréquents
 

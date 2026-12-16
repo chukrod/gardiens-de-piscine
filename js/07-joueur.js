@@ -594,23 +594,6 @@ function vBettman(){
     h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn',disabled:busy,onclick:function(){
       act(function(){var o={};SCF.forEach(function(x){var v=parseFloat(scF[x[0]].value);o[x[0]]=isNaN(v)?DEF[x[0]]:v;});return db.doc('config/main').set(o,{merge:true});},'Pointage enregistré.');
     }},'Enregistrer le pointage')));
-  var cmIn=h('input',{type:'email',placeholder:'courriel@exemple.com',style:'width:260px','data-live':'1'});
-  var cmList=S.commis||[];
-  var cmCard=h('div',{class:'card'},h('h2',null,L('Commissaires','Commissioners')),
-    h('p',{style:'margin:0 0 8px;font-size:14px'},L('Les commissaires peuvent tout modifier : réglages, équipes, salaires, échanges, saison. Ajoute le courriel avec lequel la personne se connecte au site (celui de son compte Google, ou celui de sa connexion courriel + mot de passe, vérifié).','Commissioners can change everything: settings, teams, salaries, trades, season. Add the email the person signs in with (their Google account, or their verified email + password sign-in).')),
-    h('ul',{style:'margin:0 0 8px 18px;padding:0;font-size:14px'},cmList.length?cmList.map(function(em){
-      var moi=String(em).toLowerCase()===String(window.POOL_AUTH&&window.POOL_AUTH.email||'').toLowerCase();
-      return h('li',{style:'margin:3px 0'},em,moi?h('span',{class:'mute'},L('  (toi)','  (you)')):h('button',{class:'btn red sm',style:'margin-left:8px',disabled:busy,onclick:function(){
-        if(!window.confirm(L('Retirer '+em+' des commissaires ?','Remove '+em+' from commissioners?')))return;
-        act(function(){return db.doc('config/commissaires').set({emails:cmList.filter(function(x){return x!==em;})});},L('Commissaire retiré.','Commissioner removed.'));}},L('Retirer','Remove')));
-    }):h('li',{class:'mute'},L('Liste non chargée.','List not loaded.'))),
-    h('div',{class:'row'},cmIn,h('button',{class:'btn',disabled:busy,onclick:function(){
-      var em=cmIn.value.trim().toLowerCase();
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){toast(L('Courriel invalide.','Invalid email.'),true);return;}
-      if(cmList.indexOf(em)>=0){toast(L('Déjà commissaire.','Already a commissioner.'),true);return;}
-      act(function(){return db.doc('config/commissaires').set({emails:cmList.concat([em])}).then(function(){cmIn.value='';return logTx('config','',L('Commissaire ajouté : '+em+'.','Commissioner added: '+em+'.'));});},L('Commissaire ajouté.','Commissioner added.'));
-    }},L('Ajouter','Add'))),
-    h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Tu ne peux pas te retirer toi-même ni vider la liste : il reste toujours au moins un commissaire.','You cannot remove yourself or empty the list: at least one commissioner always remains.')));
   var src=h('div',{class:'card'},h('h2',null,'Source des données'),
     h('p',null,'La liste des joueurs, les points (Hockey-Reference) et les salaires (cap hit de la LNH, Puckboss) sont mis à jour automatiquement chaque matin. Rien à faire ici.'),
     h('p',{class:'mute'},S.catalog.size+' joueurs · dernière mise à jour : '+(S.meta.updated?new Date(S.meta.updated).toLocaleString(loc()):'—')),
@@ -728,7 +711,7 @@ function vBettman(){
   var dysel=h('select',{onchange:function(e){ui.dy=+e.target.value;ui.dslot=null;render();}},pickYears().map(function(v){return h('option',{value:v,selected:v===dy},String(v));}));
   var drCard=h('div',{class:'card'},h('h2',null,L('Repêchage : année','Draft: year')),h('label',null,L('Année du repêchage','Draft year'),dysel),h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Pour choisir un autre choix que le prochain, clique sur « Choisir » dans l\'onglet Repêchage.','To pick a slot other than the next one, use the select button in the Draft tab.')));
   var SUB=[
-    ['ligue',L('Ligue','League'),[cfgCard,scCard,cmCard,src,botCard()]],
+    ['ligue',L('Ligue','League'),[cfgCard,scCard,src,botCard()]],
     ['equipes',L('Équipes et joueurs','Teams & players'),[teamsCard,assign,ovCard]],
     ['echanges',L('Échanges','Trades'),[tradeAdminCard(),retainCard()]],
     ['repechage',L('Repêchage et keepers','Draft & keepers'),[drCard,draftAdminCards(dy),releaseCard()]],

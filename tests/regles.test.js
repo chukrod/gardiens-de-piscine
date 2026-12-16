@@ -12,7 +12,6 @@ const adm = ctx('adm', 'charlesrodrigue@live.ca');
 const anna = ctx('anna'), bob = ctx('bob'), carl = ctx('carl'), nover = ctx('nover', 'n@x.com', false);
 const anon = env.unauthenticatedContext();
 const dan = ctx('dan'), eve = ctx('eve'), fay = ctx('fay');
-const chef2 = ctx('chef2', 'Chef2@X.com'), nouveau = ctx('nouveau', 'nouveau@x.com');
 
 await env.withSecurityRulesDisabled(async (c) => {
   const d = c.firestore();
@@ -25,7 +24,6 @@ await env.withSecurityRulesDisabled(async (c) => {
   await setDoc(doc(d, 'trades/T2'), { from: 'TA', to: 'TB', status: 'done', give: [], get: [] });
   await setDoc(doc(d, 'picks/main'), { o: {}, n: {} });
   await setDoc(doc(d, 'config/main'), { cap: 104 });
-  await setDoc(doc(d, 'config/commissaires'), { emails: ['charlesrodrigue@live.ca', 'chef2@x.com'] });
 });
 
 let ok = 0, ko = 0;
@@ -33,18 +31,6 @@ async function t(nom, p) { try { await p; ok++; console.log('OK  ', nom); } catc
 const cache = new WeakMap();
 const S = (c) => { if (!cache.has(c)) cache.set(c, c.firestore()); return cache.get(c); };
 
-// commissaires (liste dans config/commissaires)
-await t('commissaire de la liste écrit les réglages', assertSucceeds(setDoc(doc(S(adm), 'config/main'), { cap: 104 })));
-await t('2e commissaire de la liste (courriel en majuscules) écrit les réglages', assertSucceeds(setDoc(doc(S(chef2), 'config/main'), { cap: 104 })));
-await t("un courriel absent de la liste n'écrit pas les réglages", assertFails(setDoc(doc(S(nouveau), 'config/main'), { cap: 1 })));
-await t('commissaire ajoute un commissaire', assertSucceeds(setDoc(doc(S(adm), 'config/commissaires'), { emails: ['charlesrodrigue@live.ca', 'chef2@x.com', 'nouveau@x.com'] })));
-await t('le nouveau commissaire peut écrire les réglages', assertSucceeds(setDoc(doc(S(nouveau), 'config/main'), { cap: 104 })));
-await t('non-commissaire ne modifie pas la liste', assertFails(setDoc(doc(S(anna), 'config/commissaires'), { emails: ['anna@x.com'] })));
-await t('un commissaire ne peut pas se retirer lui-même', assertFails(setDoc(doc(S(nouveau), 'config/commissaires'), { emails: ['charlesrodrigue@live.ca', 'chef2@x.com'] })));
-await t('la liste ne peut pas être vidée', assertFails(setDoc(doc(S(adm), 'config/commissaires'), { emails: [] })));
-await t('la liste ne peut pas être supprimée', assertFails(deleteDoc(doc(S(adm), 'config/commissaires'))));
-await t('un commissaire en retire un autre', assertSucceeds(setDoc(doc(S(adm), 'config/commissaires'), { emails: ['charlesrodrigue@live.ca', 'chef2@x.com'] })));
-await t('le commissaire retiré perd ses droits', assertFails(setDoc(doc(S(nouveau), 'config/main'), { cap: 1 })));
 // lecture publique
 await t('lecture anonyme', assertSucceeds(getDoc(doc(S(anon), 'rosters/TA'))));
 // écriture : non connecté / courriel non vérifié
