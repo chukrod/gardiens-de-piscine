@@ -198,9 +198,10 @@ function vTeam(){
         }},'Libérer'):null]:''));
   }
   function byPts(a,b){var pa=S.catalog.get(a),pb=S.catalog.get(b);return (pb?ptsOf(pb):0)-(pa?ptsOf(pa):0);}
-  function grp(label,arr,isAct){
-    if(!arr.length)return [];
-    return [h('tr',{class:'grp'},h('td',{colspan:ui.lv==='g'?5:4},label),h('td',{class:'n ptsc'},inf.format(sumPts(arr))),ui.lv==='g'?null:[h('td',{colspan:3}),h('td')],h('td',{class:'n'},money(sumNet(arr))),h('td'),h('td'))].concat(arr.slice().sort(byPts).map(function(i){return rowFor(i,isAct);}));
+  function grp(label,arr,isAct,lim){
+    if(!arr.length&&!lim)return [];
+    var lb=lim?h('span',{class:arr.length!==lim?'bad':'',title:arr.length!==lim?L('Alignement incomplet','Incomplete lineup'):null},label+' ('+arr.length+'/'+lim+')',arr.length<lim?h('span',null,' ⚠'):null):label;
+    return [h('tr',{class:'grp'},h('td',{colspan:ui.lv==='g'?5:4},lb),h('td',{class:'n ptsc'},inf.format(sumPts(arr))),ui.lv==='g'?null:[h('td',{colspan:3}),h('td')],h('td',{class:'n'},money(sumNet(arr))),h('td'),h('td'))].concat(arr.slice().sort(byPts).map(function(i){return rowFor(i,isAct);}));
   }
   function ofG(arr,g){return arr.filter(function(i){return grpOf(S.catalog.get(i))===g;});}
   var bench=st.ids.filter(function(i){return A.indexOf(i)<0;});
@@ -247,7 +248,7 @@ function vTeam(){
         planMode?h('span',{class:'mute'},'Cet alignement s\'appliquera au début de la semaine (et aux suivantes sans plan). Actifs : '+A.length+'/15 · '+money(salA)+' / '+money(capOf(tid))):lkAdm?h('span',{class:'bad'},'🔒 '+L('Alignement verrouillé pour les gérants depuis ','Lineup locked for managers since ')+lockLabel()+L(' — tu peux quand même le modifier en tant que commissaire.',' — you can still edit it as commissioner.')):(lk&&canEditRoster(tid))?h('span',{class:'bad'},'🔒 '+tr('Alignement verrouillé depuis le début des matchs de la semaine')+' ('+lockLabel()+'). '+tr('Tu peux préparer les semaines suivantes.')):h('span',{class:'mute'},(!planMode&&canEditRoster(tid)?tr('Verrouillage : ')+lockLabel()+tr(' (premier match de la semaine). '):'')+tr('Modifications immédiates. Choisis une semaine à venir pour préparer ton alignement d\'avance.'))),
       lvToggle(),
       A.length?h('div',{class:'scroll'},h('table',null,head(),
-        h('tbody',null,grp('Attaquants ('+cnt.F+'/'+LIM.F+')',ofG(A,'F'),true),grp('Défenseurs ('+cnt.D+'/'+LIM.D+')',ofG(A,'D'),true),grp('Gardien ('+cnt.G+'/'+LIM.G+')',ofG(A,'G'),true),retRows()))):h('div',{class:'empty'},'Aucun joueur actif.'),
+        h('tbody',null,grp('Attaquants',ofG(A,'F'),true,LIM.F),grp('Défenseurs',ofG(A,'D'),true,LIM.D),grp('Gardien',ofG(A,'G'),true,LIM.G),retRows()))):h('div',{class:'empty'},'Aucun joueur actif.'),
       h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'⭐ '+tr('Keepers : coche jusqu\'à ')+keepN()+tr(' joueurs à garder (actifs ou au banc). Date limite : ')+keeperDeadlineLabel()+'. '+tr('Les autres joueurs seront libérés avant le prochain repêchage.'))),
     past?null:h('div',{class:'card'},h('h2',null,'Banc'),
       bench.length?h('div',{class:'scroll'},h('table',null,head(),h('tbody',null,bench.sort(byPts).map(function(i){return rowFor(i,false);})))):h('div',{class:'empty'},'Banc vide.')),
