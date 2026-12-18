@@ -158,9 +158,9 @@ table.lus tr:not(.grp) > :nth-child(n+6):nth-child(-n+10){text-align:center}
 @media (max-width:700px){
 table.lus{width:856px;min-width:0}
 table.lus th:nth-child(1){width:34px!important}
-table.lus th:nth-child(2){width:150px!important}
+table.lus th:nth-child(2){width:142px!important}
 table.lus th:nth-child(3){width:62px!important}
-table.lus th:nth-child(4){width:38px!important}
+table.lus th:nth-child(4){width:46px!important;padding-left:2px;padding-right:2px;text-overflow:clip}
 table.lus th:nth-child(5){width:44px!important}
 table.lus td:nth-child(2){overflow:visible;text-overflow:clip;white-space:normal}
 table.lus td:nth-child(1),table.lus td:nth-child(3),table.lus td:nth-child(4),table.lus td:nth-child(5){padding-left:3px;padding-right:3px}
