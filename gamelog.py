@@ -19,7 +19,8 @@ def pages(kind, extra, expr, who="skater"):
     tri = '[{"property":"playerId","direction":"ASC"}' + (',{"property":"gameId","direction":"ASC"}' if "isGame=true" in extra else "") + "]"
     srt = urllib.parse.quote(tri)
     while True:
-        d = maj_lnh.get(f"{STATS.replace('skater', who)}{kind}?limit=100&start={start}&sort={srt}&{extra}cayenneExp={q}")
+        flags = "isAggregate=false&isGame=true&" if "isGame=true" in extra else "isAggregate=false&isGame=false&"
+        d = maj_lnh.get(f"{STATS.replace('skater', who)}{kind}?{flags}limit=100&start={start}&sort={srt}&cayenneExp={q}")
         rows += d["data"]; start += 100
         if start >= d["total"]:
             return rows
@@ -124,14 +125,14 @@ def main(pj="players.json", gj="gamelog.json"):
             fen.append((d0.isoformat(), d1.isoformat()))
             d0 = d1 + datetime.timedelta(days=1)
         def une(f):
-            return pages("timeonice", "isGame=true&", f'gameDate>="{f[0]}" and gameDate<="{f[1]}" and gameTypeId=2')
+            return pages("timeonice", "isGame=true&", f'gameDate<="{f[1]} 23:59:59" and gameDate>="{f[0]}" and gameTypeId=2')
         with ThreadPoolExecutor(max_workers=4) as ex2:
             for lot in ex2.map(une, fen):
                 for x in lot:
                     pp_game[(x["playerId"], x["gameId"])] = x.get("ppTimeOnIce") or 0
         a = (data.get("season") or "2026-27").split("-")
         sid = a[0] + str(int(a[0]) + 1)
-        base = f"seasonId={sid} and gameTypeId=2"
+        base = f"gameTypeId=2 and seasonId<={sid} and seasonId>={sid}"
         for x in pages("summary", "", base):
             season.setdefault(str(x["playerId"]), {}).update(sog=x.get("shots", 0), ppg=x.get("ppGoals", 0), ppp=x.get("ppPoints", 0), gp=x.get("gamesPlayed", 0))
         for x in pages("timeonice", "", base):

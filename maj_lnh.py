@@ -9,6 +9,11 @@ import datetime
 from zoneinfo import ZoneInfo
 
 BASE = "https://api.nhle.com/stats/rest/en/"
+
+
+def cay(sid):
+    """Filtre saison de l'API de statistiques (format imposé depuis le 17 déc. 2026 : saison en intervalle, ordre canonique)."""
+    return f"cayenneExp=gameTypeId=2%20and%20seasonId%3C={sid}%20and%20seasonId%3E={sid}"
 NEW_SEASON_FROM = (9, 15)  # à partir du 15 septembre on tente la nouvelle saison (repli sur l'ancienne si ses données sont incomplètes)
 
 
@@ -31,10 +36,10 @@ def get(url):
 
 
 def fetch_all(kind, season):
-    exp = f"cayenneExp=seasonId={season}%20and%20gameTypeId=2"
+    exp = cay(season)
     rows, start = [], 0
     while True:
-        d = get(f"{BASE}{kind}/summary?limit=100&start={start}&sort=%5B%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D&{exp}")
+        d = get(f"{BASE}{kind}/summary?isAggregate=false&isGame=false&limit=100&start={start}&sort=%5B%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D&{exp}")
         rows += d["data"]
         start += 100
         if start >= d["total"]:
@@ -54,12 +59,12 @@ def _pages(url, total_key="total"):
 def ot_wins(sid):
     """{playerId du gardien : victoires en prolongation ou en tirs de barrage} pour la saison, ou None si l'API est
     inaccessible ou incomplète (le pointage garde alors les valeurs précédentes)."""
-    exp = f"cayenneExp=seasonId={sid}%20and%20gameTypeId=2%20and%20wins=1"
+    exp = cay(sid)
     def srt(k):
         return "&sort=%5B%7B%22property%22:%22gameId%22,%22direction%22:%22ASC%22%7D,%7B%22property%22:%22" + k + "%22,%22direction%22:%22ASC%22%7D%5D"
     try:
-        tm, tt = _pages(f"{BASE}team/summary?isAggregate=false&isGame=true{srt('teamId')}&{exp}%20and%20winsInRegulation=0")
-        gk, gt = _pages(f"{BASE}goalie/summary?isAggregate=false&isGame=true{srt('playerId')}&{exp}")
+        tm, tt = _pages(f"{BASE}team/summary?isAggregate=false&isGame=true{srt('teamId')}&{exp}&factCayenneExp=wins=1%20and%20winsInRegulation=0")
+        gk, gt = _pages(f"{BASE}goalie/summary?isAggregate=false&isGame=true{srt('playerId')}&{exp}&factCayenneExp=wins=1")
     except Exception as e:
         print("Victoires en prolongation : API inaccessible :", e)
         return None
@@ -81,7 +86,7 @@ def hat_tricks(sid):
     """{playerId du patineur : nombre de matchs de 3 buts ou plus}, ou None si l'API est inaccessible."""
     srt = "&sort=%5B%7B%22property%22:%22gameId%22,%22direction%22:%22ASC%22%7D,%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D"
     try:
-        rows, total = _pages(f"{BASE}skater/summary?isAggregate=false&isGame=true{srt}&cayenneExp=seasonId={sid}%20and%20gameTypeId=2%20and%20goals%3E=3")
+        rows, total = _pages(f"{BASE}skater/summary?isAggregate=false&isGame=true{srt}&{cay(sid)}&factCayenneExp=goals%3E=3")
     except Exception as e:
         print("Tours du chapeau : API inaccessible :", e)
         return None
@@ -340,7 +345,7 @@ def main(path, today=None, scoring=None, ot_win=None):
         for kind in ("skater", "goalie"):
             rows, start = [], 0
             while True:
-                d = get(f"{BASE}{kind}/summary?limit=100&start={start}&sort=%5B%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D&cayenneExp=seasonId={sid}%20and%20gameTypeId=2%20and%20isRookie=1")
+                d = get(f"{BASE}{kind}/summary?isAggregate=false&isGame=false&limit=100&start={start}&sort=%5B%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D&{cay(sid)}%20and%20isRookie=1")
                 rows += d["data"]; start += 100
                 if start >= d["total"]:
                     break
