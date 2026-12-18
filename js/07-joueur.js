@@ -212,7 +212,7 @@ function vTeam(){
     var rows=pickYears().map(function(y){
       var mine=picks.filter(function(k){return k.indexOf('y'+y+'_')===0;});
       return h('div',{class:'pkgrp'},h('div',{class:'pkyr'},'Repêchage '+y+' ('+mine.length+')'),h('div',null,mine.length?mine.map(function(k){
-        var m=/_r(\d+)_(.+)$/.exec(k);return h('span',{class:'pk'+(m[2]!==tid?' acq':''),title:pkLabel(k,true)},'R'+m[1]+(m[2]!==tid?' ('+onm(m[2])+')':''));
+        var m=/_r(\d+)_(.+)$/.exec(k);return h('span',{class:'pk'+(m[2]!==tid?' acq':''),title:pkLabel(k,true)},pkChip(k,tid));
       }):h('span',{class:'mute'},'Aucun choix')));
     });
     return h('div',{class:'card'},h('h2',null,'Choix de repêchage'),rows,h('p',{class:'mute',style:'font-size:12px;margin:0'},'Les choix reçus en échange sont surlignés. Ils s\'échangent dans l\'onglet Transactions.'));

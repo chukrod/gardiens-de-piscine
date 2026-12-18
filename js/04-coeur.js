@@ -336,6 +336,15 @@ function pkPickList(owner,set){
     }));
   }));
 }
+/* position globale d'un choix (1re année seulement) ; provisoire tant que la saison n'est pas finie et que le commissaire n'a pas figé l'ordre */
+function pkPos(k){var m=/^y(\d+)_r(\d+)_(.+)$/.exec(k);if(!m||+m[1]!==pickYears()[0])return null;
+  var y=+m[1],found=null;dSlots(y).forEach(function(row){row.forEach(function(x){if(x.key===k)found=x;});});if(!found)return null;
+  var d=dDoc(y),t=new Date(),z=function(n){return (n<10?'0':'')+n;};
+  var prov=!(d.order&&d.order.length)&&!(typeof afterSeason==='function'&&afterSeason(''+t.getFullYear()+z(t.getMonth()+1)+z(t.getDate())));
+  var n=found.n,o=LANG==='en'?(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th')):(n===1?'er':'e');
+  return (prov?'~':'')+n+o;}
+function pkChip(k,tid){var m=/_r(\d+)_(.+)$/.exec(k),pos=pkPos(k),via=m[2]!==tid?(LANG==='en'?'via ':'via ')+onm(m[2]):'';
+  var inner=[pos,via].filter(Boolean).join(' ');return 'R'+m[1]+(inner?' ('+inner+')':'');}
 function pkOwned(tid){var a=[],ys=pickYears();Object.keys(S.picks.o||{}).forEach(function(k){var m=/^y(\d+)_/.exec(k);if(S.picks.o[k]===tid&&m&&ys.indexOf(+m[1])>=0)a.push(k);});
   return a.sort(function(x,y){var a1=/y(\d+)_r(\d+)/.exec(x),b1=/y(\d+)_r(\d+)/.exec(y);return (a1[1]-b1[1])||(a1[2]-b1[2]);});}
 function stBadge(p){return p&&p.st?h('span',{class:'st st-'+p.st,title:tr(STT[p.st]||'')+(p.si?' — '+p.si:'')},STL[p.st]||p.st):null;}
