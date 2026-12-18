@@ -184,7 +184,7 @@ function drawBoard(){
   slots.forEach(function(row){row.forEach(function(x){total++;if(x.sel){done++;if(!latest||String(x.sel.at||'')>String(latest.sel.at||''))latest=x;}});});
   var lat=latest?String(latest.sel.at||''):'';
   if(DB.lastAt===undefined)DB.lastAt=lat;
-  else if(lat>DB.lastAt){DB.lastAt=lat;DB.ann={key:latest.key,until:Date.now()+9000};clearTimeout(DB.tm);DB.tm=setTimeout(function(){DB.ann=null;drawBoard();},9100);}
+  else if(lat>DB.lastAt){DB.lastAt=lat;DB.ann={key:latest.key,until:Date.now()+6000};clearTimeout(DB.tm);DB.tm=setTimeout(function(){DB.ann=null;drawBoard();},6100);}
   else if(lat<DB.lastAt)DB.lastAt=lat;
   var prevScroll=old?old.scrollTop:0;
   var ov=h('div',{id:'dboard'});
