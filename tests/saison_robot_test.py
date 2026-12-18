@@ -20,7 +20,7 @@ verifie("étiquette", maj_lnh.season_label("20272028"), "2027-28")
 tmp = tempfile.mkdtemp()
 src = os.path.join(os.path.dirname(__file__), "..", "players.json")
 def copie(season):
-    p = os.path.join(tmp, "players.json"); d = json.load(open(src)); d["season"] = season; json.dump(d, open(p, "w")); return p, d
+    p = os.path.join(tmp, "players.json"); d = json.load(open(src)); d["season"] = season; d.pop("scoring", None); d.pop("otWin", None); json.dump(d, open(p, "w")); return p, d
 
 def faux_api(nouveaux):
     """patineurs / gardiens de la 'nouvelle saison' : les 80 premiers joueurs ont joué quelques matchs"""
