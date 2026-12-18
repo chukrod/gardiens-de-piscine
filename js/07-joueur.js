@@ -596,7 +596,7 @@ function vBettman(){
       act(function(){var o={};SCF.forEach(function(x){var v=parseFloat(scF[x[0]].value);o[x[0]]=isNaN(v)?DEF[x[0]]:v;});return db.doc('config/main').set(o,{merge:true});},'Pointage enregistré.');
     }},'Enregistrer le pointage')));
   var src=h('div',{class:'card'},h('h2',null,'Source des données'),
-    h('p',null,'La liste des joueurs, les points (Hockey-Reference) et les salaires (cap hit de la LNH, Puckboss) sont mis à jour automatiquement chaque matin. Rien à faire ici.'),
+    h('p',null,'La liste des joueurs et les points (API officielle de la LNH) sont mis à jour automatiquement, toutes les 10 à 30 minutes. Les salaires sont le cap hit de la LNH (CapWages) : ils ne changent qu\'avec l\'import de la saison (Saison et données) ou les ajustements du commissaire. Rien à faire ici.'),
     h('p',{class:'mute'},S.catalog.size+' joueurs · dernière mise à jour : '+(S.meta.updated?new Date(S.meta.updated).toLocaleString(loc()):'—')),
     h('p',{class:'mute'},'Un « ~ » à côté d\'un salaire signifie qu\'il est estimé (0,85 M$), faute de contrat trouvé.'));
   var asHost=h('div');
