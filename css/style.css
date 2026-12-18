@@ -155,9 +155,3 @@ table.lu td,table.lu th{overflow:hidden;text-overflow:ellipsis}
 @media (min-width:701px){
 table.lus tr:not(.grp) > :nth-child(n+6):nth-child(-n+10){text-align:center}
 }
-@media (max-width:700px){
-table.lu{table-layout:auto;min-width:0;width:100%}
-table.lu th{width:auto!important}
-table.lus tr:not(.grp) > :nth-child(1),table.lus tr:not(.grp) > :nth-child(4),table.lus tr:not(.grp) > :nth-child(n+6):nth-child(-n+10){display:none}
-table.lu td:nth-child(2){white-space:normal;min-width:110px}
-}
