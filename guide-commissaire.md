@@ -10,6 +10,10 @@ Ce guide explique comment faire vivre le pool d'une année à l'autre, sans dév
 - Les nouveaux joueurs de la LNH (recrues) sont ajoutés avec un salaire estimé de 0,85 M$ (marqué « ~ »).
 - La bascule du robot sur la nouvelle saison de la LNH (à partir du 15 septembre, dès que la LNH a publié les données).
 
+## Fin de saison
+
+Le pool se termine à la date « Fin de la saison régulière » (Bettman > Ligue). Les séries éliminatoires ne comptent pas : le robot ne lit que la saison régulière et le site ignore les points en direct après cette date. Le classement final sert à fixer l'ordre du repêchage (les 3 dernières équipes participent à la loterie).
+
 ## Chaque semaine
 
 - Les gérants font leurs alignements (10 attaquants, 4 défenseurs, 1 gardien, sous le plafond salarial) dans l'onglet Alignement avant le verrou. Ils peuvent aussi préparer les semaines suivantes.

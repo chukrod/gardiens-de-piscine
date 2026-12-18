@@ -4,9 +4,10 @@ function pickYears(l){var m=/^(\d{4})-(\d{2})$/.exec(l||(S.cfg&&S.cfg.season)||'
 function dYear(){var ys=pickYears();return ys.indexOf(ui.dy)>=0?ui.dy:ys[0];}
 function dDoc(y){return (S.draft&&S.draft['y'+y])||{};}
 function dRounds(y){var m=0;Object.keys(S.picks.o||{}).forEach(function(k){var x=/^y(\d+)_r(\d+)_/.exec(k);if(x&&+x[1]===y&&+x[2]>m)m=+x[2];});return m||11;}
-function dStandOrder(){
-  var a=[];S.teams.forEach(function(_,id){a.push({id:id,st:teamStat(id)});});
-  a.sort(function(x,y){return x.st.pts-y.st.pts||y.st.sal-x.st.sal||tname(x.id).localeCompare(tname(y.id));});
+function dStandOrder(){ /* même total que le classement : points de la LNH + points du jour en direct */
+  if(typeof loadLive==='function'&&ui.season==='cur'&&(!LV.try0||Date.now()-LV.try0>60000))loadLive();
+  var a=[];S.teams.forEach(function(_,id){var st=teamStat(id);a.push({id:id,st:st,tp:st.pts+(typeof dayPts==='function'?dayPts(id):0)});});
+  a.sort(function(x,y){return x.tp-y.tp||y.st.sal-x.st.sal||tname(x.id).localeCompare(tname(y.id));});
   return a.map(function(x){return x.id;});
 }
 function dOrder(y){
