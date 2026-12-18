@@ -146,7 +146,8 @@ function openPlayer(id){
   if(!GLD)loadGl(function(){if(document.getElementById('pcard')===ov)draw();});
   if(!CTD)loadCt(function(){if(document.getElementById('pcard')===ov)draw();});
 }
-function nameCell(p,id){return h('span',null,p?h('a',{href:'#',class:'plink',role:'button',title:tr('Fiche du joueur'),onclick:function(e){e.preventDefault();openPlayer(id);}},p.n):'Joueur retiré ('+id+')',stBadge(p),rkBadge(p));}
+function shortName(n){var i=String(n||'').indexOf(' ');return i>0&&n.slice(0,i).indexOf('.')<0?n.charAt(0)+'. '+n.slice(i+1):n;}
+function nameCell(p,id,short){return h('span',null,p?h('a',{href:'#',class:'plink',role:'button',title:p.n,onclick:function(e){e.preventDefault();openPlayer(id);}},short?shortName(p.n):p.n):'Joueur retiré ('+id+')',stBadge(p),rkBadge(p));}
 function vTeam(){
   var ids=[];S.teams.forEach(function(_,id){ids.push(id);});
   var tid=ui.team&&S.teams.has(ui.team)?ui.team:(S.teams.has(me.tid)?me.tid:ids[0]);
@@ -188,7 +189,7 @@ function vTeam(){
   }
   function rowFor(id,isAct){
     var p=S.catalog.get(id);
-    return h('tr',null,h('td',null,posBadge(p&&p.pos)),h('td',null,nameCell(p,id)),h('td',{class:'ctr'},canE0&&canE?h('button',{class:'btn xs '+(isAct?'yel':'grn'),disabled:busy,title:isAct?'':listCheck(A,id,tid),onclick:function(){setAct(id,!isAct);}},isAct?'Au banc':'Activer'):null),h('td',{class:'mute'},p?p.t:''),ui.lv==='g'?h('td',null,gmCells(p,mondayOf(wsel))):null,h('td',{class:'n ptsc',title:wdTitle(p)},p?inf.format(ptsOf(p)):'—'),
+    return h('tr',null,h('td',null,posBadge(p&&p.pos)),h('td',null,nameCell(p,id,window.matchMedia&&window.matchMedia('(max-width:700px)').matches)),h('td',{class:'ctr'},canE0&&canE?h('button',{class:'btn xs '+(isAct?'yel':'grn'),disabled:busy,title:isAct?'':listCheck(A,id,tid),onclick:function(){setAct(id,!isAct);}},isAct?'Au banc':'Activer'):null),h('td',{class:'mute'},p?p.t:''),ui.lv==='g'?h('td',null,gmCells(p,mondayOf(wsel))):null,h('td',{class:'n ptsc',title:wdTitle(p)},p?inf.format(ptsOf(p)):'—'),
       ui.lv==='g'?null:[ageTd(p),h('td',{class:'n'},p?p.gp:''),h('td',{class:'n'},p?fmt(p.g):''),h('td',{class:'n'},p?fmt(p.a):''),h('td',{class:'n'},ppg(p))],h('td',{class:'n'},salRet(p,id)),
       h('td',{class:'ctr'},h('input',{type:'checkbox',class:'kp',checked:keepersOf(tid).indexOf(id)>=0,disabled:busy||!(canEditRoster(tid)&&!keeperLocked()),title:tr('Keeper : joueur gardé pour la saison prochaine'),onchange:function(e){toggleKeeper(tid,id,e.target.checked);}})),
       h('td',{class:'n'},canE0?[
