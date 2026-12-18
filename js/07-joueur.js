@@ -182,8 +182,8 @@ function vTeam(){
   function sumNet(arr){var s=sumSal(arr);RIN.forEach(function(e){if(arr.indexOf(e.p)>=0)s-=e.a;});return s;}
   function retRows(){
     if(!ROUT.length)return [];
-    var before=ui.lv==='g'?5:8;
-    return [h('tr',{class:'grp'},h('td',{colspan:ui.lv==='g'?6:9},L('Salaires retenus (échanges)','Retained salaries (trades)')),h('td',{class:'n'},money(ROUT.reduce(function(s,e){return s+e.a;},0))),h('td'),h('td'))].concat(ROUT.map(function(e){
+    var before=ui.lv==='g'?5:9;
+    return [h('tr',{class:'grp'},h('td',{colspan:ui.lv==='g'?6:10},L('Salaires retenus (échanges)','Retained salaries (trades)')),h('td',{class:'n'},money(ROUT.reduce(function(s,e){return s+e.a;},0))),h('td'),h('td'))].concat(ROUT.map(function(e){
       return h('tr',{style:'opacity:.7;font-style:italic'},h('td',null,'🔒'),h('td',{colspan:before},L('Salaire retenu : ','Retained salary: ')+pname(e.p)+' ('+(e.t?tname(e.t):'—')+')'),h('td',{class:'n'},money(e.a)),h('td',{colspan:2}));}));
   }
   function rowFor(id,isAct){
@@ -201,7 +201,7 @@ function vTeam(){
   function grp(label,arr,isAct,lim){
     if(!arr.length&&!lim)return [];
     var lb=lim?h('span',{class:arr.length!==lim?'bad':'',title:arr.length!==lim?L('Alignement incomplet','Incomplete lineup'):null},label+' ('+arr.length+'/'+lim+')',arr.length<lim?h('span',null,' ⚠'):null):label;
-    return [h('tr',{class:'grp'},h('td',{colspan:ui.lv==='g'?5:4},lb),h('td',{class:'n ptsc'},inf.format(sumPts(arr))),ui.lv==='g'?null:[h('td',{colspan:3}),h('td')],h('td',{class:'n'},money(sumNet(arr))),h('td'),h('td'))].concat(arr.slice().sort(byPts).map(function(i){return rowFor(i,isAct);}));
+    return [h('tr',{class:'grp'},h('td',{colspan:ui.lv==='g'?5:4},lb),h('td',{class:'n ptsc'},inf.format(sumPts(arr))),ui.lv==='g'?null:[h('td',{colspan:4}),h('td')],h('td',{class:'n'},money(sumNet(arr))),h('td'),h('td'))].concat(arr.slice().sort(byPts).map(function(i){return rowFor(i,isAct);}));
   }
   function ofG(arr,g){return arr.filter(function(i){return grpOf(S.catalog.get(i))===g;});}
   var bench=st.ids.filter(function(i){return A.indexOf(i)<0;});
