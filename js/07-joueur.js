@@ -34,9 +34,9 @@ function monthTable(p,isG,nid){
     var T=mo.reduce(function(a,r){for(var i=1;i<12;i++)a[i]+=(r[i]||0);return a;},['',0,0,0,0,0,0,0,0,0,0,0]);
     tot=cells(T);
   }else{
-    hd=[L('Mois','Month'),L('MJ','GP'),L('B','G'),'A','Pts',L('Pts/MJ','Pts/GP'),'+/-',L('Tirs','SOG'),L('Pts AN','PP pts')];
-    cells=function(r){var pp=r2(skPts(r[2],r[3],0)+(r[10]||0)*SC().hat);return [r[1],r[2],r[3],pp,pg(pp,r[1]),(r[5]>0?'+':'')+r[5],r[6],r[8]];};
-    var U=mo.reduce(function(a,r){for(var i=1;i<11;i++)a[i]+=(r[i]||0);return a;},['',0,0,0,0,0,0,0,0,0,0]);
+    hd=[L('Mois','Month'),L('MJ','GP'),L('B','G'),'A','Pts','+/-',L('Tirs','SOG'),L('TOI moy.','Avg TOI'),L('TOI PP moy.','Avg PP TOI')];
+    cells=function(r){var pp=r2(skPts(r[2],r[3],0)+(r[10]||0)*SC().hat);var av=function(v){return r[1]&&v!=null&&v>0?mmss(Math.round(v/r[1])):'—';};return [r[1],r[2],r[3],pp,(r[5]>0?'+':'')+r[5],r[6],av(r[9]),av(r[11])];};
+    var U=mo.reduce(function(a,r){for(var i=1;i<12;i++)a[i]+=(r[i]||0);return a;},['',0,0,0,0,0,0,0,0,0,0,0]);
     tot=cells(U);
   }
   var ptsIdx=isG?8:3;

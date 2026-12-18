@@ -65,7 +65,7 @@ def secs(t):
 def mois(allg, gardien):
     """Totaux par mois civil (date du match). Patineurs : [mois, MJ, B, A, PTS, +/-, tirs, PUN, pts AN, TOI total en s].
     Gardiens : [mois, MJ, V, D, DP, tirs contre, buts contre, BL, TOI total en s, dont V en prolongation / tirs de barrage, buts, passes].
-    Patineurs : un 11e élément = nombre de matchs de 3 buts ou plus (tours du chapeau)."""
+    Patineurs : un 11e élément = nombre de matchs de 3 buts ou plus (tours du chapeau); un 12e (ajouté après coup) = TOI en avantage numérique total en s."""
     m = {}
     for x in allg:
         k = x.get("gameDate", "")[:7]
@@ -114,11 +114,13 @@ def main(pj="players.json", gj="gamelog.json"):
                 res[str(nhl)] = rows
                 resm[str(nhl)] = mo
     # temps de jeu en avantage numérique par match (rapport « timeonice » match par match) + totaux de la saison
-    pp_game, season = {}, {}
+    pp_game, season, pp_mois = {}, {}, {}
     try:
         ds = sorted({r[0] for rows in res.values() for r in rows})
         # une requête par période de 3 jours (quelques centaines de lignes par jour de matchs)
-        d0 = datetime.date.fromisoformat(ds[0]) if ds else None
+        mk = sorted(r[0] for mo in resm.values() for r in (mo or []))
+        d0 = datetime.date.fromisoformat(mk[0] + "-01") if mk else (datetime.date.fromisoformat(ds[0]) if ds else None)
+        ds = ds + [datetime.date.today().isoformat()] if ds else ds
         fen = []
         while d0 and d0.isoformat() <= ds[-1]:
             d1 = d0 + datetime.timedelta(days=2)
@@ -130,6 +132,8 @@ def main(pj="players.json", gj="gamelog.json"):
             for lot in ex2.map(une, fen):
                 for x in lot:
                     pp_game[(x["playerId"], x["gameId"])] = x.get("ppTimeOnIce") or 0
+                    k = (x["playerId"], str(x.get("gameDate", ""))[:7])
+                    pp_mois[k] = pp_mois.get(k, 0) + (x.get("ppTimeOnIce") or 0)
         a = (data.get("season") or "2026-27").split("-")
         sid = a[0] + str(int(a[0]) + 1)
         base = f"gameTypeId=2 and seasonId<={sid} and seasonId>={sid}"
@@ -146,6 +150,11 @@ def main(pj="players.json", gj="gamelog.json"):
         for r in rows:
             if len(r) == 13 and r[10] is None:
                 r[10] = pp_game.get((int(nhl), r[12]))
+    if pp_mois:
+        for nhl, mo in resm.items():
+            for r in mo or []:
+                if len(r) == 11:
+                    r.append(pp_mois.get((int(nhl), r[0]), 0))
     if len(res) < 0.8 * len(todo):
         sys.exit(f"ERREUR : seulement {len(res)}/{len(todo)} joueurs lus ({fails} échecs), rien n'est écrit")
     new = {"season": data.get("season", ""), "p": res, "s": season, "m": resm}
