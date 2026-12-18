@@ -25,4 +25,20 @@ with tempfile.TemporaryDirectory() as d:
     x = pool("2027-28", 0); t("relevé périmé : rien", maj_lnh.ajoute_contrats(x, p2) == 0)
     t("fichier absent", maj_lnh.ajoute_contrats(pool("2026-27"), os.path.join(d, "nope.json")) == 0)
 t("positions", [capwages.pos_pool(x) for x in ("LD", "RD", "LW, RW", "C, LW", "G", "", "RW")] == ["D", "D", "LW", "C", "G", "C", "RW"])
+# dates de naissance (alignements des équipes, puis fiche individuelle)
+appels = []
+def faux(url):
+    appels.append(url)
+    if "/roster/OTT/" in url:
+        return {"forwards": [{"id": 1, "birthDate": "2000-01-02"}], "defensemen": [], "goalies": [{"id": 3, "birthDate": "1995-05-06"}]}
+    if "/player/2/landing" in url:
+        return {"birthDate": "2004-07-08"}
+    raise RuntimeError("hors ligne")
+maj_lnh.get = faux
+pl = [{"nhl": 1, "t": "OTT"}, {"nhl": 2, "t": "OTT"}, {"nhl": 3, "t": "OTT", "bd": "1990-01-01"}, {"t": "OTT"}, {"nhl": 9, "t": "XXX"}]
+t("dates : nombre ajouté", maj_lnh.dates_naissance(pl) == 2)
+t("dates : alignement", pl[0]["bd"] == "2000-01-02" and pl[1]["bd"] == "2004-07-08")
+t("dates : valeur connue intacte, sans id ignoré", pl[2]["bd"] == "1990-01-01" and "bd" not in pl[3] and "bd" not in pl[4])
+n0 = len(appels); maj_lnh.dates_naissance(pl, 150)
+t("dates : un seul passage par joueur inconnu", len(appels) - n0 <= 3)
 print(ok, "tests réussis")

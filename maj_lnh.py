@@ -124,6 +124,35 @@ def load_season(sid):
     return sk, gk
 
 
+def dates_naissance(players, max_fiches=150):
+    """Date de naissance (bd) des joueurs qui ont un identifiant LNH : alignements des équipes (1 appel par équipe), puis fiches
+    individuelles pour le reste (max_fiches par exécution, le reste suit aux exécutions suivantes). Ne touche jamais une valeur déjà connue."""
+    manque = [p for p in players if p.get("nhl") and not p.get("bd")]
+    if not manque:
+        return 0
+    n = 0
+    try:
+        for t in sorted({p.get("t") for p in manque if p.get("t")}):
+            try:
+                r = get(f"https://api-web.nhle.com/v1/roster/{t}/current")
+            except Exception:
+                continue
+            bd = {x["id"]: x.get("birthDate") for k in ("forwards", "defensemen", "goalies") for x in r.get(k, [])}
+            for p in manque:
+                if not p.get("bd") and bd.get(p["nhl"]):
+                    p["bd"] = bd[p["nhl"]]; n += 1
+        for p in [q for q in manque if not q.get("bd")][:max_fiches]:
+            try:
+                b = get(f"https://api-web.nhle.com/v1/player/{p['nhl']}/landing").get("birthDate")
+            except Exception:
+                continue
+            if b:
+                p["bd"] = b; n += 1
+    except Exception as ex:
+        print("Dates de naissance non mises à jour :", ex)
+    return n
+
+
 def ajoute_contrats(data, extra_path):
     """Ajoute au pool les joueurs sous contrat LNH relevés par CapWages (cw_extra.json) qui n'y sont pas encore, pour qu'ils soient
     disponibles au repêchage. Seulement pour la saison à venir (ou la nouvelle saison tant qu'aucun match n'est joué) ;
@@ -300,6 +329,10 @@ def main(path, today=None, scoring=None, ot_win=None):
         t = e["teams"][-1] if e["teams"] and e["teams"][-1] else ""
         players.append(dict(id=pid, n=e["n"], t=t, pos=e["pos"], s=0.85, est=1, pts=e["pts"], gp=e["gp"], g=e["g"], a=e["a"], nhl=e["nhl"]))
         added.append(e["n"])
+
+    nbd = dates_naissance(players)
+    if nbd:
+        print(f"{nbd} dates de naissance ajoutées")
 
     # recrues (isRookie de l'API) : champ rk=1, sans effet si l'API échoue
     try:
