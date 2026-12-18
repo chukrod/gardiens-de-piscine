@@ -146,7 +146,7 @@ function openPlayer(id){
   if(!GLD)loadGl(function(){if(document.getElementById('pcard')===ov)draw();});
   if(!CTD)loadCt(function(){if(document.getElementById('pcard')===ov)draw();});
 }
-function nameCell(p,id){return h('span',null,p?h('a',{href:'#',class:'plink',role:'button',title:tr('Fiche du joueur'),onclick:function(e){e.preventDefault();openPlayer(id);}},p.n):'Joueur retiré ('+id+')',stBadge(p));}
+function nameCell(p,id){return h('span',null,p?h('a',{href:'#',class:'plink',role:'button',title:tr('Fiche du joueur'),onclick:function(e){e.preventDefault();openPlayer(id);}},p.n):'Joueur retiré ('+id+')',stBadge(p),rkBadge(p));}
 function vTeam(){
   var ids=[];S.teams.forEach(function(_,id){ids.push(id);});
   var tid=ui.team&&S.teams.has(ui.team)?ui.team:(S.teams.has(me.tid)?me.tid:ids[0]);
@@ -259,6 +259,7 @@ function filteredPlayers(){
   S.catalog.forEach(function(p){
     if(ui.pos&&grpOf(p)!==ui.pos)return;
     if(ui.nhl&&p.t!==ui.nhl)return;
+    if(ui.rk==='1'&&!p.rk)return;
     if(ui.inj==='sain'&&p.st)return;
     if(ui.inj==='bless'&&!(p.st&&p.st!=='MIN'))return;
     if(ui.inj==='min'&&p.st!=='MIN')return;
@@ -345,6 +346,7 @@ function vPlayers(){
       !S.cfg.rosterOpen?h('div',{class:'banner'},'Les ajouts et libérations sont fermés par le commissaire.'):null,
       h('div',{class:'row',style:'margin-bottom:12px'},
         h('label',null,'Recherche',search),
+        sel(L('Recrue','Rookie'),'rk',[opt('',L('Tous','All'),ui.rk||''),opt('1',L('Recrues seulement','Rookies only'),ui.rk||'')]),
         sel('Pool','status',[opt('libres','Libres',ui.status),opt('pris','Pris',ui.status),opt('tous','Tous',ui.status)]),
         sel('Position','pos',[opt('','Toutes',ui.pos),opt('F','F',ui.pos),opt('D','D',ui.pos),opt('G','G',ui.pos)]),
         sel('Équipe LNH','nhl',[opt('','Toutes',ui.nhl)].concat(Object.keys(nhls).sort().map(function(p){return opt(p,p,ui.nhl);}))),

@@ -339,6 +339,7 @@ function pkPickList(owner,set){
 function pkOwned(tid){var a=[],ys=pickYears();Object.keys(S.picks.o||{}).forEach(function(k){var m=/^y(\d+)_/.exec(k);if(S.picks.o[k]===tid&&m&&ys.indexOf(+m[1])>=0)a.push(k);});
   return a.sort(function(x,y){var a1=/y(\d+)_r(\d+)/.exec(x),b1=/y(\d+)_r(\d+)/.exec(y);return (a1[1]-b1[1])||(a1[2]-b1[2]);});}
 function stBadge(p){return p&&p.st?h('span',{class:'st st-'+p.st,title:tr(STT[p.st]||'')+(p.si?' — '+p.si:'')},STL[p.st]||p.st):null;}
+function rkBadge(p){return p&&p.rk?h('span',{class:'st st-RK',title:L('Recrue (première saison dans la LNH)','Rookie (first NHL season)')},L('R','R')):null;}
 function fmt(v){return v==null?'—':inf.format(v);}
 function ppg(p){return p&&p.gp?(p.pts/p.gp).toFixed(2):'—';}
 function gpOffOf(id){return (S.cfg.season||'2026-27')==='2026-27'?(GPOFF[id]||0):0;}
