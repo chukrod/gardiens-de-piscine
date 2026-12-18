@@ -152,3 +152,6 @@ input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);
 nav .warn{color:#ffd24d}
 table.lu{table-layout:fixed;width:100%;min-width:900px}
 table.lu td,table.lu th{overflow:hidden;text-overflow:ellipsis}
+@media (min-width:701px){
+table.lus tr:not(.grp) > :nth-child(n+6):nth-child(-n+10){text-align:center}
+}
