@@ -338,7 +338,7 @@ function pkPickList(owner,set){
 }
 /* position globale d'un choix (1re année seulement) ; provisoire tant que la saison n'est pas finie et que le commissaire n'a pas figé l'ordre */
 function pkPos(k){var m=/^y(\d+)_r(\d+)_(.+)$/.exec(k);if(!m||+m[1]!==pickYears()[0])return null;
-  var y=+m[1],found=null;dSlots(y).forEach(function(row){row.forEach(function(x){if(x.key===k)found=x;});});if(!found)return null;
+  var y=+m[1],found=null,t0=new Date(),z0=function(n){return (n<10?'0':'')+n;};if(!(typeof afterSeason==='function'&&afterSeason(''+t0.getFullYear()+z0(t0.getMonth()+1)+z0(t0.getDate()))))return null;dSlots(y).forEach(function(row){row.forEach(function(x){if(x.key===k)found=x;});});if(!found)return null;
   var d=dDoc(y),t=new Date(),z=function(n){return (n<10?'0':'')+n;};
   var prov=!(d.order&&d.order.length)&&!(typeof afterSeason==='function'&&afterSeason(''+t.getFullYear()+z(t.getMonth()+1)+z(t.getDate())));
   var n=found.n,o=LANG==='en'?(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th')):(n===1?'er':'e');
