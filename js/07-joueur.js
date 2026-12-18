@@ -147,7 +147,7 @@ function openPlayer(id){
   if(!CTD)loadCt(function(){if(document.getElementById('pcard')===ov)draw();});
 }
 function shortName(n){var i=String(n||'').indexOf(' ');return i>0&&n.slice(0,i).indexOf('.')<0?n.charAt(0)+'. '+n.slice(i+1):n;}
-function nameCell(p,id,short){return h('span',null,p?h('a',{href:'#',class:'plink',role:'button',title:p.n,onclick:function(e){e.preventDefault();openPlayer(id);}},short?shortName(p.n):p.n):'Joueur retiré ('+id+')',stBadge(p),rkBadge(p));}
+function nameCell(p,id,short){return h('span',null,p?h('a',{href:'#',class:'plink',role:'button',title:short?p.n:tr('Fiche du joueur'),onclick:function(e){e.preventDefault();openPlayer(id);}},short?shortName(p.n):p.n):'Joueur retiré ('+id+')',stBadge(p),rkBadge(p));}
 function vTeam(){
   var ids=[];S.teams.forEach(function(_,id){ids.push(id);});
   var tid=ui.team&&S.teams.has(ui.team)?ui.team:(S.teams.has(me.tid)?me.tid:ids[0]);
