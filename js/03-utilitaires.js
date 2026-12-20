@@ -100,5 +100,8 @@ function h(tag,attrs){
   return e;
 }
 function money(n){return LANG==='en'?'$'+nf.format(n)+'M':nf.format(n)+' M$';}
+function tnl(id,plain){ /* nom d'équipe cliquable → page Alignement de cette équipe */
+  if(!S.teams.has(id))return h(plain?'span':'strong',null,tname(id));
+  return h(plain?'span':'strong',{class:'tlk',title:L('Voir l\'alignement','View lineup'),onclick:function(e){e.stopPropagation();e.preventDefault();var ov=document.getElementById('pcard');if(ov)ov.remove();ui.team=id;go('equipes');}},tname(id));}
 function tname(id){var t=S.teams.get(id);return t?t.name:tr('(équipe supprimée)');}
 

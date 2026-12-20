@@ -47,7 +47,7 @@ function dDeck(y,k){
 }
 function dDeckEl(y,big){var l=dDeck(y,2);if(!l.length)return null;
   var kids=[L('Ensuite : ','Next: ')];
-  l.forEach(function(x,i){if(i)kids.push(h('span',{class:'mute'},' › '));kids.push(dot(x.owner),h('strong',null,tname(x.owner)),h('span',{class:'mute'},' #'+x.n));});
+  l.forEach(function(x,i){if(i)kids.push(h('span',{class:'mute'},' › '));kids.push(dot(x.owner),tnl(x.owner),h('span',{class:'mute'},' #'+x.n));});
   return h('span',{class:'ddeck'+(big?' big':'')},kids);}
 function draftPlayer(y,slot,p){
   act(function(){
@@ -130,7 +130,7 @@ function draftAdminCards(y){
     body();
     cards.push(h('div',{class:'card'},h('h2',null,'Commissaire : saisir le choix'),
       target?h('div',{style:'margin-bottom:10px'},
-        h('div',null,h('strong',null,'Ronde '+target.r+' · choix #'+target.n),' — ',dot(target.owner),h('strong',null,tname(target.owner)),target.owner!==target.orig?h('span',{class:'mute'},' (choix de '+onm(target.orig)+')'):null),
+        h('div',null,h('strong',null,'Ronde '+target.r+' · choix #'+target.n),' — ',dot(target.owner),tnl(target.owner),target.owner!==target.orig?h('span',{class:'mute'},' (choix de '+onm(target.orig)+')'):null),
         dClockEl(y),dDeckEl(y),h('div',{class:'mute',style:'font-size:12px'},'Le joueur est ajouté automatiquement au banc de cette équipe.')):null,
       h('label',null,'Chercher un joueur',inp),host));
     var lotCur=dLotOrder(y).slice(0,3),lotTeams=ord.slice(0,3);
@@ -142,7 +142,7 @@ function draftAdminCards(y){
       }),
       h('button',{class:'btn sec sm',disabled:busy||!(d.lot&&d.lot.length),onclick:function(){saveDraftCfg(y,{lot:[]});}},'Réinitialiser (classement inversé)')));
     var ordRows=ord.map(function(t,i){
-      return h('div',{class:'row',style:'align-items:center;margin-bottom:4px'},h('span',{style:'width:24px'},String(i+1)),h('span',{style:'min-width:170px'},dot(t),tname(t)),
+      return h('div',{class:'row',style:'align-items:center;margin-bottom:4px'},h('span',{style:'width:24px'},String(i+1)),h('span',{style:'min-width:170px'},dot(t),tnl(t,1)),
         h('button',{class:'btn sec sm',disabled:busy||i===0,onclick:function(){var o=ord.slice();o.splice(i,1);o.splice(i-1,0,t);saveDraftCfg(y,{order:o});}},'▲'),
         h('button',{class:'btn sec sm',disabled:busy||i===ord.length-1,onclick:function(){var o=ord.slice();o.splice(i,1);o.splice(i+1,0,t);saveDraftCfg(y,{order:o});}},'▼'));
     });
@@ -174,7 +174,7 @@ function openDPick(y,slot){
   }
   var inp=h('input',{type:'search',placeholder:L('Nom du joueur…','Player name…'),autocomplete:'off',oninput:function(e){q=e.target.value;body();},onkeydown:function(e){if(e.key==='Escape'){e.stopPropagation();close();}}});
   var pk=h('div',{id:'dpick',onclick:function(e){if(e.target===pk)close();}},h('div',{class:'pb'},
-    h('h3',null,L('Ronde '+slot.r+' · choix #'+slot.n+' — ','Round '+slot.r+' · pick #'+slot.n+' — '),dot(slot.owner),tname(slot.owner)),inp,host,
+    h('h3',null,L('Ronde '+slot.r+' · choix #'+slot.n+' — ','Round '+slot.r+' · pick #'+slot.n+' — '),dot(slot.owner),tnl(slot.owner,1)),inp,host,
     h('div',{style:'text-align:right;margin-top:10px'},h('button',{class:'btn sec',onclick:close},L('Annuler','Cancel')))));
   document.body.append(pk);body();setTimeout(function(){inp.focus();},50);
 }
@@ -191,7 +191,7 @@ function drawBoard(){
   var ov=h('div',{id:'dboard'});
   var cols=slots.length;
   ov.append(h('div',{class:'dh'},h('h1',null,L('Repêchage ','Draft ')+y+' · '+S.cfg.name),
-    h('div',{class:'dnx'},nxt?[L('Au tour de : ','On the clock: '),dot(nxt.owner),h('strong',null,tname(nxt.owner)),h('span',{class:'mute'},L('  · ronde '+nxt.r+' · choix #'+nxt.n,'  · round '+nxt.r+' · pick #'+nxt.n)),dClockEl(y,true),dDeckEl(y,true)]:h('strong',null,L('Repêchage terminé !','Draft complete!'))),
+    h('div',{class:'dnx'},nxt?[L('Au tour de : ','On the clock: '),dot(nxt.owner),tnl(nxt.owner),h('span',{class:'mute'},L('  · ronde '+nxt.r+' · choix #'+nxt.n,'  · round '+nxt.r+' · pick #'+nxt.n)),dClockEl(y,true),dDeckEl(y,true)]:h('strong',null,L('Repêchage terminé !','Draft complete!'))),
     h('span',{class:'mute',style:'font-size:clamp(12px,1.3vw,22px)'},done+'/'+total),
     me.admin&&latest?h('button',{class:'btn sec',disabled:busy,onclick:function(){if(confirm(L('Annuler le dernier choix ('+tname(latest.owner)+' : '+pname(latest.sel.pid)+') ?','Undo the last pick ('+tname(latest.owner)+': '+pname(latest.sel.pid)+')?')))undoDraft(y,latest);}},'↶ '+L('Annuler le dernier choix','Undo last pick')):null,
     h('button',{class:'btn sec',onclick:dbClose},'✕ '+L('Quitter','Exit'))));
@@ -201,7 +201,7 @@ function drawBoard(){
     row.forEach(function(x){
       var p=x.sel?S.catalog.get(x.sel.pid):null,isNext=nxt&&nxt.key===x.key,isLast=latest&&latest.key===x.key;
       col.append(h('div',{class:'dc'+(x.sel?'':' empty')+(isNext?' dnx2':'')+(isLast?' dlast':'')+(me.admin&&!x.sel?' dclk':''),onclick:(me.admin&&!x.sel)?function(){openDPick(y,x);}:null,title:(me.admin&&!x.sel)?L('Cliquer pour choisir un joueur','Click to pick a player'):null},
-        h('div',{class:'dt'},h('span',null,'#'+x.n),dot(x.owner),h('span',{class:'dtn'},tname(x.owner)),x.owner!==x.orig?h('span',{class:'dvia'},'('+(logoOf(x.orig)||onm(x.orig))+')'):null),
+        h('div',{class:'dt'},h('span',null,'#'+x.n),dot(x.owner),h('span',{class:'dtn'},tnl(x.owner,1)),x.owner!==x.orig?h('span',{class:'dvia'},'('+(logoOf(x.orig)||onm(x.orig))+')'):null),
         h('div',{class:'dp'},x.sel?dShort(p?p.n:pname(x.sel.pid)):(isNext?'⏱':'—'))));
     });
     grid.append(col);
@@ -219,7 +219,7 @@ function drawBoard(){
         if(oa2)oa2.remove();
         var an=h('div',{id:'dann','data-k':DB.ann.key,onclick:function(){DB.ann=null;an.remove();}},h('div',{class:'dbox'},
           h('div',{class:'dk'},L('Ronde '+ax.r+' · Choix #'+ax.n,'Round '+ax.r+' · Pick #'+ax.n)),
-          h('div',{class:'dtm'},dot(ax.owner),tname(ax.owner),L(' repêche',' selects')),
+          h('div',{class:'dtm'},dot(ax.owner),tnl(ax.owner,1),L(' repêche',' selects')),
           h('div',{class:'dpl'},ap?ap.n:pname(ax.sel.pid)),
           h('div',{class:'dsub'},ap?[posBadge(ap.pos),' ',ap.t]:null)));
         document.body.append(an);
@@ -244,7 +244,7 @@ function vDraft(){
           var p=x.sel?S.catalog.get(x.sel.pid):null,isNext=nxt&&nxt.key===x.key;
           return h('tr',{class:(x.owner===me.tid?'me':'')+(isNext?' dnext':'')},
             h('td',{class:'n'},x.n),
-            h('td',null,dot(x.owner),h('strong',null,tname(x.owner)),x.owner!==x.orig?h('span',{class:'mute',style:'margin-left:6px;font-size:12px'},'(via '+(logoOf(x.orig)||onm(x.orig))+')'):null),
+            h('td',null,dot(x.owner),tnl(x.owner),x.owner!==x.orig?h('span',{class:'mute',style:'margin-left:6px;font-size:12px'},'(via '+(logoOf(x.orig)||onm(x.orig))+')'):null),
             h('td',null,x.sel?(p?nameCell(p,x.sel.pid):pname(x.sel.pid)):(isNext?h('span',{class:'ok'},'⏱ Au tour de cette équipe'):h('span',{class:'mute'},'—'))),
             h('td',null,p?posBadge(p.pos):''),h('td',{class:'mute'},p?p.t:''),
             me.admin?h('td',{class:'n'},x.sel?h('button',{class:'btn sec sm',disabled:busy,onclick:function(){undoDraft(y,x);}},'Annuler'):h('button',{class:'btn sec sm',disabled:busy,onclick:function(){ui.dslot=x.key;ui.dq='';go('bettman');window.scrollTo(0,0);}},'Choisir')):null);
@@ -254,7 +254,7 @@ function vDraft(){
     h('div',{class:'card'},h('h2',null,'Repêchage '+y),
       h('div',{class:'row',style:'margin-bottom:8px'},h('label',{style:'font-size:12px;color:var(--mute)'},'Année ',yearSel),h('label',{style:'font-size:12px;color:var(--mute)'},'Ronde ',rsel),
         h('span',{class:'mute'},done+'/'+total+' choix faits'),h('button',{class:'btn sec sm',onclick:function(){ui.dboard=true;DB.lastAt=undefined;render();}},'📺 '+L('Mode écran','Screen mode'))),
-      nxt?h('div',null,'Prochain choix : ',h('strong',null,'ronde '+nxt.r+' · #'+nxt.n),' — ',dot(nxt.owner),h('strong',null,tname(nxt.owner)),nxt.owner!==nxt.orig?h('span',{class:'mute'},' (choix de '+onm(nxt.orig)+')'):null,dClockEl(y),dDeckEl(y)):h('div',{class:'ok'},'Repêchage terminé.'),
+      nxt?h('div',null,'Prochain choix : ',h('strong',null,'ronde '+nxt.r+' · #'+nxt.n),' — ',dot(nxt.owner),tnl(nxt.owner),nxt.owner!==nxt.orig?h('span',{class:'mute'},' (choix de '+onm(nxt.orig)+')'):null,dClockEl(y),dDeckEl(y)):h('div',{class:'ok'},'Repêchage terminé.'),
       h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Les choix échangés dans l\'onglet Transactions sont déjà pris en compte : la colonne « Équipe qui repêche » montre le propriétaire actuel du choix.')),
     cards,board);
 }

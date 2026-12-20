@@ -130,7 +130,7 @@ function openPlayer(id){
         h('div',null,h('h3',{style:'margin:0 0 4px;font-size:20px'},p.n),
           h('div',{class:'mute',style:'font-size:13px'},posBadge(p.pos),' ',p.t,' ',stBadge(p),p.si?h('span',{class:'mute',style:'margin-left:6px'},p.si):null)),
         h('button',{class:'btn sec sm',onclick:close,'aria-label':L('Fermer','Close')},'✕')),
-      h('div',{style:'margin:8px 0 10px;font-size:14px'},own?h('span',null,L('Équipe du pool : ','Pool team: '),dot(own),h('strong',null,tname(own))):h('span',{class:'ok'},L('Joueur libre','Free agent'))),
+      h('div',{style:'margin:8px 0 10px;font-size:14px'},own?h('span',null,L('Équipe du pool : ','Pool team: '),dot(own),tnl(own)):h('span',{class:'ok'},L('Joueur libre','Free agent'))),
       h('div',{class:'kpis',style:'margin-bottom:10px'},kp.map(function(k){return h('div',null,h('b',null,k[1]),h('span',null,k[0]));})),
       h('h4',{style:'margin:10px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.4px'},L('Matchs de la semaine','Games this week')),
       h('div',null,gmHead(),h('br'),gmCells(p,wkMon)),
@@ -319,7 +319,7 @@ function playersBody(host){
     var btn='';
     if(!own&&mine)btn=h('button',{class:'btn sm grn',disabled:busy||!!why||!rosterOpen(),title:!rosterOpen()?'Les ajouts sont fermés.':why,onclick:function(){addDialog(p);}},'Ajouter');
     return h('tr',null,h('td',null,posBadge(p.pos)),h('td',null,nameCell(p,p.id)),h('td',{class:'mute'},p.t),ui.lv==='g'?h('td',null,gmCells(p,mondayOf(ui.sw||wkNow()))):null,h('td',{class:'n ptsc',title:wdTitle(p)},inf.format(ptsOf(p))),ui.lv==='g'?null:[ageTd(p),h('td',{class:'n'},p.gp),h('td',{class:'n'},fmt(p.g)),h('td',{class:'n'},fmt(p.a)),h('td',{class:'n'},ppg(p)),pa?projCells(p):null],h('td',{class:'n'},salCell(p)),
-      h('td',null,own?h('span',{class:own===me.tid?'ok':'mute'},dot(own),tname(own)):h('span',{class:'ok'},'Libre')),h('td',null,btn));
+      h('td',null,own?h('span',{class:own===me.tid?'ok':'mute'},dot(own),tnl(own,1)):h('span',{class:'ok'},'Libre')),h('td',null,btn));
   });
   function go2(n){ui.page=Math.min(pages,Math.max(1,n));playersBody(host);var c=host.getBoundingClientRect();window.scrollTo({top:window.scrollY+c.top-70,behavior:'smooth'});}
   var pager=pages>1?h('div',{style:'display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 4px;flex-wrap:wrap'},
@@ -495,7 +495,7 @@ function vTrades(){
     }
     return h('div',{class:'trade'},
       h('div',{class:'row',style:'justify-content:space-between;margin-bottom:4px'},
-        h('strong',null,dot(t.from),tname(t.from)+' ⇄ ',dot(t.to),tname(t.to)),h('span',{class:'tag'},STATUS[t.status]||t.status)),
+        h('strong',null,dot(t.from),tnl(t.from,1)+' ⇄ ',dot(t.to),tnl(t.to,1)),h('span',{class:'tag'},STATUS[t.status]||t.status)),
       h('div',null,h('span',{class:'mute'},tname(t.from)+' donne : '),tradeLine(t.give,t.gpk,t.ret)),
       h('div',null,h('span',{class:'mute'},tname(t.to)+' donne : '),tradeLine(t.get,t.tpk,t.ret)),
       t.note?h('div',{class:'mute'},'« '+t.note+' »'):null,
@@ -515,7 +515,7 @@ function keepersCard(){
   ids.sort(function(a,b){return tname(a).localeCompare(tname(b));});
   var rows=ids.map(function(id){
     var k=keepersOf(id),n=k.length;
-    return h('tr',id===me.tid?{class:'me'}:null,h('td',null,dot(id),h('strong',null,tname(id))),
+    return h('tr',id===me.tid?{class:'me'}:null,h('td',null,dot(id),tnl(id)),
       h('td',{class:'n'+(n<keepN()?' bad':'')},n+'/'+keepN()),
       h('td',null,k.length?k.map(function(i){var p=S.catalog.get(i);return p?p.n:pname(i);}).join(' · '):h('span',{class:'mute'},'—')));
   });
@@ -528,7 +528,7 @@ function statusCard(){
   ids.sort(function(a,b){return tname(a).localeCompare(tname(b));});
   var rows=ids.map(function(id){
     var used=h('input',{type:'number',min:0,step:1,value:rxd(id).dr||0,style:'width:70px'});
-    return h('tr',id===me.tid?{class:'me'}:null,h('td',null,dot(id),h('strong',null,tname(id))),
+    return h('tr',id===me.tid?{class:'me'}:null,h('td',null,dot(id),tnl(id)),
       h('td',{class:'n'+(dropsLeft(id)<=0?' bad':'')},Math.max(0,dropsLeft(id))+'/'+S.cfg.maxDrops),
       me.admin?h('td',null,used,' ',h('button',{class:'btn sec sm',disabled:busy||!S.rx.has(id),onclick:function(){
         var n=parseInt(used.value,10);if(!(n>=0&&n<=50)){toast('Valeur invalide.',true);return;}
@@ -644,7 +644,7 @@ function vBettman(){
     var co=h('input',{type:'color',value:tcol(id)});
     var hasCap=S.ov.cap&&S.ov.cap[id]!=null,hasCol=S.ov.col&&S.ov.col[id];
     return h('div',{class:'row',style:'margin-bottom:6px;align-items:center'},
-      h('span',{style:'min-width:150px'},dot(id),h('strong',null,tname(id))),
+      h('span',{style:'min-width:150px'},dot(id),tnl(id)),
       h('label',null,'Plafond',ci),
       h('button',{class:'btn sm',disabled:busy,onclick:function(){var v=numVal(ci);if(v==null){toast('Valeur invalide.',true);return;}
         act(function(){var n=ovCopy();n.cap[id]=v;return saveOv(n).then(function(){return logTx('admin',id,tname(id)+' : plafond salarial ajusté à '+v+' M$');});},'Plafond enregistré.');}},'Enregistrer'),

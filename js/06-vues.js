@@ -50,7 +50,7 @@ function gamesCompareCard(rows){
     h('div',{class:'scroll'},h('table',null,
       h('thead',null,h('tr',null,h('th',null,L('Équipe','Team')),days.map(function(d,k){return h('th',{class:'n',title:d},dl[k]);}),h('th',{class:'n'},'Total'))),
       h('tbody',null,data.map(function(x){
-        return h('tr',{class:(x.r.id===me.tid?'me':'')},h('td',{style:'box-shadow:inset 5px 0 0 '+tcol(x.r.id)},dot(x.r.id),h('strong',null,x.r.t.name)),
+        return h('tr',{class:(x.r.id===me.tid?'me':'')},h('td',{style:'box-shadow:inset 5px 0 0 '+tcol(x.r.id)},dot(x.r.id),tnl(x.r.id)),
           x.per.map(function(v,k){var top=v>0&&v===maxD[k];return h('td',{class:'n',style:(days[k]<today?'opacity:.5;':'')+(top?'font-weight:700;color:#facc15':'')},v||'·');}),
           h('td',{class:'n',style:x.tot===maxT?'font-weight:700;color:#facc15':'font-weight:700'},x.tot));
       })))),
@@ -90,7 +90,7 @@ function vStand(){
     var tp=r.st.pts+r.dp;if(tp!==prev){rank=i+1;prev=tp;}
     var cap=capOf(r.id),gp=Math.max(0,r.st.act.reduce(function(t,i){var p=S.catalog.get(i);return t+(p&&p.gp?p.gp:0);},0)+gpOffOf(r.id)),d=lead-tp;
     return h('tr',{class:'click'+(r.id===me.tid?' me':''),onclick:function(){ui.team=r.id;go('equipes');}},
-      h('td',{class:'n',style:'box-shadow:inset 5px 0 0 '+tcol(r.id)},rank),h('td',null,dot(r.id),h('strong',null,r.t.name)),
+      h('td',{class:'n',style:'box-shadow:inset 5px 0 0 '+tcol(r.id)},rank),h('td',null,dot(r.id),tnl(r.id)),
       h('td',{class:'n'},r1(weekPts(r.id,r.st)+r.dp)),
       h('td',{class:'ctr'},h('strong',null,r1(tp)),d>=0.05?h('span',{class:'bad',style:'margin-left:6px;font-size:12px'},'(−'+r1(d)+')'):null),
       h('td',{class:'n'},gp?(r.st.pts/gp).toFixed(2):'—'),
@@ -110,7 +110,7 @@ function vStand(){
     for(var wj=1;wj<=ncol;wj++)hd.push(h('th',{class:'n',title:wj===ci?tr('Semaine en cours'):(WKS.labels[wj-1]||wkLabel(WEEKS[wj-1]))},(LANG==='en'?'W':'S')+wj+(wj===ci?'*':'')));
     hd.push(h('th',{class:'n',title:tr('Moyenne des semaines terminées')},tr('Moy.')));
     var wbody=rows.map(function(r){
-      var cells=[h('td',{style:'box-shadow:inset 5px 0 0 '+tcol(r.id)},dot(r.id),h('strong',null,r.t.name))],sum=0,n=0;
+      var cells=[h('td',{style:'box-shadow:inset 5px 0 0 '+tcol(r.id)},dot(r.id),tnl(r.id))],sum=0,n=0;
       for(var wk=1;wk<=ncol;wk++){
         var v=val(r.id,wk);
         if(v!=null&&wk<ci){sum+=v;n++;}
