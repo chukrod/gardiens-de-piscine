@@ -177,8 +177,8 @@ function vTeam(){
     var e=RIN.filter(function(x){return x.p===id;})[0];
     if(!e||!p)return salCell(p);
     var pc=p.s>0?Math.round(e.a/p.s*100):0,by=retBy(id);
-    return h('span',null,h('span',{class:'mute',style:'text-decoration:line-through;font-size:12px;margin-right:6px'},money(p.s)),h('b',null,money(p.s-e.a)),
-      h('div',{style:'font-size:11px;color:var(--ac,var(--text-accent))'},pc+' % '+L('retenu par ','retained by ')+(by?tname(by):'—')));
+    return h('span',null,h('span',{class:'mute',style:'text-decoration:line-through;font-size:11px;margin-right:4px;white-space:nowrap'},money(p.s)),h('b',null,money(p.s-e.a)),
+      h('div',{style:'font-size:10px;white-space:nowrap;color:var(--ac,var(--text-accent))',title:pc+' % '+L('retenu par ','retained by ')+(by?tname(by):'—')},pc+' % '+L('ret. ','ret. ')+(by?(logoOf(by)||tname(by)):'—')));
   }
   function sumNet(arr){var s=sumSal(arr);RIN.forEach(function(e){if(arr.indexOf(e.p)>=0)s-=e.a;});return s;}
   function retRows(){
