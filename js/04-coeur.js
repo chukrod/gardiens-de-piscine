@@ -350,6 +350,7 @@ function pkOwned(tid){var a=[],ys=pickYears();Object.keys(S.picks.o||{}).forEach
 function stBadge(p){return p&&p.st?h('span',{class:'st st-'+p.st,title:tr(STT[p.st]||'')+(p.si?' — '+p.si:'')},STL[p.st]||p.st):null;}
 /* âge en années, d'après la date de naissance (bd) relevée par le robot */
 function ageOf(p){if(!p||!p.bd)return null;var b=new Date(p.bd+'T12:00:00'),n=new Date(),a=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;return a>=15&&a<=60?a:null;}
+function ageSub(p){var a=ageOf(p);return a==null?null:h('div',{class:'agesub',title:(p&&p.bd?p.bd:'')+' · '+L('âge','age')},String(a));}
 function ageTd(p){var a=ageOf(p);return h('td',{class:'n',title:p&&p.bd?p.bd:''},a==null?'—':String(a));}
 function ageTh(){return h('th',{class:'n',style:'width:52px',title:L('Âge du joueur','Player age')},L('Âge','Age'));}
 function rkBadge(p){return p&&p.rk?h('span',{class:'st st-RK',title:L('Recrue (première saison dans la LNH)','Rookie (first NHL season)')},L('R','R')):null;}
