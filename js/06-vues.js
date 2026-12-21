@@ -1,3 +1,11 @@
+/* ⚠ à côté du nom d'équipe au classement : alignement illégal (nombre d'A/D/G ou plafond salarial dépassé) */
+function illegalMark(id,st){
+  var c={F:0,D:0,G:0},why=[];
+  st.act.forEach(function(i){var p=S.catalog.get(i);if(p)c[grpOf(p)]++;});
+  [['F',L('attaquants','forwards')],['D',L('défenseurs','defensemen')],['G',L('gardien','goalie')]].forEach(function(g){if(c[g[0]]!==LIM[g[0]])why.push(c[g[0]]+'/'+LIM[g[0]]+' '+g[1]);});
+  if(st.sal>capOf(id)+0.0005)why.push(L('plafond salarial dépassé','salary cap exceeded'));
+  return why.length?h('span',{class:'bad',style:'margin-left:6px;cursor:help',title:L('Alignement illégal : ','Illegal lineup: ')+why.join(', ')},'⚠'):null;
+}
 'use strict';
 /* ---------- vues ---------- */
 function bar(used,cap){
@@ -90,7 +98,7 @@ function vStand(){
     var tp=r.st.pts+r.dp;if(tp!==prev){rank=i+1;prev=tp;}
     var cap=capOf(r.id),gp=Math.max(0,r.st.act.reduce(function(t,i){var p=S.catalog.get(i);return t+(p&&p.gp?p.gp:0);},0)+gpOffOf(r.id)),d=lead-tp;
     return h('tr',{class:'click'+(r.id===me.tid?' me':''),onclick:function(){ui.team=r.id;go('equipes');}},
-      h('td',{class:'n',style:'box-shadow:inset 5px 0 0 '+tcol(r.id)},rank),h('td',null,dot(r.id),tnl(r.id)),
+      h('td',{class:'n',style:'box-shadow:inset 5px 0 0 '+tcol(r.id)},rank),h('td',null,dot(r.id),tnl(r.id),illegalMark(r.id,r.st)),
       h('td',{class:'n'},r1(weekPts(r.id,r.st)+r.dp)),
       h('td',{class:'ctr'},h('strong',null,r1(tp)),d>=0.05?h('span',{class:'bad',style:'margin-left:6px;font-size:12px'},'(−'+r1(d)+')'):null),
       h('td',{class:'n'},gp?(r.st.pts/gp).toFixed(2):'—'),
