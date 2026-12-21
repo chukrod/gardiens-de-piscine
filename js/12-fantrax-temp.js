@@ -13,7 +13,8 @@ btn('Fermer',function(){box.remove();});
 box.append(msg,ta,bar);document.body.appendChild(box);
 (async function(){try{
 var m=location.href.match(/league\\/([a-z0-9]+)/),L=m?m[1]:'l4yd8chpmpb6chv5';
-async function post(msgs){var r=await fetch('/fxpa/req?leagueId='+L,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({msgs:msgs})});return r.json();}
+if(!/(^|\\.)fantrax\\.com$/.test(location.hostname))throw new Error('Tu dois être sur le site de Fantrax (page de ta ligue), pas ici. Ouvre Fantrax, puis clique le favori.');
+async function post(msgs){var r=await fetch('https://www.fantrax.com/fxpa/req?leagueId='+L,{method:'POST',credentials:'include',headers:{'Content-Type':'text/plain'},body:JSON.stringify({msgs:msgs})});var tx=await r.text();if(tx.charAt(0)==='<')throw new Error('Fantrax a répondu une page web au lieu des données (HTTP '+r.status+'). Vérifie que tu es connecté et sur la page de ta ligue, puis réessaie.');return JSON.parse(tx);}
 var a=await post([{method:'getFantasyTeams',data:{}}]);
 var teams=a.responses[0].data.fantasyTeams,out=[];
 for(var i=0;i<teams.length;i++){var t=teams[i];msg.textContent='Lecture '+(i+1)+'/'+teams.length+' : '+t.name;
