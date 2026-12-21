@@ -80,7 +80,7 @@ textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,monospace;fo
 .gm{white-space:nowrap}.gm i{display:inline-block;width:31px;text-align:center;font:600 10px/1.5 system-ui;font-style:normal;border-radius:3px;margin-right:1px;color:var(--mute,#8a94a3)}.gm i.on{background:#dbe7f5;color:#17335c}.gm i.past{opacity:.45}.gm b{margin-left:4px;font-size:12px}.gmh i{width:31px;margin-right:1px;display:inline-block;text-align:center;font-style:normal;font-size:10px;font-weight:700}
 .pk{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px 4px 2px 0;font-size:13px}
 .pk.acq{background:var(--ice);font-weight:600}
-.plink{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}.plink:hover{color:var(--hi)}
+.plink{color:inherit;text-decoration:none}.plink:hover{color:var(--hi)}
 .tbadge{display:inline-block;min-width:34px;padding:1px 5px;margin-right:7px;border-radius:5px;font-size:10px;font-weight:800;letter-spacing:.4px;text-align:center;vertical-align:1px;border:1px solid rgba(128,128,128,.45)}
 
 .lvg{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
