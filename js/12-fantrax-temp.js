@@ -1,6 +1,32 @@
 'use strict';
 /* ---------- TEMPORAIRE : importer les alignements depuis Fantrax (à retirer au passage officiel au site) ---------- */
 var LI={txt:'',res:null,step:0};
+var FXSRC=`(function(){
+var old=document.getElementById('gdp-fx');if(old)old.remove();
+var box=document.createElement('div');box.id='gdp-fx';box.style.cssText='position:fixed;z-index:2147483647;left:5%;top:5%;width:90%;height:85%;background:#fff;color:#000;border:3px solid #0d2b52;border-radius:8px;padding:10px;font:14px sans-serif;display:flex;flex-direction:column;gap:8px';
+var msg=document.createElement('div');msg.textContent='Lecture des alignements Fantrax…';
+var ta=document.createElement('textarea');ta.style.cssText='flex:1;font:12px monospace;width:100%';
+var bar=document.createElement('div');
+function btn(t,f){var b=document.createElement('button');b.textContent=t;b.style.cssText='padding:8px 14px;margin-right:8px;font-weight:700;cursor:pointer';b.onclick=f;bar.appendChild(b);}
+btn('Copier',function(){ta.select();document.execCommand('copy');msg.textContent='Copié ! Va coller dans le site (Bettman > Saison et données > Importer les alignements).';});
+btn('Fermer',function(){box.remove();});
+box.append(msg,ta,bar);document.body.appendChild(box);
+(async function(){try{
+var m=location.href.match(/league\\/([a-z0-9]+)/),L=m?m[1]:'l4yd8chpmpb6chv5';
+async function post(msgs){var r=await fetch('/fxpa/req?leagueId='+L,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({msgs:msgs})});return r.json();}
+var a=await post([{method:'getFantasyTeams',data:{}}]);
+var teams=a.responses[0].data.fantasyTeams,out=[];
+for(var i=0;i<teams.length;i++){var t=teams[i];msg.textContent='Lecture '+(i+1)+'/'+teams.length+' : '+t.name;
+var b=await post([{method:'getTeamRosterInfo',data:{leagueId:L,teamId:t.id}}]);
+(b.responses[0].data.tables||[]).forEach(function(tb){(tb.rows||[]).forEach(function(r){var s=r.scorer;if(!s||!s.name)return;out.push(t.name+' ; '+s.name+' ; '+(String(r.statusId)==='1'?'actif':'banc'));});});}
+if(!out.length)throw new Error('Aucun joueur trouvé (Fantrax a peut-être changé son format).');
+ta.value=out.join(String.fromCharCode(10));ta.select();
+try{navigator.clipboard.writeText(ta.value);}catch(e){}
+msg.textContent=teams.length+' équipes, '+out.length+' joueurs. Clique « Copier » puis colle dans le site.';
+}catch(e){msg.textContent='Erreur : '+e.message;msg.style.color='red';}})();
+})()`;
+function fxHref(){return 'javascript:'+encodeURIComponent(FXSRC);}
+
 function liParse(txt){
   txt=String(txt||'').trim();if(!txt)return {err:'Colle d\'abord les alignements.'};
   var rows=[];
@@ -52,6 +78,10 @@ function lineupImportCard(){
   return h('div',{class:'card'},h('h2',null,'Importer les alignements (temporaire)'),
     h('p',{style:'margin:0 0 6px;font-size:14px'},'Outil temporaire pendant que le pool se joue encore sur Fantrax : copie les alignements de la semaine ici pour garder le site à jour. À retirer quand le site devient la source officielle.'),
     h('p',{class:'mute',style:'font-size:12px;margin:0 0 6px'},'Une ligne par joueur : équipe ; joueur ; statut (« actif » ou « banc »). Séparateur point-virgule, tabulation ou virgule. Un JSON {"Flames":{"active":[…],"bench":[…]}} est aussi accepté. Rien n\'est écrit avant que tu confirmes l\'aperçu.'),
+    h('div',{style:'border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:13px'},
+      h('b',null,L('Sans aide : ','On your own: ')),L('1) Sur ordinateur, glisse ce bouton dans ta barre de favoris : ','1) On a computer, drag this button to your bookmarks bar: '),
+      (function(){var a=h('a',{class:'btn sec sm',draggable:'true',style:'display:inline-block;margin:0 4px',title:L('Glisse-moi dans la barre de favoris','Drag me to the bookmarks bar'),onclick:function(e){e.preventDefault();toast(L('Glisse ce bouton dans ta barre de favoris (ne clique pas ici).','Drag this button to your bookmarks bar (don\'t click here).'));}},'⬇ Fantrax → Gardiens');a.setAttribute('href',fxHref());return a;})(),
+      L(' 2) Ouvre Fantrax (connecté, ta ligue), clique le favori, puis « Copier ». 3) Colle ici et clique Analyser.',' 2) Open Fantrax (logged in, your league), click the bookmark, then "Copy". 3) Paste here and click Analyze.')),
     ta,
     h('div',{class:'row',style:'margin-top:6px'},h('button',{class:'btn',disabled:busy,onclick:function(){LI.step=0;LI.res=liParse(LI.txt);render();}},'Analyser'),h('button',{class:'btn sec',onclick:function(){LI.txt='';LI.res=null;LI.step=0;render();}},'Vider')),
     out);
