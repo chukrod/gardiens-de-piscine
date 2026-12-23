@@ -438,6 +438,10 @@ function tradeAdminCard(){
   }
   return adminForm;
 }
+function txLogCard(){
+  var undone={};S.log.forEach(function(e){if(e.undo)undone[e.undo]=1;});
+  return h('div',{class:'card'},h('h2',null,'Journal des transactions'),(function(){var LG=S.log.filter(function(e){return e.kind==='trade'||e.kind==='tradeundo'||e.kind==='add';});return LG.length?LG.map(function(e){return h('div',{class:'logrow txrow'},h('time',null,new Date(e.at).toLocaleString(loc(),{dateStyle:'short',timeStyle:'short'})),txBody(e),(e.kind==='trade'&&e.tr&&me.admin&&!undone[e.id])?h('button',{class:'btn red xs',style:'margin-left:8px',disabled:busy,onclick:function(){if(!confirm(L('Annuler cet échange ? Les joueurs et les choix retournent à leur équipe d\'origine.','Cancel this trade? Players and picks go back to their original team.')+'\n\n'+e.text))return;act(function(){return undoTrade(e);},L('Échange annulé.','Trade cancelled.'));}},L('Annuler l\'échange','Cancel trade')):null,undone[e.id]?h('span',{class:'mute',style:'margin-left:8px;font-size:12px'},L('(annulé)','(cancelled)')):null);}):h('div',{class:'empty'},'Aucune transaction.');})());
+}
 function vTrades(){
   var mineOk=S.teams.has(me.tid)&&me.canWrite;
   var others=[];S.teams.forEach(function(t,id){if(id!==me.tid)others.push(id);});
@@ -516,7 +520,6 @@ function vTrades(){
   var hist=trs.filter(function(t){return !(t.status==='pending'||t.status==='review');}).slice(0,30);
   return h('div',null,noTeamBanner(),form,
     h('div',{class:'card'},h('h2',null,'Échanges en cours'),active.length?active.map(card):h('div',{class:'empty'},'Aucun échange en cours.')),
-    h('div',{class:'card'},h('h2',null,'Journal des transactions'),(function(){var LG=S.log.filter(function(e){return e.kind==='trade'||e.kind==='tradeundo'||e.kind==='add';});return LG.length?LG.map(function(e){return h('div',{class:'logrow txrow'},h('time',null,new Date(e.at).toLocaleString(loc(),{dateStyle:'short',timeStyle:'short'})),txBody(e),(e.kind==='trade'&&e.tr&&me.admin&&!undone[e.id])?h('button',{class:'btn red xs',style:'margin-left:8px',disabled:busy,onclick:function(){if(!confirm(L('Annuler cet échange ? Les joueurs et les choix retournent à leur équipe d\'origine.','Cancel this trade? Players and picks go back to their original team.')+'\n\n'+e.text))return;act(function(){return undoTrade(e);},L('Échange annulé.','Trade cancelled.'));}},L('Annuler l\'échange','Cancel trade')):null,undone[e.id]?h('span',{class:'mute',style:'margin-left:8px;font-size:12px'},L('(annulé)','(cancelled)')):null);}):h('div',{class:'empty'},'Aucune transaction.');})()),
     h('div',{class:'card'},h('h2',null,'Propositions refusées ou annulées'),hist.length?hist.map(card):h('div',{class:'empty'},'Aucune.')));
 }
 function keepersCard(){

@@ -24,6 +24,6 @@ var me={id:null,tid:null,admin:false,canWrite:true};
 var db=null,busy=false,armed=null,deferred=false,pointerDown=false,toastT=null,OWN=new Map(),DUPS=[],loadErr='';
 var HIST=null;
 var ui={season:'cur',sTeam:'',week:null,givePk:new Set(),getPk:new Set(),inj:'',tab:'classement',team:null,q:'',pos:'',nhl:'',status:'libres',sort:'pts',page:1,give:new Set(),get:new Set(),ret:{},ca:'',cb:'',cg:new Set(),cr:new Set(),cgp:new Set(),crp:new Set(),to:'',note:'',importMsg:'',assignQ:'',assignTeam:'',ovQ:'',per:'all',sd:'desc',dy:2027,dr:'',dq:'',dslot:null};
-var TABS=[['classement','Classement'],['equipes','Alignement'],['direct','En direct'],['joueurs','Joueurs'],['echanges','Transactions'],['repechage','Repêchage'],['commissaire','Ligue'],['bettman','Bettman']];
+var TABS=[['classement','Sommaire'],['equipes','Alignement'],['direct','En direct'],['joueurs','Joueurs'],['echanges','Transactions'],['repechage','Repêchage'],['commissaire','Ligue'],['bettman','Bettman']];
 
 

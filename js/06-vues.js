@@ -134,7 +134,7 @@ function vStand(){
     h('div',{class:'card'},h('h2',null,'Classement'),
       rows.length?h('div',{class:'scroll'},h('table',null,
         h('thead',null,h('tr',null,h('th',{class:'n'},'#'),h('th',null,'Équipe'),h('th',{class:'n'},'Pts sem.'),h('th',{class:'ctr'},'Pts total'),h('th',{class:'n'},'Pts/MJ'),h('th',{class:'n'},'Pts A'),h('th',{class:'n'},'Pts D'),h('th',{class:'n'},'Pts G'),h('th',{class:'n'},'MJ'),h('th',{class:'n'},'Marge'))),
-        h('tbody',null,body))):h('div',{class:'empty'},'Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Bettman.')),leadersCard(),gamesCompareCard(rows),wkCard);
+        h('tbody',null,body))):h('div',{class:'empty'},'Aucune équipe. Le commissaire peut importer les équipes depuis l\'onglet Bettman.')),leadersCard(),gamesCompareCard(rows),wkCard,txLogCard());
 }
 function vRos(L){
   function blk(st,tt){

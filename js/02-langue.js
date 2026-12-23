@@ -5,7 +5,7 @@ var D_EN={'Salaires retenus (échanges)':'Retained salaries (trades)','Retenue d
 'Points de chaque équipe par semaine (lundi au dimanche). Le meilleur pointage de chaque semaine est en jaune. * = semaine en cours (se met à jour automatiquement). Semaines 1 à 9 : données Fantrax.':'Each team\'s points per week (Monday to Sunday). The best score of each week is in yellow. * = current week (updates automatically). Weeks 1 to 9: Fantrax data.',
 'Alignements':'Lineups','Actifs':'Active','Banc':'Bench',
 'Saison':'Season','Classement final':'Final standings','Palmarès':'Hall of fame','Titres':'Titles','Saisons':'Seasons','Pts A+D':'Skater PTS','Buts A+D':'Skater G','Retour à la saison actuelle':'Back to current season','← Retour à la saison actuelle':'← Back to current season','🏆 Champion':'🏆 Champion','2e':'2nd','3e':'3rd','Meilleur pointage':'Highest score','Plus bas pointage':'Lowest score','Saison introuvable.':'Season not found.',
-'Classement':'Standings','Alignement':'Lineup','Joueurs':'Players','Transactions':'Transactions','Ligue':'League',
+'Classement':'Standings','Sommaire':'Summary','Alignement':'Lineup','Joueurs':'Players','Transactions':'Transactions','Ligue':'League',
 'Équipe':'Team','Équipes':'Teams','Gérant':'Manager','Actifs':'Active','Salaire actif':'Active salary','Marge':'Cap space','FPts':'FPts',
 'Joueur':'Player','LNH':'NHL','MJ':'GP','B':'G','Pts':'PTS','Pts/MJ':'PTS/GP','Salaire':'Salary','Banc':'Bench',
 'Alignement actif':'Active lineup','Au banc':'Bench','Activer':'Activate','Libérer':'Drop','Choix de repêchage':'Draft picks','Aucun choix':'No picks',
