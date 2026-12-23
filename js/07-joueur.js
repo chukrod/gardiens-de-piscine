@@ -575,7 +575,7 @@ function themeCard(){
     h('div',{class:'row'},h('button',{class:'btn '+(cur==='dark'?'':'sec'),onclick:function(){setT('dark');}},'🌙 '+L('Sombre','Dark')),h('button',{class:'btn '+(cur==='light'?'':'sec'),onclick:function(){setT('light');}},'☀️ '+L('Clair','Light'))),
     h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},L('Le mode sombre est le réglage par défaut. Ton choix est gardé sur cet appareil seulement.','Dark mode is the default. Your choice is saved on this device only.')));
 }
-function vAdmin(){return h('div',null,themeCard(),logoCard(),keepersCard(),adjSalCard(),statusCard());}
+function vAdmin(){return h('div',null,themeCard(),notifCard(),logoCard(),keepersCard(),adjSalCard(),statusCard());}
 function guideCard(){
   var box=h('div',{class:'card'},h('h2',null,L('Guide du commissaire','Commissioner guide')),h('p',{class:'mute'},L('Chargement…','Loading…')));
   fetch('guide-commissaire.md?v='+Date.now()).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();}).then(function(md){

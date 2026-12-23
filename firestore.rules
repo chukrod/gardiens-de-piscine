@@ -39,6 +39,9 @@ service cloud.firestore {
       allow read: if true;
     }
 
+    /* Abonnement aux notifications : chacun lit et écrit seulement le sien (le robot passe par le compte de service). */
+    match /push/{uid} { allow read, write: if connecte() && request.auth.uid == uid; }
+
     /* Réglages de la ligue : seulement le commissaire. */
     match /config/{d} { allow write: if commissaire(); }
     match /overrides/{d} { allow write: if commissaire(); }

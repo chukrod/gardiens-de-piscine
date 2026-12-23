@@ -44,3 +44,5 @@ jobs:
         run: python3 tests/extras_test.py
       - name: Pointage configurable (site)
         run: node tests/pointage.test.js
+      - name: Notifications (décisions)
+        run: python3 tests/notif_test.py
