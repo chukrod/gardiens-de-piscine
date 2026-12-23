@@ -12,6 +12,7 @@ Types (chaque gérant les active ou non dans l'onglet Ligue) :
   activity   échange ou ajout de joueur d'une autre équipe
   lineup     son alignement devient illégal ou incomplet
   draft      début du repêchage (30 minutes avant)
+  turn       c'est le tour de son équipe de repêcher (équipes en repêchage à distance)
   deadlines  24 h avant la date limite des keepers et celle des échanges
   monday     1 h avant le premier match du lundi (rappel de faire son alignement)
 
@@ -29,7 +30,7 @@ import rollover
 TZ = ZoneInfo("America/Toronto")
 SITE = "https://chukrod.github.io/gardiens-de-piscine/"
 LIM = rollover.LIM
-TYPES = ["inj", "trade", "activity", "lineup", "draft", "deadlines", "monday"]
+TYPES = ["inj", "trade", "activity", "lineup", "draft", "turn", "deadlines", "monday"]
 
 
 def parse_iso(s):
@@ -217,6 +218,21 @@ def compute(now, state, data):
             for uid in subs:
                 push("dr:%s:%s" % (did, s.isoformat()), uid, "draft", "🎽 Repêchage", "🎽 Draft",
                      "Le repêchage commence à %s." % tl, "The draft starts at %s." % tl, "#repechage")
+
+    # ---- 5b. c'est ton tour (repêchage à distance) : le site écrit last.next à chaque choix --------
+    for did, d in (data.get("drafts") or {}).items():
+        d = d or {}
+        nx = (d.get("last") or {}).get("next")
+        if not nx or nx.get("tid") not in (d.get("remote") or []):
+            continue
+        uid = owner.get(nx["tid"])
+        key = "turn:%s:%s" % (did, nx.get("key"))
+        if first:
+            mark(key + "|" + (uid or ""))
+            continue
+        if uid:
+            push(key, uid, "turn", "🏒 C'est ton tour de repêcher", "🏒 It's your turn to draft",
+                 "Ronde %s · choix #%s." % (nx.get("r"), nx.get("n")), "Round %s · pick #%s." % (nx.get("r"), nx.get("n")), "#repechage")
 
     # ---- 6. dates limites (24 h avant) ---------------------------------------------------------
     for field, fr, en, tab in (("keeperDeadline", "des keepers", "for keepers", "#equipes"), ("deadline", "des échanges", "for trades", "#echanges")):

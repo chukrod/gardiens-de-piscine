@@ -55,7 +55,7 @@ function draftPlayer(y,slot,p){
     if(OWN.has(p.id))throw new Error('Ce joueur appartient déjà à '+tname(OWN.get(p.id))+'.');
     var st=teamStat(tid);
     return db.doc('rosters/'+tid).set(pack(tid,st.ids.concat([p.id]),st.act,false)).then(function(){
-      var d=Object.assign({},dDoc(y));d.sel=Object.assign({},d.sel);d.sel[slot.key]={pid:p.id,tid:tid,at:new Date().toISOString()};d.last={key:slot.key,tid:tid};
+      var d=Object.assign({},dDoc(y));d.sel=Object.assign({},d.sel);d.sel[slot.key]={pid:p.id,tid:tid,at:new Date().toISOString()};d.last={key:slot.key,tid:tid,next:null};dSlots(y).forEach(function(row){row.forEach(function(x){if(!d.last.next&&x.key!==slot.key&&!x.sel&&S.teams.has(x.owner))d.last.next={key:x.key,tid:x.owner,r:x.r,n:x.n};});});
       return db.doc('draft/y'+y).set(d);
     }).then(function(){return logTx('draft',tid,'Repêchage '+y+' · ronde '+slot.r+' · choix '+slot.n+' : '+tname(tid)+' repêche '+p.n);});
   },p.n+' repêché.');

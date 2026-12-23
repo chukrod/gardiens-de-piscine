@@ -162,5 +162,32 @@ d["trades"] = [{"id": "T9", "status": "pending", "from": "B", "to": "A"}]
 m, _ = notifier.compute(now, s0, d)
 check("message en anglais", len(m) == 1 and "proposes" in m[0]["body"])
 
+# 10b) blessure : seul le propriétaire du joueur est notifié
+d = base(now)
+d["rosters"]["B"] = {"ids": ["f5"], "act": []}
+d["rosters"]["A"] = {"ids": [i for i in d["rosters"]["A"]["ids"] if i != "f5"], "act": []}
+_, s0 = notifier.compute(now, {}, d)
+d["players"][5]["st"] = "IR"
+m, _ = notifier.compute(now, s0, d)
+check("blessure : seulement le gérant qui possède le joueur", [x["uid"] for x in m] == ["uB"])
+
+# 11) c'est ton tour (repêchage à distance)
+nx = {"key": "y2027_r1_A", "tid": "A", "r": 1, "n": 5}
+d = base(now, drafts={"y2027": {"remote": ["A"], "last": {"key": "k0", "tid": "B", "next": nx}}})
+_, s0 = notifier.compute(now, {}, d)
+d["drafts"]["y2027"]["last"]["next"] = {"key": "y2027_r1_B", "tid": "A", "r": 1, "n": 6}
+m, s1 = notifier.compute(now, s0, d)
+check("repêchage à distance : le gérant au tour est notifié", len(m) == 1 and m[0]["uid"] == "uA")
+m, _ = notifier.compute(now + dt.timedelta(minutes=5), s1, d)
+check("tour : une seule fois", m == [])
+d["drafts"]["y2027"]["remote"] = []
+d["drafts"]["y2027"]["last"]["next"] = {"key": "y2027_r1_C", "tid": "A", "r": 1, "n": 7}
+m, _ = notifier.compute(now, s1, d)
+check("équipe non activée à distance : rien", m == [])
+d["drafts"]["y2027"]["remote"] = ["A"]
+d["subs"]["uA"]["prefs"] = {"turn": False}
+m, _ = notifier.compute(now, s1, d)
+check("option « tour » désactivée : rien", m == [])
+
 print("\n%d échec(s)" % len(fails))
 sys.exit(1 if fails else 0)

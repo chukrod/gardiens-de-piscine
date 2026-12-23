@@ -7,6 +7,7 @@ function notifTypes(){return [
   ['activity',L('Un échange ou un ajout de joueur par une autre équipe','A trade or player addition by another team')],
   ['lineup',L('Ton alignement devient illégal ou incomplet','Your lineup becomes illegal or incomplete')],
   ['draft',L('Début du repêchage (30 min avant)','Draft start (30 min before)')],
+  ['turn',L('C\'est ton tour de repêcher (si ton repêchage se fait à distance)','It\'s your turn to draft (if you draft remotely)')],
   ['deadlines',L('Rappel 24 h avant la date limite des keepers et celle des échanges','Reminder 24 h before the keeper and trade deadlines')],
   ['monday',L('Rappel de faire ton alignement, 1 h avant le premier match du lundi','Reminder to set your lineup, 1 h before Monday\'s first game')]];}
 function notifSupported(){return !!(window.firebase&&firebase.messaging&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window);}
