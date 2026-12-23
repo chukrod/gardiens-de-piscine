@@ -358,7 +358,7 @@ function vPlayers(){
       host));
 }
 function ordFr(n){return LANG==='en'?n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th')):n+(n===1?'er':'e');}
-function txPlayer(id,pc){var p=S.catalog.get(id);return h('div',{class:'txp'},p?h('a',{href:'#',class:'plink',role:'button',title:p.n,onclick:function(e){e.preventDefault();openPlayer(id);}},shortName(p.n)):pname(id),pc?h('span',{class:'mute',style:'font-size:12px'},' ('+pc+' % '+L('ret.','ret.')+')'):null);}
+function txPlayer(id,pc){var p=S.catalog.get(id);return h('div',{class:'txp'},p?h('a',{href:'#',class:'plink',role:'button',title:p.n,onclick:function(e){e.preventDefault();openPlayer(id);}},shortName(p.n)):pname(id),pc?h('span',{class:'mute',style:'font-size:12px'},' ('+pc+'%)'):null);}
 function txPick(k){var m=/^y(\d+)_r(\d+)_(.+)$/.exec(k);if(!m)return h('div',{class:'txp'},k);return h('div',{class:'txp'},ordFr(+m[2])+' '+(logoOf(m[3])||onm(m[3]))+' '+m[1]);}
 function txSide(tid,ids,pk,ret){return h('div',{class:'txside'},h('div',{class:'txh'},dot(tid),h('strong',null,tname(tid)),h('span',{style:'margin-left:6px'},L('donne :','gives:'))),ids.map(function(i){return txPlayer(i,ret&&+ret[i]>0?+ret[i]:0);}),(pk||[]).map(txPick));}
 /* anciens échanges (sans données structurées) : on relit le texte « X donne … ⇄ Y donne … » */
@@ -366,19 +366,19 @@ function txParse(e){
   if(e.tr&&e.tr.from)return e.tr;if(e.kind!=='trade'||!e.text)return null;
   var halves=String(e.text).split(' ⇄ ');if(halves.length!==2)return null;
   var byName={};S.teams.forEach(function(t,id){byName[t.name]=id;});
-  var byPlayer={};S.catalog.forEach(function(p,id){byPlayer[p.n]=id;});
+  var byPlayer={};S.catalog.forEach(function(p,id){byPlayer[p.n]=id;});var RET={};
   function side(h0,first){
     var m=/^(?:Trade: |Échange : )?(.+?) (?:gives|donne) (.*)$/.exec(first?h0:h0);if(!m)return null;
     var tid=byName[m[1].trim()];if(!tid)return null;
     var toks=m[2].split(' · '),pl=[],pk=[];
     for(var i=0;i<toks.length;i++){var t=toks[i];
       if(/^(pick|choix) \d{4}$/.test(t)){var y=t.split(' ')[1],r=/^(?:round|ronde) (\d+) \((.+)\)$/.exec(toks[i+1]||'');i++;if(!r||!byName[r[2]])return null;pk.push('y'+y+'_r'+r[1]+'_'+byName[r[2]]);}
-      else{var nm=t.replace(/ \(.*$/,'').trim(),id=byPlayer[nm];if(!id)return null;pl.push(id);}
+      else{var nm=t.replace(/ \(.*$/,'').trim(),id=byPlayer[nm];if(!id)return null;pl.push(id);var rm=/(?:retenue|retained) (\d+(?:[.,]\d+)?) ?%/.exec(t);if(rm)RET[id]=parseFloat(rm[1].replace(',','.'));}
     }
     return {tid:tid,pl:pl,pk:pk};
   }
   var a=side(halves[0],true),b=side(halves[1],true);if(!a||!b)return null;
-  return {from:a.tid,to:b.tid,give:a.pl,get:b.pl,gpk:a.pk,tpk:b.pk,ret:{}};
+  return {from:a.tid,to:b.tid,give:a.pl,get:b.pl,gpk:a.pk,tpk:b.pk,ret:RET};
 }
 function txBody(e){
   var T=e.kind==='trade'?txParse(e):null;
