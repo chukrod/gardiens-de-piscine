@@ -281,7 +281,7 @@ function filteredPlayers(){
 }
 function sth(label,key,cls){
   var on=ui.sort===key,arrow=on?(ui.sd==='asc'?' ▲':' ▼'):'';
-  return h('th',{class:cls+' srt',title:tr('Cliquer pour trier (croissant / décroissant)'),onclick:function(){if(ui.sort===key)ui.sd=ui.sd==='asc'?'desc':'asc';else{ui.sort=key;ui.sd='desc';}ui.page=1;render();}},tr(label)+arrow);
+  return h('th',{class:cls+' srt',title:tr('Cliquer pour trier (croissant / décroissant)')+((ui.per!=='all'&&['ppg','gp','g','a'].indexOf(key)>=0)?' · '+L('Statistique de toute la saison (seule la colonne Pts suit la période choisie)','Whole-season stat (only the Pts column follows the chosen period)'):''),onclick:function(){if(ui.sort===key)ui.sd=ui.sd==='asc'?'desc':'asc';else{ui.sort=key;ui.sd='desc';}ui.page=1;render();}},tr(label)+arrow,(ui.per!=='all'&&['ppg','gp','g','a'].indexOf(key)>=0)?[h('br'),h('small',{style:'font-weight:400;opacity:.7;font-size:10px'},L('saison','season'))]:null);
 }
 function addDialog(p){
   var st=teamStat(me.tid),lk=lineupLocked();
