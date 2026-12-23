@@ -388,7 +388,7 @@ function txBody(e){
   return h('span',null,e.text);
 }
 function tradeLine(ids,pk,ret){var a=ids.map(function(id){var p=S.catalog.get(id),pc=ret&&+ret[id]>0?+ret[id]:0;return pname(id)+(p?' ('+money(p.s)+', '+p.pts+' pts'+(pc?', '+L('retenue ','retained ')+pc+' % = '+money(Math.round(p.s*pc*10)/1000):'')+')':'');}).concat((pk||[]).map(function(k){return (LANG==='en'?'pick ':'choix ')+pkLabel(k,true);}));return a.join(' · ')||'—';}
-var STATUS={pending:'En attente de réponse',review:'En attente du commissaire',done:'Conclu',declined:'Refusé',cancelled:'Annulé',rejected:'Rejeté par le commissaire'};
+var STATUS={pending:'En attente de réponse',done:'Conclu',declined:'Refusé',cancelled:'Annulé',rejected:'Rejeté par le commissaire'};
 function retInput(id,set){
   if(!set.has(id))return null;
   var ex=retained(id);
@@ -512,7 +512,7 @@ function vTrades(){
   }
   var trs=S.trades.slice(),undone={};S.log.forEach(function(e){if(e.undo)undone[e.undo]=1;});
   function card(t){
-    var c=(t.status==='pending'||t.status==='review')?checkTrade(t.from,t.to,t.give,t.get,t.gpk,t.tpk,t.ret):{errs:[]};
+    var c=t.status==='pending'?checkTrade(t.from,t.to,t.give,t.get,t.gpk,t.tpk,t.ret):{errs:[]};
     var btns=[];
     if(t.status==='pending'&&t.to===me.tid&&me.canWrite){
       btns.push(h('button',{class:'btn sm',disabled:busy||c.errs.length>0||!S.cfg.tradesOpen,onclick:function(){
@@ -522,12 +522,8 @@ function vTrades(){
       }},'Accepter'));
       btns.push(h('button',{class:'btn sec sm',disabled:busy,onclick:function(){act(function(){return setTrade(t,'declined');},'Échange refusé.');}},'Refuser'));
     }
-    if((t.status==='pending'||t.status==='review')&&t.from===me.tid&&me.canWrite)
+    if(t.status==='pending'&&t.from===me.tid&&me.canWrite)
       btns.push(h('button',{class:'btn sec sm',disabled:busy,onclick:function(){act(function(){return setTrade(t,'cancelled');},'Proposition annulée.');}},'Annuler'));
-    if(t.status==='review'&&me.admin){
-      btns.push(h('button',{class:'btn sm',disabled:busy||c.errs.length>0,onclick:function(){act(function(){return applyTrade(t).then(function(){return setTrade(t,'done');});},'Échange approuvé et conclu.');}},'Approuver'));
-      btns.push(h('button',{class:'btn red sm',disabled:busy,onclick:function(){act(function(){return setTrade(t,'rejected');},'Échange rejeté.');}},'Rejeter'));
-    }
     return h('div',{class:'trade'},
       h('div',{class:'row',style:'justify-content:space-between;margin-bottom:4px'},
         h('strong',null,dot(t.from),tnl(t.from,1)+' ⇄ ',dot(t.to),tnl(t.to,1)),h('span',{class:'tag'},STATUS[t.status]||t.status)),
@@ -538,8 +534,8 @@ function vTrades(){
       h('div',{class:'mute',style:'font-size:12px'},new Date(t.created).toLocaleString(loc())),
       btns.length?h('div',{class:'row',style:'margin-top:8px'},btns):null);
   }
-  var active=trs.filter(function(t){return t.status==='pending'||t.status==='review';});
-  var hist=trs.filter(function(t){return !(t.status==='pending'||t.status==='review');}).slice(0,30);
+  var active=trs.filter(function(t){return t.status==='pending';});
+  var hist=trs.filter(function(t){return t.status!=='pending';}).slice(0,30);
   return h('div',null,noTeamBanner(),form,
     h('div',{class:'card'},h('h2',null,'Échanges en cours'),active.length?active.map(card):h('div',{class:'empty'},'Aucun échange en cours.')),
     h('div',{class:'card'},h('h2',null,'Propositions refusées ou annulées'),hist.length?hist.map(card):h('div',{class:'empty'},'Aucune.')));

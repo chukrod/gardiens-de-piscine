@@ -28,7 +28,7 @@ function render(){
   try{drawBoard();}catch(e){}
   document.getElementById('hTitle').textContent=S.cfg.name;
   document.title=S.cfg.name;
-  var incoming=S.trades.filter(function(t){return t.status==='pending'&&t.to===me.tid;}).length+(me.admin?S.trades.filter(function(t){return t.status==='review';}).length:0);
+  var incoming=S.trades.filter(function(t){return t.status==='pending'&&t.to===me.tid;}).length;
   var ss=document.getElementById('season');ss.textContent='';
   var cur=(S.meta.season||'2026-27');
   ss.append(h('option',{value:'cur'},cur+(LANG==='en'?' (current)':' (actuelle)')));
