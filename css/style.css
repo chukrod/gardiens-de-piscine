@@ -175,3 +175,8 @@ table.lus td:nth-child(3) .btn{padding-left:6px;padding-right:6px}
 .txside .txh{display:flex;align-items:center;font-size:14px;margin-bottom:2px}
 .txp{padding-left:2px;line-height:1.5}
 .txvs{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--mute);margin:2px 0}
+
+.txbody{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px 10px;align-items:start}
+.txvs{font-size:18px;font-weight:700;color:var(--mute);align-self:center;margin:0}
+.txside .txh strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:359px){.txbody{grid-template-columns:1fr}.txvs{justify-self:start}}

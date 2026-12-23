@@ -357,7 +357,7 @@ function vPlayers(){
       host));
 }
 function ordFr(n){return LANG==='en'?n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th')):n+(n===1?'er':'e');}
-function txPlayer(id,pc){var p=S.catalog.get(id);return h('div',{class:'txp'},p?h('a',{href:'#',class:'plink',role:'button',onclick:function(e){e.preventDefault();openPlayer(id);}},p.n):pname(id),pc?h('span',{class:'mute',style:'font-size:12px'},' ('+pc+' % '+L('ret.','ret.')+')'):null);}
+function txPlayer(id,pc){var p=S.catalog.get(id);return h('div',{class:'txp'},p?h('a',{href:'#',class:'plink',role:'button',title:p.n,onclick:function(e){e.preventDefault();openPlayer(id);}},shortName(p.n)):pname(id),pc?h('span',{class:'mute',style:'font-size:12px'},' ('+pc+' % '+L('ret.','ret.')+')'):null);}
 function txPick(k){var m=/^y(\d+)_r(\d+)_(.+)$/.exec(k);if(!m)return h('div',{class:'txp'},k);return h('div',{class:'txp'},ordFr(+m[2])+' '+(logoOf(m[3])||onm(m[3]))+' '+m[1]);}
 function txSide(tid,ids,pk,ret){return h('div',{class:'txside'},h('div',{class:'txh'},dot(tid),h('strong',null,tname(tid)),h('span',{style:'margin-left:6px'},L('donne :','gives:'))),ids.map(function(i){return txPlayer(i,ret&&+ret[i]>0?+ret[i]:0);}),(pk||[]).map(txPick));}
 /* anciens échanges (sans données structurées) : on relit le texte « X donne … ⇄ Y donne … » */
@@ -381,9 +381,10 @@ function txParse(e){
 }
 function txBody(e){
   var T=e.kind==='trade'?txParse(e):null;
-  if(T)return h('div',{class:'txbody'},txSide(T.from,T.give||[],T.gpk,T.ret),h('div',{class:'txvs'},'VS'),txSide(T.to,T.get||[],T.tpk,T.ret));
-  if(e.kind==='trade'&&e.tr&&e.tr.from)return h('div',{class:'txbody'},txSide(e.tr.from,e.tr.give||[],e.tr.gpk,e.tr.ret),h('div',{class:'txvs'},'VS'),txSide(e.tr.to,e.tr.get||[],e.tr.tpk,e.tr.ret));
-  if(e.kind==='add'&&e.ad&&e.ad.add)return h('div',{class:'txbody'},h('div',{class:'txside'},h('div',{class:'txh'},dot(e.tid),h('strong',null,tname(e.tid)),h('span',{style:'margin-left:6px'},'drop :')),txPlayer(e.ad.drop),h('div',{class:'txvs'},L('Pour','For')),txPlayer(e.ad.add)));
+  if(T)return h('div',{class:'txbody'},txSide(T.from,T.give||[],T.gpk,T.ret),h('div',{class:'txvs'},'⇄'),txSide(T.to,T.get||[],T.tpk,T.ret));
+  if(e.kind==='trade'&&e.tr&&e.tr.from)return h('div',{class:'txbody'},txSide(e.tr.from,e.tr.give||[],e.tr.gpk,e.tr.ret),h('div',{class:'txvs'},'⇄'),txSide(e.tr.to,e.tr.get||[],e.tr.tpk,e.tr.ret));
+  if(e.kind==='add'&&e.ad&&e.ad.add){function hd(t){return h('div',{class:'txh'},dot(e.tid),h('strong',null,tname(e.tid)),h('span',{style:'margin-left:6px'},t));}
+    return h('div',{class:'txbody'},h('div',{class:'txside'},hd('drop :'),txPlayer(e.ad.drop)),h('div',{class:'txvs'},'⇄'),h('div',{class:'txside'},hd('claim :'),txPlayer(e.ad.add)));}
   return h('span',null,e.text);
 }
 function tradeLine(ids,pk,ret){var a=ids.map(function(id){var p=S.catalog.get(id),pc=ret&&+ret[id]>0?+ret[id]:0;return pname(id)+(p?' ('+money(p.s)+', '+p.pts+' pts'+(pc?', '+L('retenue ','retained ')+pc+' % = '+money(Math.round(p.s*pc*10)/1000):'')+')':'');}).concat((pk||[]).map(function(k){return (LANG==='en'?'pick ':'choix ')+pkLabel(k,true);}));return a.join(' · ')||'—';}
