@@ -406,6 +406,15 @@ function ageTh(){return h('th',{class:'n',style:'width:52px',title:L('Âge du jo
 function rkBadge(p){return p&&p.rk?h('span',{class:'st st-RK',title:L('Recrue (première saison dans la LNH)','Rookie (first NHL season)')},L('R','R')):null;}
 function fmt(v){return v==null?'—':inf.format(v);}
 function ppg(p){return p&&p.gp?(p.pts/p.gp).toFixed(2):'—';}
+/* statistiques selon la période choisie (7 / 14 / 30 jours) : matchs, buts, passes depuis gamelog.json ; sinon, toute la saison */
+function perOn(){return ['7','14','30'].indexOf(ui.per)>=0;}
+function perStatsOn(){return perOn()&&!!(GLD&&GLD.w&&GLD.w[ui.per]);}
+function pStat(p){
+  if(!p)return {gp:0,g:0,a:0};
+  if(!perStatsOn())return {gp:p.gp||0,g:p.g||0,a:p.a||0};
+  var x=GLD.w[ui.per][String(p.nhl||NHLID[p.id])];return x?{gp:x[0],g:x[1],a:x[2]}:{gp:0,g:0,a:0};
+}
+function ppgP(p){if(!p)return '—';if(ui.per==='proj'||!perStatsOn())return ppg(p);var s=pStat(p);return s.gp?(ptsOf(p)/s.gp).toFixed(2):'—';}
 function gpOffOf(id){return (S.cfg.season||'2026-27')==='2026-27'?(GPOFF[id]||0):0;}
 var GPOFF={"23rdgkmympb6chw3":22,"3zbatxjempb6chw3":21,"7ahxvyudmpb6chw3":12,"fgonan41mpb6chw3":-10,"flfmjns8mpb6chw3":15,"fmjttx2zmpb6chw3":4,"fz0cic61mpb6chw3":18,"hv5twhximpb6chw3":0,"k31ly0bwmpb6chw3":34,"n8lf5me9mpb6chw3":9,"nc36o7wrmpb6chw3":37,"qohz32kdmpb6chw3":27,"qrd2dr84mpb6chw3":-3};
 function rxd(tid){var r=S.rx.get(tid)||{};return {f2:!!r.f2,ids:r.ids||[],act:r.act||[],bank:+r.bank||0,p0:r.p0||{},cw:r.cw||'',cn:+r.cn||0,dr:+r.dr||0,bk:r.bk||null,wk:r.wk||'',plan:r.plan||{},fx:!!r.fx,rt:{o:(r.rt&&r.rt.o)||[],i:(r.rt&&r.rt.i)||[]},hold:r.hold||{},ext:r.ext||{},ws:r.ws||{},lh:r.lh||{}};}

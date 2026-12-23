@@ -150,6 +150,7 @@ function openPlayer(id){
 function shortName(n){var i=String(n||'').indexOf(' ');return i>0&&n.slice(0,i).indexOf('.')<0?n.charAt(0)+'. '+n.slice(i+1):n;}
 function nameCell(p,id,short){return h('span',null,p?h('a',{href:'#',class:'plink',role:'button',title:short?p.n:tr('Fiche du joueur'),onclick:function(e){e.preventDefault();openPlayer(id);}},short?shortName(p.n):p.n):'Joueur retiré ('+id+')',stBadge(p),rkBadge(p));}
 function vTeam(){
+  if(perOn()&&!GLD)loadGl(render);
   var ids=[];S.teams.forEach(function(_,id){ids.push(id);});
   var tid=ui.team&&S.teams.has(ui.team)?ui.team:(S.teams.has(me.tid)?me.tid:ids[0]);
   if(!tid)return h('div',null,noTeamBanner(),h('div',{class:'card empty'},'Aucune équipe pour l\'instant.'));
@@ -191,7 +192,7 @@ function vTeam(){
   function rowFor(id,isAct){
     var p=S.catalog.get(id);
     return h('tr',null,h('td',null,posBadge(p&&p.pos)),h('td',null,nameCell(p,id,window.matchMedia&&window.matchMedia('(max-width:700px)').matches)),h('td',{class:'ctr'},canE0&&canE?h('button',{class:'btn xs '+(isAct?'yel':'grn'),disabled:busy,title:isAct?'':listCheck(A,id,tid),onclick:function(){setAct(id,!isAct);}},isAct?L('BANC','Bench'):L('JOUE','DRESS')):null),h('td',{class:'mute'},p?p.t:''),ui.lv==='g'?h('td',null,gmCells(p,mondayOf(wsel))):null,h('td',{class:'n ptsc',title:wdTitle(p)},p?inf.format(ptsOf(p)):'—'),
-      ui.lv==='g'?null:[h('td',{class:'n'},ppg(p)),h('td',{class:'n'},p?p.gp:''),h('td',{class:'n'},p?fmt(p.g):''),h('td',{class:'n'},p?fmt(p.a):''),ageTd(p)],h('td',{class:'n'},salRet(p,id)),
+      ui.lv==='g'?null:[h('td',{class:'n'},ppgP(p)),h('td',{class:'n'},p?pStat(p).gp:''),h('td',{class:'n'},p?fmt(pStat(p).g):''),h('td',{class:'n'},p?fmt(pStat(p).a):''),ageTd(p)],h('td',{class:'n'},salRet(p,id)),
       h('td',{class:'ctr'},h('input',{type:'checkbox',class:'kp',checked:keepersOf(tid).indexOf(id)>=0,disabled:busy||!(canEditRoster(tid)&&!keeperLocked()),title:tr('Keeper : joueur gardé pour la saison prochaine'),onchange:function(e){toggleKeeper(tid,id,e.target.checked);}})),
       h('td',{class:'n'},canE0?[
         (!planMode&&(!lk||!isAct))?h('button',{class:'btn red sm',disabled:busy||deadlinePassed()||dropBlocked(tid),title:deadlinePassed()?tr('La date limite des transactions est passée.'):dropBlocked(tid)?'Plus de libérations ('+S.cfg.maxDrops+' max par saison).':'',onclick:function(){
@@ -272,7 +273,7 @@ function filteredPlayers(){
     arr.push(p);
   });
   var k=ui.sort,dir=ui.sd==='asc'?-1:1;
-  function pv(p){if(k==='gp')return p.gp||0;if(k==='g')return p.g||0;if(k==='a')return p.a||0;if(k==='ppg')return p.gp?p.pts/p.gp:0;if(k==='sal')return p.s;if(k==='sal-asc')return -p.s;return ptsOf(p);}
+  function pv(p){if(k==='gp')return pStat(p).gp;if(k==='g')return pStat(p).g;if(k==='a')return pStat(p).a;if(k==='ppg'){var pp=ppgP(p);return pp==='—'?0:+pp;}if(k==='sal')return p.s;if(k==='sal-asc')return -p.s;return ptsOf(p);}
   arr.sort(function(a,b){
     if(k==='nom')return dir*-1*a.n.localeCompare(b.n,'fr');
     return dir*(pv(b)-pv(a))||(b.pts-a.pts);
@@ -281,7 +282,7 @@ function filteredPlayers(){
 }
 function sth(label,key,cls){
   var on=ui.sort===key,arrow=on?(ui.sd==='asc'?' ▲':' ▼'):'';
-  return h('th',{class:cls+' srt',title:tr('Cliquer pour trier (croissant / décroissant)')+((ui.per!=='all'&&['ppg','gp','g','a'].indexOf(key)>=0)?' · '+L('Statistique de toute la saison (seule la colonne Pts suit la période choisie)','Whole-season stat (only the Pts column follows the chosen period)'):''),onclick:function(){if(ui.sort===key)ui.sd=ui.sd==='asc'?'desc':'asc';else{ui.sort=key;ui.sd='desc';}ui.page=1;render();}},tr(label)+arrow,(ui.per!=='all'&&['ppg','gp','g','a'].indexOf(key)>=0)?[h('br'),h('small',{style:'font-weight:400;opacity:.7;font-size:10px'},L('saison','season'))]:null);
+  return h('th',{class:cls+' srt',title:tr('Cliquer pour trier (croissant / décroissant)')+((ui.per!=='all'&&!perStatsOn()&&['ppg','gp','g','a'].indexOf(key)>=0)?' · '+L('Statistique de toute la saison (seule la colonne Pts suit la période choisie)','Whole-season stat (only the Pts column follows the chosen period)'):''),onclick:function(){if(ui.sort===key)ui.sd=ui.sd==='asc'?'desc':'asc';else{ui.sort=key;ui.sd='desc';}ui.page=1;render();}},tr(label)+arrow,(ui.per!=='all'&&!perStatsOn()&&['ppg','gp','g','a'].indexOf(key)>=0)?[h('br'),h('small',{style:'font-weight:400;opacity:.7;font-size:10px'},L('saison','season'))]:null);
 }
 function addDialog(p){
   var st=teamStat(me.tid),lk=lineupLocked();
@@ -319,7 +320,7 @@ function playersBody(host){
     var own=OWN.get(p.id),why=mine&&!own?addCheck(me.tid,p.id,true):'';
     var btn='';
     if(!own&&mine)btn=h('button',{class:'btn sm grn',disabled:busy||!!why||!rosterOpen(),title:!rosterOpen()?'Les ajouts sont fermés.':why,onclick:function(){addDialog(p);}},'Ajouter');
-    return h('tr',null,h('td',null,posBadge(p.pos)),h('td',null,nameCell(p,p.id)),h('td',{class:'mute'},p.t),ui.lv==='g'?h('td',null,gmCells(p,mondayOf(ui.sw||wkNow()))):null,h('td',{class:'n ptsc',title:wdTitle(p)},inf.format(ptsOf(p))),ui.lv==='g'?null:[h('td',{class:'n'},ppg(p)),h('td',{class:'n'},p.gp),h('td',{class:'n'},fmt(p.g)),h('td',{class:'n'},fmt(p.a)),ageTd(p),pa?projCells(p):null],h('td',{class:'n'},salCell(p)),
+    return h('tr',null,h('td',null,posBadge(p.pos)),h('td',null,nameCell(p,p.id)),h('td',{class:'mute'},p.t),ui.lv==='g'?h('td',null,gmCells(p,mondayOf(ui.sw||wkNow()))):null,h('td',{class:'n ptsc',title:wdTitle(p)},inf.format(ptsOf(p))),ui.lv==='g'?null:[h('td',{class:'n'},ppgP(p)),h('td',{class:'n'},pStat(p).gp),h('td',{class:'n'},fmt(pStat(p).g)),h('td',{class:'n'},fmt(pStat(p).a)),ageTd(p),pa?projCells(p):null],h('td',{class:'n'},salCell(p)),
       h('td',null,own?h('span',{class:own===me.tid?'ok':'mute'},dot(own),tnl(own,1)):h('span',{class:'ok'},'Libre')),h('td',null,btn));
   });
   function go2(n){ui.page=Math.min(pages,Math.max(1,n));playersBody(host);var c=host.getBoundingClientRect();window.scrollTo({top:window.scrollY+c.top-70,behavior:'smooth'});}
@@ -334,6 +335,7 @@ function playersBody(host){
     pager);
 }
 function vPlayers(){
+  if(perOn()&&!GLD)loadGl(render);
   var poss={},nhls={};
   S.catalog.forEach(function(p){if(p.pos)poss[p.pos]=1;if(p.t)nhls[p.t]=1;});
   var host=h('div');

@@ -146,6 +146,39 @@ def main(pj="players.json", gj="gamelog.json"):
     except Exception as e:
         print("Temps en avantage numérique / totaux de saison : inaccessibles, valeurs précédentes conservées :", e)
         season = old.get("s", {})
+    # statistiques par période (7 / 14 / 30 derniers jours) : [matchs, buts, passes] par joueur, depuis les matchs de la LNH
+    wins = old.get("w", {})
+    try:
+        import update_all
+        today = update_all.today_toronto()
+        d0 = today - datetime.timedelta(days=30)
+        fen = []
+        while d0 <= today:
+            d1 = min(d0 + datetime.timedelta(days=2), today)
+            fen.append((d0.isoformat(), d1.isoformat()))
+            d0 = d1 + datetime.timedelta(days=1)
+        rows_w = []
+        def une_w(f):
+            q = f'gameDate<="{f[1]} 23:59:59" and gameDate>="{f[0]}" and gameTypeId=2'
+            return pages("summary", "isGame=true&", q) + pages("summary", "isGame=true&", q, "goalie")
+        with ThreadPoolExecutor(max_workers=4) as ex3:
+            for lot in ex3.map(une_w, fen):
+                rows_w += lot
+        nw = {"7": {}, "14": {}, "30": {}}
+        for x in rows_w:
+            dd = str(x.get("gameDate", ""))[:10]
+            if not dd:
+                continue
+            age = (today - datetime.date.fromisoformat(dd)).days
+            for n in (7, 14, 30):
+                if age <= n:
+                    a = nw[str(n)].setdefault(str(x["playerId"]), [0, 0, 0])
+                    a[0] += x.get("gamesPlayed", 1) or 0
+                    a[1] += x.get("goals", 0) or 0
+                    a[2] += x.get("assists", 0) or 0
+        wins = nw
+    except Exception as e:
+        print("Statistiques par période : inaccessibles, valeurs précédentes conservées :", e)
     for nhl, rows in res.items():
         for r in rows:
             if len(r) == 13 and r[10] is None:
@@ -157,7 +190,7 @@ def main(pj="players.json", gj="gamelog.json"):
                     r.append(pp_mois.get((int(nhl), r[0]), 0))
     if len(res) < 0.8 * len(todo):
         sys.exit(f"ERREUR : seulement {len(res)}/{len(todo)} joueurs lus ({fails} échecs), rien n'est écrit")
-    new = {"season": data.get("season", ""), "p": res, "s": season, "m": resm}
+    new = {"season": data.get("season", ""), "p": res, "s": season, "m": resm, "w": wins}
     if {k: v for k, v in old.items() if k != "updated"} == new:
         print("Aucun changement"); return
     new["updated"] = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat()
