@@ -359,10 +359,31 @@ function vPlayers(){
 function ordFr(n){return LANG==='en'?n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th')):n+(n===1?'er':'e');}
 function txPlayer(id,pc){var p=S.catalog.get(id);return h('div',{class:'txp'},p?h('a',{href:'#',class:'plink',role:'button',onclick:function(e){e.preventDefault();openPlayer(id);}},p.n):pname(id),pc?h('span',{class:'mute',style:'font-size:12px'},' ('+pc+' % '+L('ret.','ret.')+')'):null);}
 function txPick(k){var m=/^y(\d+)_r(\d+)_(.+)$/.exec(k);if(!m)return h('div',{class:'txp'},k);return h('div',{class:'txp'},ordFr(+m[2])+' '+(logoOf(m[3])||onm(m[3]))+' '+m[1]);}
-function txSide(tid,ids,pk,ret){return h('div',{class:'txside'},h('div',{class:'txh'},dot(tid),h('strong',null,tname(tid)),L(' donne :',' gives:')),ids.map(function(i){return txPlayer(i,ret&&+ret[i]>0?+ret[i]:0);}),(pk||[]).map(txPick));}
+function txSide(tid,ids,pk,ret){return h('div',{class:'txside'},h('div',{class:'txh'},dot(tid),h('strong',null,tname(tid)),h('span',{style:'margin-left:6px'},L('donne :','gives:'))),ids.map(function(i){return txPlayer(i,ret&&+ret[i]>0?+ret[i]:0);}),(pk||[]).map(txPick));}
+/* anciens échanges (sans données structurées) : on relit le texte « X donne … ⇄ Y donne … » */
+function txParse(e){
+  if(e.tr&&e.tr.from)return e.tr;if(e.kind!=='trade'||!e.text)return null;
+  var halves=String(e.text).split(' ⇄ ');if(halves.length!==2)return null;
+  var byName={};S.teams.forEach(function(t,id){byName[t.name]=id;});
+  var byPlayer={};S.catalog.forEach(function(p,id){byPlayer[p.n]=id;});
+  function side(h0,first){
+    var m=/^(?:Trade: |Échange : )?(.+?) (?:gives|donne) (.*)$/.exec(first?h0:h0);if(!m)return null;
+    var tid=byName[m[1].trim()];if(!tid)return null;
+    var toks=m[2].split(' · '),pl=[],pk=[];
+    for(var i=0;i<toks.length;i++){var t=toks[i];
+      if(/^(pick|choix) \d{4}$/.test(t)){var y=t.split(' ')[1],r=/^(?:round|ronde) (\d+) \((.+)\)$/.exec(toks[i+1]||'');i++;if(!r||!byName[r[2]])return null;pk.push('y'+y+'_r'+r[1]+'_'+byName[r[2]]);}
+      else{var nm=t.replace(/ \(\$.*$/,'').trim(),id=byPlayer[nm];if(!id)return null;pl.push(id);}
+    }
+    return {tid:tid,pl:pl,pk:pk};
+  }
+  var a=side(halves[0],true),b=side(halves[1],true);if(!a||!b)return null;
+  return {from:a.tid,to:b.tid,give:a.pl,get:b.pl,gpk:a.pk,tpk:b.pk,ret:{}};
+}
 function txBody(e){
+  var T=e.kind==='trade'?txParse(e):null;
+  if(T)return h('div',{class:'txbody'},txSide(T.from,T.give||[],T.gpk,T.ret),h('div',{class:'txvs'},'VS'),txSide(T.to,T.get||[],T.tpk,T.ret));
   if(e.kind==='trade'&&e.tr&&e.tr.from)return h('div',{class:'txbody'},txSide(e.tr.from,e.tr.give||[],e.tr.gpk,e.tr.ret),h('div',{class:'txvs'},'VS'),txSide(e.tr.to,e.tr.get||[],e.tr.tpk,e.tr.ret));
-  if(e.kind==='add'&&e.ad&&e.ad.add)return h('div',{class:'txbody'},h('div',{class:'txside'},h('div',{class:'txh'},dot(e.tid),h('strong',null,tname(e.tid)),' drop :'),txPlayer(e.ad.drop),h('div',{class:'txvs'},L('Pour','For')),txPlayer(e.ad.add)));
+  if(e.kind==='add'&&e.ad&&e.ad.add)return h('div',{class:'txbody'},h('div',{class:'txside'},h('div',{class:'txh'},dot(e.tid),h('strong',null,tname(e.tid)),h('span',{style:'margin-left:6px'},'drop :')),txPlayer(e.ad.drop),h('div',{class:'txvs'},L('Pour','For')),txPlayer(e.ad.add)));
   return h('span',null,e.text);
 }
 function tradeLine(ids,pk,ret){var a=ids.map(function(id){var p=S.catalog.get(id),pc=ret&&+ret[id]>0?+ret[id]:0;return pname(id)+(p?' ('+money(p.s)+', '+p.pts+' pts'+(pc?', '+L('retenue ','retained ')+pc+' % = '+money(Math.round(p.s*pc*10)/1000):'')+')':'');}).concat((pk||[]).map(function(k){return (LANG==='en'?'pick ':'choix ')+pkLabel(k,true);}));return a.join(' · ')||'—';}
@@ -440,7 +461,7 @@ function tradeAdminCard(){
 }
 function txLogCard(){
   var undone={};S.log.forEach(function(e){if(e.undo)undone[e.undo]=1;});
-  return h('div',{class:'card'},h('h2',null,'Journal des transactions'),(function(){var LG=S.log.filter(function(e){return e.kind==='trade'||e.kind==='tradeundo'||e.kind==='add';});return LG.length?LG.map(function(e){return h('div',{class:'logrow txrow'},h('time',null,new Date(e.at).toLocaleString(loc(),{dateStyle:'short',timeStyle:'short'})),txBody(e),(e.kind==='trade'&&e.tr&&me.admin&&!undone[e.id])?h('button',{class:'btn red xs',style:'margin-left:8px',disabled:busy,onclick:function(){if(!confirm(L('Annuler cet échange ? Les joueurs et les choix retournent à leur équipe d\'origine.','Cancel this trade? Players and picks go back to their original team.')+'\n\n'+e.text))return;act(function(){return undoTrade(e);},L('Échange annulé.','Trade cancelled.'));}},L('Annuler l\'échange','Cancel trade')):null,undone[e.id]?h('span',{class:'mute',style:'margin-left:8px;font-size:12px'},L('(annulé)','(cancelled)')):null);}):h('div',{class:'empty'},'Aucune transaction.');})());
+  return h('div',{class:'card'},h('h2',null,'Journal des transactions'),(function(){var LG=S.log.filter(function(e){return e.kind==='trade'||e.kind==='tradeundo'||(e.kind==='add'&&e.ad);});return LG.length?LG.map(function(e){return h('div',{class:'logrow txrow'},h('time',null,new Date(e.at).toLocaleString(loc(),{dateStyle:'short',timeStyle:'short'})),txBody(e),(e.kind==='trade'&&e.tr&&me.admin&&!undone[e.id])?h('button',{class:'btn red xs',style:'margin-left:8px',disabled:busy,onclick:function(){if(!confirm(L('Annuler cet échange ? Les joueurs et les choix retournent à leur équipe d\'origine.','Cancel this trade? Players and picks go back to their original team.')+'\n\n'+e.text))return;act(function(){return undoTrade(e);},L('Échange annulé.','Trade cancelled.'));}},L('Annuler l\'échange','Cancel trade')):null,undone[e.id]?h('span',{class:'mute',style:'margin-left:8px;font-size:12px'},L('(annulé)','(cancelled)')):null);}):h('div',{class:'empty'},'Aucune transaction.');})());
 }
 function vTrades(){
   var mineOk=S.teams.has(me.tid)&&me.canWrite;
