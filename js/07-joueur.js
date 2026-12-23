@@ -372,7 +372,7 @@ function txParse(e){
     var toks=m[2].split(' · '),pl=[],pk=[];
     for(var i=0;i<toks.length;i++){var t=toks[i];
       if(/^(pick|choix) \d{4}$/.test(t)){var y=t.split(' ')[1],r=/^(?:round|ronde) (\d+) \((.+)\)$/.exec(toks[i+1]||'');i++;if(!r||!byName[r[2]])return null;pk.push('y'+y+'_r'+r[1]+'_'+byName[r[2]]);}
-      else{var nm=t.replace(/ \(\$.*$/,'').trim(),id=byPlayer[nm];if(!id)return null;pl.push(id);}
+      else{var nm=t.replace(/ \(.*$/,'').trim(),id=byPlayer[nm];if(!id)return null;pl.push(id);}
     }
     return {tid:tid,pl:pl,pk:pk};
   }
