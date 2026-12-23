@@ -180,3 +180,6 @@ table.lus td:nth-child(3) .btn{padding-left:6px;padding-right:6px}
 .txvs{font-size:18px;font-weight:700;color:var(--mute);align-self:center;margin:0}
 .txside .txh strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:359px){.txbody{grid-template-columns:1fr}.txvs{justify-self:start}}
+
+/* fenêtres (fiche joueur, pop-ups) : le défilement reste dans la fenêtre, jamais dans la page derrière */
+.popup,.popbox{overscroll-behavior:contain}

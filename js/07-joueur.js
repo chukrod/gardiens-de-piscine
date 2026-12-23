@@ -88,7 +88,8 @@ function openPlayer(id){
   var old=document.getElementById('pcard');if(old)old.remove();
   var isG=p.pos==='G',own=OWN.get(id),nid=p.nhl||NHLID[p.id];
   var ov=h('div',{id:'pcard',class:'popup',role:'dialog'});
-  var close=function(){ov.remove();document.removeEventListener('keydown',esc);};
+  var prevOv=document.body.style.overflow;document.body.style.overflow='hidden';
+  var close=function(){ov.remove();document.body.style.overflow=prevOv;document.removeEventListener('keydown',esc);};
   function esc(e){if(e.key==='Escape')close();}
   document.addEventListener('keydown',esc);
   ov.addEventListener('click',function(e){if(e.target===ov)close();});
