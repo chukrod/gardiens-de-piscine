@@ -45,7 +45,17 @@ service cloud.firestore {
     /* Réglages de la ligue : seulement le commissaire. */
     match /config/{d} { allow write: if commissaire(); }
     match /overrides/{d} { allow write: if commissaire(); }
-    match /draft/{d} { allow write: if commissaire(); }
+    /* Repêchage : le commissaire, ou — pour une équipe qu'il a activée (champ « remote ») — son gérant, qui ajoute SEULEMENT son propre choix. */
+    function choixDistance() {
+      return connecte() && request.resource.data.get('last', null) != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sel', 'last'])
+        && request.resource.data.sel.diff(resource.data.get('sel', {})).affectedKeys().hasOnly([request.resource.data.last.key])
+        && request.resource.data.sel.diff(resource.data.get('sel', {})).addedKeys().hasOnly([request.resource.data.last.key])
+        && request.resource.data.sel[request.resource.data.last.key].tid == request.resource.data.last.tid
+        && request.resource.data.last.tid in resource.data.get('remote', [])
+        && gerant(request.resource.data.last.tid);
+    }
+    match /draft/{d} { allow write: if commissaire() || (resource != null && choixDistance()); }
 
     /* Équipes : le commissaire fait tout ; un gérant modifie sa propre équipe (sans changer le propriétaire),
        réclame une équipe libre, ou crée sa propre équipe (numéro = son identifiant). */

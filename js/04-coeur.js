@@ -55,7 +55,7 @@ function draftPlayer(y,slot,p){
     if(OWN.has(p.id))throw new Error('Ce joueur appartient déjà à '+tname(OWN.get(p.id))+'.');
     var st=teamStat(tid);
     return db.doc('rosters/'+tid).set(pack(tid,st.ids.concat([p.id]),st.act,false)).then(function(){
-      var d=Object.assign({},dDoc(y));d.sel=Object.assign({},d.sel);d.sel[slot.key]={pid:p.id,tid:tid,at:new Date().toISOString()};
+      var d=Object.assign({},dDoc(y));d.sel=Object.assign({},d.sel);d.sel[slot.key]={pid:p.id,tid:tid,at:new Date().toISOString()};d.last={key:slot.key,tid:tid};
       return db.doc('draft/y'+y).set(d);
     }).then(function(){return logTx('draft',tid,'Repêchage '+y+' · ronde '+slot.r+' · choix '+slot.n+' : '+tname(tid)+' repêche '+p.n);});
   },p.n+' repêché.');
@@ -93,11 +93,61 @@ function dClockFill(el){
 }
 function dClockEl(y,big){var el=h('span',{class:'dcd'+(big?' big':''),'data-y':y});dClockFill(el);return el;}
 setInterval(function(){document.querySelectorAll('.dcd').forEach(dClockFill);},1000);
+
+/* ---------- repêchage à distance : le commissaire active des équipes, leur gérant choisit lui-même à son tour ---------- */
+function dRemote(y){return dDoc(y).remote||[];}
+function dRemoteOk(y){ /* est-ce à moi de choisir, depuis mon compte ? */
+  var n=dNext(y);if(!n||!me.tid||n.owner!==me.tid)return null;
+  if(dRemote(y).indexOf(me.tid)<0)return null;
+  var c=dClock(y);if(c.s==='pre')return null;
+  return n;
+}
+function dRemoteAdminCard(y){
+  var cur=dRemote(y),all=[];S.teams.forEach(function(_,id){all.push(id);});
+  function save(list,msg){saveDraftCfg(y,{remote:list},msg);}
+  return h('div',{class:'card'},h('h2',null,L('Repêchage à distance ','Remote drafting ')+y),
+    h('p',{class:'mute',style:'font-size:12px;margin:0 0 8px'},L('Les gérants cochés peuvent choisir eux-mêmes leur joueur, depuis leur compte (téléphone inclus), quand c\'est le tour de leur équipe. Les autres équipes sont saisies par le commissaire.','Checked managers can pick their own player from their account (phone included) when it is their team\'s turn. Other teams are entered by the commissioner.')),
+    h('div',{class:'row',style:'margin-bottom:8px'},
+      h('button',{class:'btn sec sm',disabled:busy,onclick:function(){save(all,L('Toutes les équipes sont activées.','All teams enabled.'));}},L('Tous','All')),
+      h('button',{class:'btn sec sm',disabled:busy,onclick:function(){save([],L('Repêchage à distance désactivé.','Remote drafting disabled.'));}},L('Aucun','None'))),
+    h('div',{class:'row',style:'gap:6px 14px;flex-wrap:wrap'},all.map(function(id){
+      var on=cur.indexOf(id)>=0;
+      return h('label',{style:'display:flex;flex-direction:row;align-items:center;gap:6px;font-size:14px;font-weight:400;color:var(--ink)'},
+        h('input',{type:'checkbox',checked:on,disabled:busy,onchange:function(e){save(e.target.checked?cur.concat([id]):cur.filter(function(t){return t!==id;}),null);}}),dot(id),tname(id));
+    })));
+}
+function dRemotePickCard(y){
+  var n=dRemoteOk(y);if(!n)return null;
+  var host=h('div'),inp;
+  var body=function(){
+    host.textContent='';
+    var raw=(ui.dq||'').trim();
+    if(raw.length<2){host.append(h('div',{class:'mute'},L('Tape au moins 2 lettres du nom du joueur.','Type at least 2 letters of the player\'s name.')));return;}
+    var q=slug(raw).replace(/-/g,''),res=[];
+    S.catalog.forEach(function(p){if(OWN.has(p.id))return;if(slug(p.n).replace(/-/g,'').indexOf(q)<0)return;res.push(p);});
+    res=res.sort(function(a,b){return b.pts-a.pts;}).slice(0,8);
+    if(!res.length){host.append(h('div',{class:'mute'},L('Aucun joueur libre trouvé.','No free player found.')));return;}
+    res.forEach(function(p){
+      var arm=armed==='dr'+p.id;
+      host.append(h('div',{class:'pick'},h('span',{class:'g'},p.n+' · '+p.pos+' · '+p.t),h('span',{class:'mute'},money(p.s)+' · '+(projActive()&&projOf(p)?projTxt(p):p.pts+' pts')),
+        h('button',{class:'btn sm'+(arm?' red':''),disabled:busy,onclick:function(){
+          if(!arm){armed='dr'+p.id;render();return;}
+          armed=null;var nx=dRemoteOk(y);if(!nx||nx.key!==n.key){toast(L('Ce n\'est plus ton tour.','It is no longer your turn.'),true);render();return;}
+          draftPlayer(y,nx,p);ui.dq='';}},arm?L('Confirmer','Confirm'):L('Repêcher','Draft'))));
+    });
+  };
+  inp=h('input',{type:'search',placeholder:L('Nom du joueur…','Player name…'),value:ui.dq||'','data-live':'1',oninput:function(e){ui.dq=e.target.value;body();}});
+  body();
+  return h('div',{class:'card',style:'border:2px solid var(--ok,#2a9d4a)'},h('h2',null,'🏒 '+L('C\'est ton tour de repêcher !','It\'s your turn to draft!')),
+    h('div',{style:'margin-bottom:8px'},h('strong',null,L('Ronde ','Round ')+n.r+' · '+L('choix #','pick #')+n.n),n.owner!==n.orig?h('span',{class:'mute'},' ('+L('choix de ','pick of ')+onm(n.orig)+')'):null),
+    dClockEl(y,true),h('label',null,L('Chercher un joueur','Search a player'),inp),host);
+}
 function draftAdminCards(y){
   var slots=dSlots(y),nxt=dNext(y),ord=dOrder(y),d=dDoc(y);
   var cards=[];
   /* carte commissaire */
   if(me.admin){
+    cards.push(dRemoteAdminCard(y));
     var sd='',stm='';
     if(d.start){var dt=new Date(d.start);if(!isNaN(dt)){sd=dt.toLocaleDateString('en-CA',{timeZone:'America/Toronto'});stm=dt.toLocaleTimeString('en-GB',{timeZone:'America/Toronto',hour:'2-digit',minute:'2-digit'});}}
     var fD=h('input',{type:'date',value:sd,style:'width:160px'}),fT=h('input',{type:'time',value:stm,style:'width:120px'}),fS=h('input',{type:'number',min:0,step:5,value:d.secs||0,style:'width:100px'});
@@ -256,7 +306,7 @@ function vDraft(){
         h('span',{class:'mute'},done+'/'+total+' choix faits'),h('button',{class:'btn sec sm',onclick:function(){ui.dboard=true;DB.lastAt=undefined;render();}},'📺 '+L('Mode écran','Screen mode'))),
       nxt?h('div',null,'Prochain choix : ',h('strong',null,'ronde '+nxt.r+' · #'+nxt.n),' — ',dot(nxt.owner),tnl(nxt.owner),nxt.owner!==nxt.orig?h('span',{class:'mute'},' (choix de '+onm(nxt.orig)+')'):null,dClockEl(y),dDeckEl(y)):h('div',{class:'ok'},'Repêchage terminé.'),
       h('p',{class:'mute',style:'font-size:12px;margin:8px 0 0'},'Les choix échangés dans l\'onglet Transactions sont déjà pris en compte : la colonne « Équipe qui repêche » montre le propriétaire actuel du choix.')),
-    cards,board);
+    dRemotePickCard(y),cards,board);
 }
 
 function pname(id){var p=S.catalog.get(id);return p?p.n:tr('Joueur retiré ('+id+')');}
