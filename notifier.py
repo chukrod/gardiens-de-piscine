@@ -316,6 +316,9 @@ def main():
     n_tok = sum(1 for v in data["subs"].values() if v.get("tokens"))
     print("Abonnés : %d document(s), %d avec au moins un appareil ; équipes réclamées : %d ; joueurs suivis : %d, blessés : %d." % (
         len(data["subs"]), n_tok, sum(1 for v in data["teams"].values() if v.get("ownerId")), len(new_state["inj"]), sum(1 for v in new_state["inj"].values() if v)))
+    for uid, sub in data["subs"].items():
+        off = [k for k, v in (sub.get("prefs") or {}).items() if v is False]
+        print("Abonné %s… : %d appareil(s), langue %s, options désactivées : %s" % (uid[:6], len(sub.get("tokens") or []), sub.get("lang"), off or "aucune"))
     for line in DIAG:
         print(line)
     sent = bad = 0
