@@ -62,6 +62,9 @@ def lock_time(weeks, locks, now):
     return cur, d
 
 
+DIAG = []  # lignes de diagnostic affichées dans le journal du robot
+
+
 def compute(now, state, data):
     """Renvoie (messages, nouvel_état). messages = [{key, uid, title, body, link}]."""
     players = data["players"]
@@ -116,6 +119,8 @@ def compute(now, state, data):
     for pid, (tid, s, info) in cur_inj.items():
         prev = st["inj"].get(pid)
         new_inj[pid] = s
+        if prev is not None and prev != s:
+            DIAG.append("statut changé : %s (%s) %r -> %r ; gérant abonné : %s" % (cat[pid]["n"], tid, prev, s, bool((subs.get(owner.get(tid)) or {}).get("tokens"))))
         if first or prev is None or prev == s:
             continue
         uid = owner.get(tid)
@@ -304,6 +309,11 @@ def main():
     }
     now = dt.datetime.now(dt.timezone.utc)
     msgs, new_state = compute(now, state, data)
+    n_tok = sum(1 for v in data["subs"].values() if v.get("tokens"))
+    print("Abonnés : %d document(s), %d avec au moins un appareil ; équipes réclamées : %d ; joueurs suivis : %d, blessés : %d." % (
+        len(data["subs"]), n_tok, sum(1 for v in data["teams"].values() if v.get("ownerId")), len(new_state["inj"]), sum(1 for v in new_state["inj"].values() if v)))
+    for line in DIAG:
+        print(line)
     sent = bad = 0
     for m in msgs:
         sub = data["subs"].get(m["uid"]) or {}
