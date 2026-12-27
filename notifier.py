@@ -309,14 +309,13 @@ def main():
     }
     now = dt.datetime.now(dt.timezone.utc)
     msgs, new_state = compute(now, state, data)
+    if os.environ.get("NOTIF_TEST") == "1":
+        for uid, sub in data["subs"].items():
+            if sub.get("tokens"):
+                msgs.append({"key": "test", "uid": uid, "title": "🔔 Test des notifications", "body": "Si tu lis ceci, l'envoi fonctionne.", "link": SITE})
     n_tok = sum(1 for v in data["subs"].values() if v.get("tokens"))
     print("Abonnés : %d document(s), %d avec au moins un appareil ; équipes réclamées : %d ; joueurs suivis : %d, blessés : %d." % (
         len(data["subs"]), n_tok, sum(1 for v in data["teams"].values() if v.get("ownerId")), len(new_state["inj"]), sum(1 for v in new_state["inj"].values() if v)))
-    for tid, r in data["rosters"].items():
-        for pid in r.get("ids") or []:
-            if "kane" in pid or "stenberg" in pid:
-                o = (data["teams"].get(tid) or {}).get("ownerId")
-                print("DIAG %s : équipe %s (%s), gérant connecté : %s, abonné : %s, statut suivi : %r" % (pid, tid, (data["teams"].get(tid) or {}).get("name"), bool(o), bool((data["subs"].get(o) or {}).get("tokens")), new_state["inj"].get(pid)))
     for line in DIAG:
         print(line)
     sent = bad = 0

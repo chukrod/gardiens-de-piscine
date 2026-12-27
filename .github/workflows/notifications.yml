@@ -1,8 +1,13 @@
 name: Notifications
 on:
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Envoyer un message de test à tous les appareils abonnés (1 = oui)"
+        required: false
+        default: "0"
   schedule:
     - cron: "*/5 * * * *"
-  workflow_dispatch: {}
 permissions:
   contents: read
 concurrency:
@@ -30,4 +35,5 @@ jobs:
       - name: Envoyer les notifications
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          NOTIF_TEST: ${{ github.event.inputs.test }}
         run: python3 notifier.py data/players.json
