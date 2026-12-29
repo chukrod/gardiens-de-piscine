@@ -6,6 +6,10 @@ on:
         description: "Noms d'équipes (séparés par des espaces)"
         required: true
         default: "Canadiens Predators"
+      corriger:
+        description: "Correction : Equipe:groupe (ex. Canadiens:F Predators:D) ; vide = aucune"
+        required: false
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -26,3 +30,9 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           EQ: ${{ github.event.inputs.equipes }}
         run: python3 diag_points.py data/players.json $EQ
+      - name: Correction de la semaine (si demandée)
+        if: ${{ github.event.inputs.corriger != '' }}
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          CORR: ${{ github.event.inputs.corriger }}
+        run: python3 corriger_semaine.py data/players.json $CORR
