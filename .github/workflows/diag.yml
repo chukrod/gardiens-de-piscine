@@ -10,6 +10,10 @@ on:
         description: "Retirer un joueur du banc : Equipe:Nom (ex. Lightning:Josh Doan) ; vide = aucun"
         required: false
         default: ""
+      journal:
+        description: "Effacer du journal les échanges du jour contenant ce mot (ex. Doan) ; vide = aucun"
+        required: false
+        default: ""
       corriger:
         description: "Correction : Equipe:groupe (ex. Canadiens:F Predators:D) ; vide = aucune"
         required: false
@@ -46,3 +50,9 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           RET: ${{ github.event.inputs.retirer }}
         run: python3 retirer_joueur.py data/players.json "$RET"
+      - name: Effacer du journal (si demandé)
+        if: ${{ github.event.inputs.journal != '' }}
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          MOT: ${{ github.event.inputs.journal }}
+        run: python3 effacer_journal.py "$MOT" "$(TZ=America/Toronto date +%F)"
