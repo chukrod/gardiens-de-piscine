@@ -6,6 +6,10 @@ on:
         description: "Noms d'équipes (séparés par des espaces)"
         required: true
         default: "Canadiens Predators"
+      retirer:
+        description: "Retirer un joueur du banc : Equipe:Nom (ex. Lightning:Josh Doan) ; vide = aucun"
+        required: false
+        default: ""
       corriger:
         description: "Correction : Equipe:groupe (ex. Canadiens:F Predators:D) ; vide = aucune"
         required: false
@@ -36,3 +40,9 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           CORR: ${{ github.event.inputs.corriger }}
         run: python3 corriger_semaine.py data/players.json $CORR
+      - name: Retirer un joueur (si demandé)
+        if: ${{ github.event.inputs.retirer != '' }}
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          RET: ${{ github.event.inputs.retirer }}
+        run: python3 retirer_joueur.py data/players.json "$RET"
