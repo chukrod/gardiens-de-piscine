@@ -429,6 +429,51 @@ function retainCard(){
         act(function(){return db.doc('rosters/'+r.tid).update({rt:ra}).then(function(){return db.doc('rosters/'+r.e.t).update({rt:rb});});},tr('Retenue retirée.'));
       }},tr('Retirer')));})):h('div',{class:'mute'},tr('Aucune retenue cette année.')));
 }
+
+/* ---------- commissaire : libérer un joueur d'une équipe et en réclamer un libre pour elle ---------- */
+function dropClaimCard(){
+  if(!(me.admin&&me.canWrite))return null;
+  var tids=[];S.teams.forEach(function(_,id){tids.push(id);});tids.sort(function(a,b){return tname(a).localeCompare(tname(b));});
+  if(!tids.length)return null;
+  if(!S.teams.has(ui.dct))ui.dct=tids[0];
+  var tid=ui.dct,st=teamStat(tid);
+  if(st.ids.indexOf(ui.dcd)<0)ui.dcd='';
+  var drops=st.ids.slice().sort(function(a,b){return (S.catalog.get(a)?S.catalog.get(a).pts:0)-(S.catalog.get(b)?S.catalog.get(b).pts:0);});
+  var tsel=h('select',{onchange:function(e){ui.dct=e.target.value;ui.dcd='';ui.dcq='';render();}},tids.map(function(id){return h('option',{value:id,selected:id===tid},tname(id));}));
+  var dsel=h('select',{onchange:function(e){ui.dcd=e.target.value;render();}},[h('option',{value:''},L('— choisir le joueur à libérer —','— choose the player to release —'))].concat(drops.map(function(id){var q=S.catalog.get(id);return h('option',{value:id,selected:id===ui.dcd},(q?q.n+' · '+q.pos+' · '+q.t+' · '+q.pts+' pts':pname(id))+(st.act.indexOf(id)>=0?' ('+L('actif','active')+')':''));})));
+  var host=h('div');
+  function results(){
+    host.textContent='';
+    var raw=(ui.dcq||'').trim();
+    if(raw.length<2){host.append(h('div',{class:'mute'},L('Tape au moins 2 lettres du nom du joueur à réclamer.','Type at least 2 letters of the player to claim.')));return;}
+    var q=slug(raw).replace(/-/g,''),res=[];
+    S.catalog.forEach(function(p){if(OWN.has(p.id))return;if(slug(p.n).replace(/-/g,'').indexOf(q)<0)return;res.push(p);});
+    res=res.sort(function(a,b){return b.pts-a.pts;}).slice(0,8);
+    if(!res.length){host.append(h('div',{class:'mute'},L('Aucun joueur libre trouvé.','No free player found.')));return;}
+    res.forEach(function(p){
+      var arm=armed==='dc'+p.id;
+      host.append(h('div',{class:'pick'},h('span',{class:'g'},p.n+' · '+p.pos+' · '+p.t),h('span',{class:'mute'},money(p.s)+' · '+p.pts+' pts'),
+        h('button',{class:'btn sm'+(arm?' red':' grn'),disabled:busy||!ui.dcd,title:ui.dcd?'':L('Choisis d\'abord le joueur à libérer.','Choose the player to release first.'),onclick:function(){
+          if(!arm){armed='dc'+p.id;render();return;}
+          var did=ui.dcd;armed=null;
+          act(function(){
+            var s2=teamStat(tid);
+            if(OWN.has(p.id))throw new Error(L('Ce joueur appartient déjà à '+tname(OWN.get(p.id))+'.','This player already belongs to '+tname(OWN.get(p.id))+'.'));
+            if(s2.ids.indexOf(did)<0)throw new Error(L('Le joueur à libérer n\'est plus dans cette équipe.','The player to release is no longer on this team.'));
+            var ids=s2.ids.filter(function(i){return i!==did;}).concat([p.id]),act2=s2.act.filter(function(i){return i!==did;});
+            return db.doc('rosters/'+tid).set(pack(tid,ids,act2,true,undefined,false)).then(function(){
+              return logTx('add',tid,tname(tid)+L(' ajoute ',' adds ')+p.n+L(' (au banc) et libère ',' (bench) and releases ')+pname(did),{ad:{add:p.id,drop:did}});});
+          },p.n+L(' ajouté au banc de ',' added to the bench of ')+tname(tid)+', '+pname(did)+L(' libéré.',' released.'));
+          ui.dcd='';ui.dcq='';
+        }},arm?L('Confirmer','Confirm'):L('Réclamer','Claim'))));
+    });
+  }
+  var inp=h('input',{type:'search',placeholder:L('Nom du joueur libre…','Free player name…'),value:ui.dcq||'','data-live':'1',oninput:function(e){ui.dcq=e.target.value;results();}});
+  results();
+  return h('div',{class:'card'},h('h2',null,L('Libérer et réclamer pour une équipe','Drop and claim for a team')),
+    h('p',{class:'mute',style:'font-size:12px;margin:0 0 8px'},L('Libère un joueur de l\'équipe choisie et ajoute un joueur libre à son banc, à sa place. Réservé aux commissaires : ne compte pas dans les libérations de l\'équipe et ne tient pas compte de la date limite. Apparaît dans le journal des transactions.','Releases a player from the chosen team and adds a free player to its bench in return. Commissioners only: does not count against the team\'s drops and ignores the deadline. Shown in the transaction log.')),
+    h('label',null,L('Équipe','Team'),tsel),h('label',null,L('Joueur à libérer','Player to release'),dsel),h('label',null,L('Joueur libre à réclamer','Free player to claim'),inp),host);
+}
 function tradeAdminCard(){
   var adminForm=null;
   if(me.admin&&me.canWrite){
@@ -750,7 +795,7 @@ function vBettman(){
   var SUB=[
     ['ligue',L('Ligue','League'),[cfgCard,scCard,src,botCard()]],
     ['equipes',L('Équipes et joueurs','Teams & players'),[teamsCard,assign,ovCard]],
-    ['echanges',L('Échanges','Trades'),[tradeAdminCard(),retainCard()]],
+    ['echanges',L('Échanges','Trades'),[tradeAdminCard(),dropClaimCard(),retainCard()]],
     ['repechage',L('Repêchage et keepers','Draft & keepers'),[drCard,draftAdminCards(dy),releaseCard()]],
     ['saison',L('Saison et données','Season & data'),[newSeasonCard(),seasonImportCard(),backupCard(),lineupImportCard()]],
     ['guide',L('Guide','Guide'),[guideCard()]]
