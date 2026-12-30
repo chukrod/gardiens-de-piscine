@@ -40,6 +40,7 @@ for d in db.collection("rosters").stream():
     for g, a, p, b, h in sorted(rows, key=lambda x: (-x[0], not x[1])):
         if g or a:
             print("  %-3s %-22s %-4s gain=%5.1f base=%s hold=%s %s" % ("ACT" if a else "ban", p["n"], p.get("pos"), g, b, h, (p.get("st") or "")))
+    print("  Doan ici :", [cat[i]["n"] for i in ids if i in cat and "doan" in cat[i]["n"].lower()])
     print("  total gains actifs =", tot)
     cw = r.get("wk")
     base = (WBD.get(cw) or {}).get(d.id)
