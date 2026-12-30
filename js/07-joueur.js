@@ -697,12 +697,33 @@ function vBettman(){
     });
   }
   function teamIds(){var a=[];S.teams.forEach(function(_,id){a.push(id);});return a;}
-  assignBody();
-  var assign=h('div',{class:'card'},h('h2',null,'Attribuer un joueur à une équipe'),
+  var rmHost=h('div');
+  function removeBody(){
+    rmHost.textContent='';
+    var tid=ui.assignTeam||teamIds()[0];if(!tid)return;
+    var st=teamStat(tid),ids=st.ids.slice().sort(function(a,b){return pname(a).localeCompare(pname(b));});
+    if(!ids.length){rmHost.append(h('div',{class:'mute'},tr('Aucun joueur dans cette équipe.')));return;}
+    var sel=h('select',null,[h('option',{value:''},tr('— choisir le joueur à retirer —'))].concat(ids.map(function(id){var q=S.catalog.get(id);return h('option',{value:id,selected:id===ui.rmPid},(q?q.n+' · '+q.pos+' · '+q.t:pname(id))+(st.act.indexOf(id)>=0?' ('+L('actif','active')+')':''));})));
+    sel.onchange=function(){ui.rmPid=sel.value;armed=null;render();};
+    var key='rm-'+tid+'-'+ui.rmPid;
+    rmHost.append(h('div',{class:'row',style:'gap:8px;align-items:center'},sel,
+      h('button',{class:'btn red sm',disabled:busy||!ui.rmPid||ids.indexOf(ui.rmPid)<0,onclick:function(){
+        if(armed!==key){armed=key;render();return;}
+        var pid=ui.rmPid;ui.rmPid='';
+        act(function(){var s2=teamStat(tid);if(s2.ids.indexOf(pid)<0)throw new Error(L('Ce joueur n\'est plus dans cette équipe.','This player is no longer on this team.'));
+          return db.doc('rosters/'+tid).set(pack(tid,s2.ids.filter(function(i){return i!==pid;}),s2.act.filter(function(i){return i!==pid;})));},
+          pname(pid)+L(' retiré de ',' removed from ')+tname(tid)+L(' (maintenant libre).',' (now a free player).'));
+      }},armed===key?tr('Confirmer le retrait'):tr('Retirer'))));
+  }
+  assignBody();removeBody();
+  var assign=h('div',{class:'card'},h('h2',null,'Attribuer ou retirer un joueur à une équipe'),
     h('div',{class:'row',style:'margin-bottom:8px'},
-      h('label',null,'Équipe',h('select',{onchange:function(e){ui.assignTeam=e.target.value;assignBody();}},teamIds().map(function(id){return h('option',{value:id,selected:id===ui.assignTeam},tname(id));}))),
+      h('label',null,'Équipe',h('select',{onchange:function(e){ui.assignTeam=e.target.value;ui.rmPid='';assignBody();removeBody();}},teamIds().map(function(id){return h('option',{value:id,selected:id===ui.assignTeam},tname(id));}))),
       h('label',null,'Joueur',h('input',{type:'search',value:ui.assignQ,'data-live':'1',oninput:function(e){ui.assignQ=e.target.value;assignBody();}}))),
-    asHost);
+    asHost,
+    h('h3',{style:'margin:14px 0 6px;font-size:14px'},tr('Retirer un joueur de cette équipe')),
+    h('p',{class:'mute',style:'font-size:12px;margin:0 0 6px'},tr('Le joueur devient libre. Si c\'est un joueur actif, ses points de la semaine restent à l\'équipe.')),
+    rmHost);
   var teamRows=teamIds().map(function(id){
     var nm=h('input',{type:'text',value:tname(id),maxlength:40});
     var key='del-'+id;
