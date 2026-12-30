@@ -5,7 +5,7 @@ function addCheck(tid,pid,swap){
   if(!p)return 'Joueur introuvable.';
   if(deadlinePassed())return 'La date limite des transactions est passée.';
   if(OWN.has(pid))return 'Ce joueur appartient déjà à '+tname(OWN.get(pid))+'.';
-  if(swap&&!me.admin&&dropsLeft(tid)<=0)return L('Plus de libérations/réclamations ('+S.cfg.maxDrops+' max par saison).','No drops/claims left ('+S.cfg.maxDrops+' max per season).');
+  if(swap&&dropsLeft(tid)<=0&&!(me.admin&&tid!==me.tid))return L('Plus de libérations/réclamations ('+S.cfg.maxDrops+' max par saison).','No drops/claims left ('+S.cfg.maxDrops+' max per season).');
   if(!swap&&st.n+1>S.cfg.maxPlayers)return 'Alignement complet ('+S.cfg.maxPlayers+' joueurs max).';
   return '';
 }

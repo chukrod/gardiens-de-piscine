@@ -306,7 +306,7 @@ function addDialog(p){
           if(st2.ids.indexOf(did)<0)throw new Error(L('Joueur introuvable dans ton alignement.','Player not found on your roster.'));
           if(lineupLocked()&&st2.act.indexOf(did)>=0)throw new Error(L('Alignement verrouillé : ce joueur actif ne peut pas être libéré.','Lineup locked: this active player cannot be released.'));
           var ids=st2.ids.filter(function(i){return i!==did;}).concat([p.id]),act2=st2.act.filter(function(i){return i!==did;});
-          return db.doc('rosters/'+me.tid).set(pack(me.tid,ids,act2,true,undefined,!me.admin)).then(function(){return logTx('add',me.tid,tname(me.tid)+L(' ajoute ',' adds ')+p.n+L(' (au banc) et libère ',' (bench) and releases ')+pname(did),{ad:{add:p.id,drop:did}});});
+          return db.doc('rosters/'+me.tid).set(pack(me.tid,ids,act2,true,undefined,true)).then(function(){return logTx('add',me.tid,tname(me.tid)+L(' ajoute ',' adds ')+p.n+L(' (au banc) et libère ',' (bench) and releases ')+pname(did),{ad:{add:p.id,drop:did}});});
         },p.n+L(' ajouté au banc, ',' added to the bench, ')+pname(did)+L(' libéré.',' released.'));
       }},L('Confirmer','Confirm'))));
   ov.append(box);document.body.append(ov);
@@ -461,7 +461,7 @@ function dropClaimCard(){
             if(OWN.has(p.id))throw new Error(L('Ce joueur appartient déjà à '+tname(OWN.get(p.id))+'.','This player already belongs to '+tname(OWN.get(p.id))+'.'));
             if(s2.ids.indexOf(did)<0)throw new Error(L('Le joueur à libérer n\'est plus dans cette équipe.','The player to release is no longer on this team.'));
             var ids=s2.ids.filter(function(i){return i!==did;}).concat([p.id]),act2=s2.act.filter(function(i){return i!==did;});
-            return db.doc('rosters/'+tid).set(pack(tid,ids,act2,true,undefined,false)).then(function(){
+            return db.doc('rosters/'+tid).set(pack(tid,ids,act2,true,undefined,true)).then(function(){
               return logTx('add',tid,tname(tid)+L(' ajoute ',' adds ')+p.n+L(' (au banc) et libère ',' (bench) and releases ')+pname(did),{ad:{add:p.id,drop:did}});});
           },p.n+L(' ajouté au banc de ',' added to the bench of ')+tname(tid)+', '+pname(did)+L(' libéré.',' released.'));
           ui.dcd='';ui.dcq='';
@@ -471,7 +471,7 @@ function dropClaimCard(){
   var inp=h('input',{type:'search',placeholder:L('Nom du joueur libre…','Free player name…'),value:ui.dcq||'','data-live':'1',oninput:function(e){ui.dcq=e.target.value;results();}});
   results();
   return h('div',{class:'card'},h('h2',null,L('Libérer et réclamer pour une équipe','Drop and claim for a team')),
-    h('p',{class:'mute',style:'font-size:12px;margin:0 0 8px'},L('Libère un joueur de l\'équipe choisie et ajoute un joueur libre à son banc, à sa place. Réservé aux commissaires : ne compte pas dans les libérations de l\'équipe et ne tient pas compte de la date limite. Apparaît dans le journal des transactions.','Releases a player from the chosen team and adds a free player to its bench in return. Commissioners only: does not count against the team\'s drops and ignores the deadline. Shown in the transaction log.')),
+    h('p',{class:'mute',style:'font-size:12px;margin:0 0 8px'},L('Libère un joueur de l\'équipe choisie et ajoute un joueur libre à son banc, à sa place. Réservé aux commissaires : compte dans les libérations/réclamations de l\'équipe (sans les bloquer) et ne tient pas compte de la date limite. Apparaît dans le journal des transactions.','Releases a player from the chosen team and adds a free player to its bench in return. Commissioners only: counts against the team\'s drops/claims (without blocking) and ignores the deadline. Shown in the transaction log.')),
     h('label',null,L('Équipe','Team'),tsel),h('label',null,L('Joueur à libérer','Player to release'),dsel),h('label',null,L('Joueur libre à réclamer','Free player to claim'),inp),host);
 }
 function tradeAdminCard(){
